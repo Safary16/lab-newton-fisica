@@ -436,11 +436,11 @@ function grid(ctx, w, h, { step = 40, color = "rgba(80,110,170,.10)", axis = nul
 
 // Anti-recorte (QA visual 11-dic): varios rótulos nacían contra el borde y se
 // cortaban a la mitad («5,0 kg» −37 px, «W₁·d₁ = 882 N·m» −27 px, «N=196 N»
-// −16 px). Si la caja asoma fuera del lienzo, se corre hacia adentro: la letra
-// nunca se achica y la posición original se respeta mientras entre completa.
-// SOLO con el contexto sin transformar: dentro de translate()/rotate() las
-// coordenadas son locales y compararlas con el ancho del lienzo corrompía la
-// posición (le pasaba al letero de estática, centrado en x = 0 local).
+// −16 px). Si la caja asoma fuera del lienzo se corre hacia adentro; la letra
+// nunca se achica. Con el contexto trasladado o girado (el carro de labg, la
+// esfera, el letero) el desplazamiento se calcula EN PANTALLA y se baja al
+// espacio local con la matriz inversa: comparar coordenadas locales contra el
+// ancho del lienzo las dejaba igual cortadas — y peor, centradas movidas.
 function text(ctx, s, x, y, { size = 12, color = C.dim, bold = false, align = "left", mono = true, alpha = 1 } = {}) {
   ctx.save();
   ctx.globalAlpha = alpha;
@@ -448,34 +448,57 @@ function text(ctx, s, x, y, { size = 12, color = C.dim, bold = false, align = "l
   ctx.font = `${bold ? "600 " : ""}${size}px ${mono ? "ui-monospace, SFMono-Regular, Menlo, monospace" : "system-ui, sans-serif"}`;
   const str = String(s);
   const cv = ctx.canvas, W = cv.__lw || cv.width, H = cv.__lh || cv.height, PAD = 3;
-  const est = str.length * size * 0.66;                   // estimación barata: mono ≈ 0,66 em
-  const l0 = align === "center" ? x - est / 2 : align === "right" ? x - est : x;
-  if (l0 >= PAD && l0 + est <= W - PAD && y - size >= PAD && y <= H - PAD) {
-    ctx.textAlign = align;
-    ctx.fillText(str, x, y);                              // caso común: entra, cero medición
-    labBox(ctx, str, l0, y - size, est, size);
+  const t = ctx.getTransform();
+  const dpr = cv.width / W;
+  const recto = Math.abs(t.a - dpr) < 0.02 && Math.abs(t.d - dpr) < 0.02 &&
+                Math.abs(t.b) < 0.02 && Math.abs(t.c) < 0.02 && Math.abs(t.e) < 0.02 && Math.abs(t.f) < 0.02;
+  if (recto) {
+    const est = str.length * size * 0.66;                   // estimación barata: mono ≈ 0,66 em
+    const l0 = align === "center" ? x - est / 2 : align === "right" ? x - est : x;
+    if (l0 >= PAD && l0 + est <= W - PAD && y - size >= PAD && y <= H - PAD) {
+      ctx.textAlign = align;
+      ctx.fillText(str, x, y);                              // caso común: entra, cero medición
+      labBox(ctx, str, l0, y - size, est, size);
+      ctx.restore();
+      return;
+    }
+    const wpx = ctx.measureText(str).width;                 // solo cerca de los bordes
+    let left = align === "center" ? x - wpx / 2 : align === "right" ? x - wpx : x;
+    left = Math.max(PAD, Math.min(left, W - PAD - wpx));
+    let yy = y;
+    if (y - size < PAD) yy = PAD + size; else if (y > H - PAD) yy = H - PAD;
+    ctx.textAlign = "left";
+    ctx.fillText(str, left, yy);
+    labBox(ctx, str, left, yy - size, wpx, size);
     ctx.restore();
     return;
   }
-  const t = ctx.getTransform();
-  const base = W / cv.width;                              // el dpr que puso fit()
-  const recto = Math.abs(t.a - 1 / base) < 0.02 && Math.abs(t.d - 1 / base) < 0.02 &&
-                Math.abs(t.b) < 0.02 && Math.abs(t.c) < 0.02 && Math.abs(t.e) < 0.02 && Math.abs(t.f) < 0.02;
-  let wpx = ctx.measureText(str).width;
-  let left = align === "center" ? x - wpx / 2 : align === "right" ? x - wpx : x;
-  let yy = y;
-  if (recto) {
-    left = Math.max(PAD, Math.min(left, W - PAD - wpx));
-    if (y - size < PAD) yy = PAD + size; else if (y > H - PAD) yy = H - PAD;
-    wpx = ctx.measureText(str).width;
-    ctx.textAlign = "left";
-    ctx.fillText(str, left, yy);
-  } else {
-    ctx.textAlign = align;                                // contexto rotado/trasladado: se respeta lo pedido
-    ctx.fillText(str, x, y);
-    left = x; yy = y;
+  // contexto con transform: caja en pantalla, corrimiento en pantalla, vuelta a local
+  const k = 1 / dpr;
+  const box = (px, py, pw, ph) => {
+    let a = Infinity, b = Infinity, c = -Infinity, d = -Infinity;
+    for (const [qx, qy] of [[px, py], [px + pw, py], [px, py + ph], [px + pw, py + ph]]) {
+      const ux = (t.a * qx + t.c * qy + t.e) * k, uy = (t.b * qx + t.d * qy + t.f) * k;
+      a = Math.min(a, ux); b = Math.min(b, uy); c = Math.max(c, ux); d = Math.max(d, uy);
+    }
+    return [a, b, c - a, d - b];
+  };
+  const wpx = ctx.measureText(str).width;
+  const l0 = align === "center" ? x - wpx / 2 : align === "right" ? x - wpx : x;
+  let bb = box(l0, y - size, wpx, size);
+  const sx = bb[0] < PAD ? PAD - bb[0] : (bb[0] + bb[2] > W - PAD ? W - PAD - (bb[0] + bb[2]) : 0);
+  const sy = bb[1] < PAD ? PAD - bb[1] : (bb[1] + bb[3] > H - PAD ? H - PAD - (bb[1] + bb[3]) : 0);
+  if (sx || sy) {
+    const inv = t.inverse();
+    const p0 = inv.transformPoint(new DOMPoint(bb[0], bb[1]));
+    const p1 = inv.transformPoint(new DOMPoint(bb[0] + sx, bb[1] + sy));
+    x += p1.x - p0.x; y += p1.y - p0.y;
+    const nl = align === "center" ? x - wpx / 2 : align === "right" ? x - wpx : x;
+    bb = box(nl, y - size, wpx, size);
   }
-  labBox(ctx, str, left, yy - size, wpx, size);
+  ctx.textAlign = align;
+  ctx.fillText(str, x, y);
+  if (window.__labHook) window.__labHook(ctx, str, bb[0], bb[1], bb[2], bb[3]);
   ctx.restore();
 }
 
