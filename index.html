@@ -1,0 +1,2838 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LABORATORIO DE NEWTON — Física USACH · Prototipo Dinámica</title>
+<style>
+:root{
+  --bg:#0b1020; --panel:#131a2e; --panel2:#1a2340; --line:#223054;
+  --txt:#dbe4ff; --dim:#8fa0c8; --acc:#35d0ba; --acc2:#7aa2ff; --warn:#ffb454; --err:#ff6b6b; --ok:#4ade80;
+}
+*{box-sizing:border-box; margin:0; padding:0}
+body{background:var(--bg); color:var(--txt); font-family:"Segoe UI",system-ui,Arial,sans-serif; padding:14px; max-width:1280px; margin:0 auto}
+header{display:flex; align-items:baseline; gap:14px; flex-wrap:wrap; border-bottom:2px solid var(--acc); padding-bottom:8px; margin-bottom:12px}
+header h1{font-size:1.35rem; letter-spacing:.5px}
+header h1 span{color:var(--acc)}
+header .sub{color:var(--dim); font-size:.85rem}
+nav{display:flex; gap:6px; flex-wrap:wrap; margin-bottom:12px}
+nav button{background:var(--panel); color:var(--dim); border:1px solid var(--line); padding:8px 14px; border-radius:8px; cursor:pointer; font-size:.9rem}
+nav button.act{background:var(--panel2); color:var(--txt); border-color:var(--acc); box-shadow:0 0 0 1px var(--acc)}
+.mod{display:none}
+.mod.act{display:grid; gap:12px}
+.grid2{grid-template-columns: minmax(0,1fr) 320px}
+@media(max-width:900px){.grid2{grid-template-columns:1fr}}
+.panel{background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:12px}
+.panel h3{font-size:.95rem; color:var(--acc); margin-bottom:8px; text-transform:uppercase; letter-spacing:1px}
+canvas{background:#0d1428; border:1px solid var(--line); border-radius:8px; width:100%; display:block}
+.row{display:flex; gap:10px; flex-wrap:wrap; align-items:center}
+.ctl{display:flex; flex-direction:column; gap:2px; margin-bottom:8px}
+.ctl label{font-size:.78rem; color:var(--dim)}
+.ctl input[type=range]{width:100%}
+.ctl .val{color:var(--acc2); font-weight:600; font-variant-numeric:tabular-nums}
+.btns{display:flex; gap:8px; flex-wrap:wrap; margin:8px 0}
+button{background:var(--panel2); color:var(--txt); border:1px solid var(--line); border-radius:8px; padding:8px 14px; cursor:pointer; font-size:.9rem}
+button:hover{border-color:var(--acc)}
+button.big{background:var(--acc); color:#041018; font-weight:700; border:none}
+button.opt{border-color:var(--acc2)}
+button.opt.choosen{border-color:var(--acc); background:var(--panel2)}
+.readout{display:flex; justify-content:space-between; padding:4px 0; border-bottom:1px dashed var(--line); font-size:.88rem}
+.readout b{font-variant-numeric:tabular-nums; color:var(--acc2)}
+.mon{font-family:"Cascadia Code",Consolas,monospace; font-size:.8rem; color:var(--dim); background:#0d1428; border:1px solid var(--line); border-radius:8px; padding:8px; white-space:pre-wrap}
+.fb{font-size:.9rem; padding:8px; border-radius:8px; margin-top:8px}
+.fb.ok{background:#0c2b1c; border:1px solid var(--ok); color:var(--ok)}
+.fb.err{background:#3a1212; border:1px solid var(--err); color:var(--err)}
+.fb.info{background:var(--panel2); border:1px solid var(--acc2); color:var(--txt)}
+.pred{background:var(--panel2); border-left:4px solid var(--warn); padding:10px; border-radius:8px; margin-top:8px}
+.pred .q{font-weight:600}
+table{width:100%; border-collapse:collapse; font-size:.85rem}
+th,td{border:1px solid var(--line); padding:5px 8px; text-align:center}
+th{color:var(--acc)}
+.missions{margin-bottom:10px}
+.missions button{border-color:var(--warn)}
+label.inline{display:flex; align-items:center; gap:6px; font-size:.85rem}
+.option{padding:8px; border:1px solid var(--line); border-radius:8px; margin:6px 0; cursor:pointer; background:var(--panel)}
+.option:hover{border-color:var(--acc2)}
+.option.correct{background:#0c2b1c; border-color:var(--ok)}
+.option.wrong{background:#3a1212; border-color:var(--err)}
+.option .exp{display:none; font-size:.82rem; color:var(--dim); margin-top:6px}
+.option.showexp .exp{display:block}
+.center{display:flex; align-items:center; justify-content:center; gap:8px}
+.tag{font-size:.7rem; padding:2px 8px; border-radius:20px; border:1px solid var(--acc2); color:var(--acc2)}
+</style>
+</head>
+<body>
+<header>
+  <h1>⚛ LABORATORIO DE <span>NEWTON</span></h1>
+  <span class="sub">Física USACH · Prototipo Dinámica (Cap 5) · g = 9,80 m/s²</span>
+</header>
+
+<nav id="nav">
+  <button data-mod="hub" class="act">🗺️ Sesiones</button>
+  <button data-mod="intro">🧭 Leyes de Newton</button>
+  <button data-mod="fuerzas">⚙️ Fuerza y aceleración</button>
+  <button data-mod="plano">📐 Plano inclinado</button>
+  <button data-mod="mru">📏 MRU/MRUA (S4)</button>
+  <button data-mod="tiro">🎯 Tiro parabólico (S6)</button>
+  <button data-mod="velrel">🔄 Vel. relativa (S5b)</button>
+  <button data-mod="vectores">➡️ Vectores (S1)</button>
+  <button data-mod="nudo">🪢 Estática: nudo (S2)</button>
+  <button data-mod="torque">⚖️ Torque (S3)</button>
+  <button data-mod="lab">🧪 Laboratorio: medir g</button>
+  <button data-mod="retos">🎯 Desafíos</button>
+  <button data-mod="quiz">❓ Evaluación</button>
+  <button data-mod="quizg">🧩 Quiz global</button>
+  <button data-mod="mru">🚗 MRU/MRUA (S4-5)</button>
+  <button data-mod="tiro">🎯 Tiro parabólico (S6)</button>
+  <button data-mod="velrel">🚤 Vel. relativa (S5b)</button>
+  <button data-mod="traba">🔧 Trabajo (S8)</button>
+  <button data-mod="energia">🔋 Energías (S9)</button>
+  <button data-mod="lazo">🎢 Lazo (S10)</button>
+  <button data-mod="colis">💥 Colisiones (S11)</button>
+  <button data-mod="pendo">🔫 Péndulo balístico (S12)</button>
+  <button data-mod="rota">🌀 Rotación (S13)</button>
+  <button data-mod="roda">⚪ Rodadura (S14)</button>
+  <button data-mod="angulo">📯 Mov. angular (S15)</button>
+</nav>
+
+<!-- ============ HUB ============ -->
+<section id="mod-hub" class="mod act">
+  <div class="panel">
+    <h3>🗺️ Las 15 sesiones de la Ruta de Aprendizaje — explora y progresa</h3>
+    <p style="font-size:.85rem;color:var(--dim)">Cada tarjeta = una sesión oficial (Ibarra). Ábrela y el simulador la marca como explorada (✅) automáticamente. El manual académico de cada sesión está en el componente A (Manual_PEP2).</p>
+    <div class="row" style="margin:10px 0">
+      <div style="flex:1;background:var(--panel2);border-radius:8px;height:18px;overflow:hidden"><div id="hub_bar" style="height:100%;width:0%;background:var(--acc);transition:width .4s"></div></div>
+      <span id="hub_stat" style="font-size:.85rem;color:var(--acc2)"></span>
+      <button id="hub_reset" style="font-size:.8rem">🗑 Reiniciar progreso</button>
+    </div>
+    <div id="hub_grid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:10px"></div>
+  </div>
+</section>
+
+<!-- ============ QUIZ GLOBAL ============ -->
+<section id="mod-quizg" class="mod">
+  <div class="panel">
+    <h3>❓ Quiz global — 15 preguntas, una por sesión (evaluación integradora)</h3>
+    <div id="qg_body"></div>
+  </div>
+</section>
+
+<!-- ============ INTRO ============ -->
+<section id="mod-intro" class="mod">
+  <div class="panel">
+    <h3>Las tres leyes, en movimiento</h3>
+    <canvas id="i_canvas" width="860" height="380"></canvas>
+    <div class="row" style="margin-top:8px">
+      <button id="i_prev">◀ Anterior</button>
+      <button id="i_next" class="big">Siguiente ▶</button>
+      <span id="i_step" class="tag">1 / 3</span>
+    </div>
+    <div class="mon" id="i_text"></div>
+  </div>
+</section>
+
+<!-- ============ FUERZAS ============ -->
+<section id="mod-fuerzas" class="mod">
+  <div class="grid2 act" style="display:grid">
+    <div class="panel">
+      <h3>Simulador: caja empujada — leyes de Newton</h3>
+      <canvas id="f_canvas" width="700" height="330"></canvas>
+      <div class="row" style="margin-top:8px">
+        <button id="f_play" class="big">▶ Ejecutar</button>
+        <button id="f_pause">⏸ Pausa</button>
+        <button id="f_reset">↺ Reiniciar</button>
+        <button id="f_pres1">Preset: E1 del libro (m=20, F=80, μ=0,25)</button>
+      </div>
+      <div class="mon" id="f_eq"></div>
+    </div>
+    <div class="panel">
+      <h3>Controles y mediciones</h3>
+      <div class="ctl"><label>Masa m [kg] <span class="val" id="f_m_v">20</span></label>
+        <input type="range" id="f_m" min="1" max="60" step="1" value="20"></div>
+      <div class="ctl"><label>Fuerza aplicada F [N] <span class="val" id="f_F_v">80</span></label>
+        <input type="range" id="f_F" min="0" max="250" step="5" value="80"></div>
+      <div class="ctl"><label>μ<sub>estática</sub> <span class="val" id="f_mus_v">0,30</span></label>
+        <input type="range" id="f_mus" min="0" max="0.9" step="0.05" value="0.3"></div>
+      <div class="ctl"><label>μ<sub>cinética</sub> <span class="val" id="f_muk_v">0,25</span></label>
+        <input type="range" id="f_muk" min="0" max="0.9" step="0.05" value="0.25"></div>
+      <div id="f_read" style="margin:8px 0">
+        <div class="readout"><span>Normal N</span><b id="f_N">—</b></div>
+        <div class="readout"><span>Fricción f (real)</span><b id="f_f">—</b></div>
+        <div class="readout"><span>ΣF (eje x)</span><b id="f_sum">—</b></div>
+        <div class="readout"><span>Aceleración a</span><b id="f_a">—</b></div>
+        <div class="readout"><span>Velocidad v</span><b id="f_v">—</b></div>
+        <div class="readout"><span>Posición x</span><b id="f_x">—</b></div>
+      </div>
+      <h3 style="margin-top:6px">Diagrama de cuerpo libre</h3>
+      <canvas id="f_dcl" width="300" height="210"></canvas>
+      <h3 style="margin-top:6px">Gráficos en vivo</h3>
+      <canvas id="f_gx" width="300" height="90"></canvas>
+      <canvas id="f_gv" width="300" height="90"></canvas>
+      <canvas id="f_ga" width="300" height="90"></canvas>
+    </div>
+  </div>
+</section>
+
+<!-- ============ MRU/MRUA S4 ============ -->
+<section id="mod-mru" class="mod">
+  <div class="grid2 act" style="display:grid">
+    <div class="panel">
+      <h3>Sesión 4 · MRU vs MRUA (y caída libre)</h3>
+      <canvas id="mru_canvas" width="700" height="360"></canvas>
+      <div class="row" style="margin-top:8px">
+        <button id="mru_play" class="big">▶ Ejecutar</button>
+        <button id="mru_pause">⏸ Pausa</button>
+        <button id="mru_reset">↺ Reiniciar</button>
+        <button id="mru_pres_mru">Preset: MRU (v0=10, a=0)</button>
+        <button id="mru_pres_mrua">Preset: MRUA (v0=5, a=2)</button>
+        <button id="mru_caida">💧 Caída libre (h=20)</button>
+      </div>
+      <div class="mon" id="mru_eq"></div>
+    </div>
+    <div class="panel">
+      <h3>Controles</h3>
+      <div class="ctl"><label>Velocidad inicial v₀ [m/s] <span class="val" id="mru_v0_v">5</span></label>
+        <input type="range" id="mru_v0" min="-20" max="30" step="1" value="5"></div>
+      <div class="ctl"><label>Aceleración a [m/s²] <span class="val" id="mru_a_v">0,00</span></label>
+        <input type="range" id="mru_a" min="-10" max="10" step="0.5" value="0"></div>
+      <div class="ctl"><label>Altura inicial h [m] (caída) <span class="val" id="mru_h_v">20</span></label>
+        <input type="range" id="mru_h" min="5" max="50" step="1" value="20"></div>
+      <div id="mru_read" style="margin:8px 0">
+        <div class="readout"><span>Tiempo t</span><b id="mru_t">—</b></div>
+        <div class="readout"><span>Posición x</span><b id="mru_x">—</b></div>
+        <div class="readout"><span>Velocidad v</span><b id="mru_v">—</b></div>
+        <div class="readout"><span>Aceleración a</span><b id="mru_a_read">—</b></div>
+      </div>
+      <h3 style="margin-top:6px">Gráficas en vivo</h3>
+      <canvas id="mru_gx" width="300" height="90"></canvas>
+      <canvas id="mru_gv" width="300" height="90"></canvas>
+      <div class="pred" style="margin-top:12px">
+        <div class="q">🎯 RETO: d = 40 m, v₀ = 5 m/s — ¿qué a necesitas para llegar en t = 4 s?</div>
+        <input type="text" id="mru_reto_pred" placeholder="ej: 2,5" style="padding:8px;margin:6px 0">
+        <div class="btns"><button id="mru_reto_chk" class="big">Verificar</button></div>
+        <div id="mru_reto_fb"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ TIRO PARABÓLICO S6 ============ -->
+<section id="mod-tiro" class="mod">
+  <div class="grid2 act" style="display:grid">
+    <div class="panel">
+      <h3>Sesión 6 · Tiro parabólico (cinemática 2D)</h3>
+      <canvas id="tiro_canvas" width="700" height="360"></canvas>
+      <div class="row" style="margin-top:8px">
+        <button id="tiro_play" class="big">▶ Lanzar</button>
+        <button id="tiro_pause">⏸ Pausa</button>
+        <button id="tiro_reset">↺ Reiniciar</button>
+        <button id="tiro_medir">📏 Medir alcance R</button>
+      </div>
+      <div class="mon" id="tiro_eq"></div>
+    </div>
+    <div class="panel">
+      <h3>Controles</h3>
+      <div class="ctl"><label>Velocidad inicial v₀ [m/s] <span class="val" id="tiro_v0_v">20</span></label>
+        <input type="range" id="tiro_v0" min="1" max="50" step="1" value="20"></div>
+      <div class="ctl"><label>Ángulo θ [°] <span class="val" id="tiro_theta_v">45</span></label>
+        <input type="range" id="tiro_theta" min="0" max="90" step="1" value="45"></div>
+      <div id="tiro_read" style="margin:8px 0">
+        <div class="readout"><span>Tiempo t</span><b id="tiro_t">—</b></div>
+        <div class="readout"><span>Posición x</span><b id="tiro_x">—</b></div>
+        <div class="readout"><span>Posición y</span><b id="tiro_y">—</b></div>
+        <div class="readout"><span>vx</span><b id="tiro_vx">—</b></div>
+        <div class="readout"><span>vy</span><b id="tiro_vy">—</b></div>
+      </div>
+      <div class="readout" style="margin-top:8px"><span>Alcance R (analítico)</span><b id="tiro_R">—</b></div>
+      <div class="readout"><span>Altura máx H</span><b id="tiro_H">—</b></div>
+      <div class="readout"><span>Tiempo vuelo T</span><b id="tiro_T">—</b></div>
+      <div class="pred" style="margin-top:12px">
+        <div class="q">🎯 RETO: ¿con qué ángulo θ se obtiene el alcance máximo?</div>
+        <input type="text" id="tiro_reto_pred" placeholder="ej: 45" style="padding:8px;margin:6px 0">
+        <div class="btns"><button id="tiro_reto_chk" class="big">Verificar</button></div>
+        <div id="tiro_reto_fb"></div>
+      </div>
+      <h3 style="margin-top:12px">Laboratorio: alcance vs θ</h3>
+      <table id="tiro_lab_tabla"><thead><tr><th>v₀</th><th>θ</th><th>R medido</th><th>R analítico</th><th>Error %</th></tr></thead><tbody></tbody></table>
+      <div class="btns" style="margin-top:6px"><button id="tiro_lab_clear">🗑 Limpiar tabla</button></div>
+      <div id="tiro_medir_fb" style="font-size:.85rem;color:var(--dim)"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ VELOCIDAD RELATIVA S5b ============ -->
+<section id="mod-velrel" class="mod">
+  <div class="grid2 act" style="display:grid">
+    <div class="panel">
+      <h3>Sesión 5b · Velocidad relativa 1D</h3>
+      <canvas id="velrel_canvas" width="700" height="360"></canvas>
+      <div class="mon" id="velrel_eq"></div>
+    </div>
+    <div class="panel">
+      <h3>Modo</h3>
+      <div class="row" style="margin-bottom:12px">
+        <label class="inline"><input type="radio" name="velrel_modo" id="velrel_modo_tren" checked> Tren + pasajero</label>
+        <label class="inline"><input type="radio" name="velrel_modo" id="velrel_modo_rio"> Río (cruzar)</label>
+      </div>
+      <div id="velrel_tren_ctrls">
+        <div class="ctl"><label>Velocidad tren v_tren [m/s] <span class="val" id="velrel_v_tren_v">10</span></label>
+          <input type="range" id="velrel_v_tren" min="0" max="30" step="1" value="10"></div>
+        <div class="ctl"><label>Velocidad pasajero v_pas [m/s] <span class="val" id="velrel_v_pas_v">2</span></label>
+          <input type="range" id="velrel_v_pas" min="0" max="10" step="0.5" value="2"></div>
+        <div class="row" style="margin:8px 0">
+          <label class="inline"><input type="radio" name="velrel_dir" id="velrel_dir_adelante" checked> Camina adelante</label>
+          <label class="inline"><input type="radio" name="velrel_dir" id="velrel_dir_atras"> Camina atrás</label>
+        </div>
+        <div id="velrel_read_tren" style="margin:8px 0">
+          <div class="readout"><span>v_abs (adelante)</span><b id="velrel_v_abs_adel">—</b></div>
+          <div class="readout"><span>v_abs (atrás)</span><b id="velrel_v_abs_atras">—</b></div>
+          <div class="readout"><span>v_abs (actual)</span><b id="velrel_v_abs">—</b></div>
+        </div>
+      </div>
+      <div id="velrel_rio_ctrls" style="display:none">
+        <div class="ctl"><label>Velocidad corriente v_corr [m/s] <span class="val" id="velrel_v_corr_v">1</span></label>
+          <input type="range" id="velrel_v_corr" min="0" max="5" step="0.5" value="1"></div>
+        <div class="ctl"><label>Velocidad nadador v_nad [m/s] <span class="val" id="velrel_v_nad_v">2</span></label>
+          <input type="range" id="velrel_v_nad" min="0.5" max="5" step="0.5" value="2"></div>
+        <div class="ctl"><label>Ángulo θ [°] (respecto a perpendicular) <span class="val" id="velrel_angulo_v">0</span></label>
+          <input type="range" id="velrel_angulo" min="-60" max="60" step="1" value="0"></div>
+        <div id="velrel_read_rio" style="margin:8px 0">
+          <div class="readout"><span>v_orilla_x (paralelo)</span><b id="velrel_v_orilla_x">—</b></div>
+          <div class="readout"><span>v_orilla_y (cruce)</span><b id="velrel_v_orilla_y">—</b></div>
+          <div class="readout"><span>|v_orilla|</span><b id="velrel_v_orilla_mod">—</b></div>
+        </div>
+      </div>
+      <div class="pred" style="margin-top:12px">
+        <div class="q">🎯 RETO: río d = 120 m, v_corr = slider, v_nad = 2 m/s — encuentra θ y v₀ para cruzar recto en t = 60 s</div>
+        <div class="row" style="margin-top:6px">
+          <input type="text" id="velrel_reto_angulo" placeholder="θ (°)" style="padding:8px;width:80px">
+          <input type="text" id="velrel_reto_v0" placeholder="v₀ (m/s)" style="padding:8px;width:80px">
+          <button id="velrel_reto_chk" class="big">Verificar</button>
+        </div>
+        <div id="velrel_reto_fb"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ PLANO ============ -->
+<section id="mod-plano" class="mod">
+  <div class="grid2 act" style="display:grid">
+    <div class="panel">
+      <h3>Plano inclinado interactivo (con roce y fuerza opcional)</h3>
+      <canvas id="p_canvas" width="700" height="360"></canvas>
+      <div class="row" style="margin-top:8px">
+        <button id="p_play" class="big">▶ Ejecutar</button>
+        <button id="p_pause">⏸ Pausa</button>
+        <button id="p_reset">↺ Reiniciar</button>
+        <button id="p_pres2">Preset: E2 del libro (m=10, θ=30°, μ=0,4/0,3)</button>
+      </div>
+      <div class="pred" id="p_pred">
+        <div class="q">🔮 PREDICE Y COMPRUEBA: si aumentas el ángulo θ, la aceleración…</div>
+        <div class="row" style="margin-top:6px">
+          <button class="opt" data-pred="up">aumenta</button>
+          <button class="opt" data-pred="down">disminuye</button>
+          <button class="opt" data-pred="same">no cambia</button>
+        </div>
+        <div id="p_pred_fb"></div>
+      </div>
+      <div class="mon" id="p_eq"></div>
+    </div>
+    <div class="panel">
+      <h3>Controles y mediciones</h3>
+      <div class="ctl"><label>Ángulo θ [°] <span class="val" id="p_theta_v">30</span></label>
+        <input type="range" id="p_theta" min="0" max="60" step="1" value="30"></div>
+      <div class="ctl"><label>Masa m [kg] <span class="val" id="p_m_v">10</span></label>
+        <input type="range" id="p_m" min="1" max="40" step="1" value="10"></div>
+      <div class="ctl"><label>μ<sub>estática</sub> <span class="val" id="p_mus_v">0,40</span></label>
+        <input type="range" id="p_mus" min="0" max="0.9" step="0.05" value="0.4"></div>
+      <div class="ctl"><label>μ<sub>cinética</sub> <span class="val" id="p_muk_v">0,30</span></label>
+        <input type="range" id="p_muk" min="0" max="0.9" step="0.05" value="0.3"></div>
+      <div class="ctl"><label>Fuerza paralela hacia arriba F [N] <span class="val" id="p_F_v">0</span></label>
+        <input type="range" id="p_F" min="0" max="200" step="5" value="0"></div>
+      <div id="p_read" style="margin:8px 0">
+        <div class="readout"><span>Normal N</span><b id="p_N">—</b></div>
+        <div class="readout"><span>Fricción f (real)</span><b id="p_f">—</b></div>
+        <div class="readout"><span>ΣF (a lo largo del plano)</span><b id="p_sum">—</b></div>
+        <div class="readout"><span>Aceleración a</span><b id="p_a">—</b></div>
+        <div class="readout"><span>Rapidez v</span><b id="p_v">—</b></div>
+        <div class="readout"><span>Recorrido s</span><b id="p_s">—</b></div>
+      </div>
+      <h3 style="margin-top:6px">Diagrama de cuerpo libre (rotado)</h3>
+      <canvas id="p_dcl" width="300" height="210"></canvas>
+      <h3 style="margin-top:6px">Gráficos en vivo</h3>
+      <canvas id="p_gs" width="300" height="90"></canvas>
+      <canvas id="p_gv" width="300" height="90"></canvas>
+      <canvas id="p_ga" width="300" height="90"></canvas>
+    </div>
+  </div>
+</section>
+
+<!-- ============ VECTORES S1 ============ -->
+<section id="mod-vectores" class="mod">
+  <div class="grid2 act" style="display:grid">
+    <div class="panel"><h3>Sesión 1 · Vector Lab: suma gráfica vs analítica</h3>
+      <canvas id="v_canvas" width="700" height="360"></canvas>
+      <div class="row" style="margin-top:8px"><button id="v_pres0">Preset: |R| = 0 (50@0° + 50@180°)</button></div>
+      <div class="mon" id="v_eq"></div>
+    </div>
+    <div class="panel"><h3>Vectores y componentes</h3>
+      <div class="ctl"><label>|A| <span class="val" id="v_A_v">50</span></label><input type="range" id="v_A" min="0" max="100" step="1" value="50"></div>
+      <div class="ctl"><label>θ_A [°] <span class="val" id="v_tA_v">30</span></label><input type="range" id="v_tA" min="0" max="360" step="1" value="30"></div>
+      <div class="ctl"><label>|B| <span class="val" id="v_B_v">40</span></label><input type="range" id="v_B" min="0" max="100" step="1" value="40"></div>
+      <div class="ctl"><label>θ_B [°] <span class="val" id="v_tB_v">120</span></label><input type="range" id="v_tB" min="0" max="360" step="1" value="120"></div>
+      <div id="v_read" style="margin:8px 0">
+        <div class="readout"><span>Aₓ = |A|cosθ</span><b id="v_Ax">—</b></div>
+        <div class="readout"><span>Aᵧ = |A|senθ</span><b id="v_Ay">—</b></div>
+        <div class="readout"><span>Bₓ</span><b id="v_Bx">—</b></div>
+        <div class="readout"><span>Bᵧ</span><b id="v_By">—</b></div>
+        <div class="readout"><span>|R| = |A+B|</span><b id="v_R">—</b></div>
+        <div class="readout"><span>θ_R [°]</span><b id="v_tR">—</b></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ NUDO S2 ============ -->
+<section id="mod-nudo" class="mod">
+  <div class="grid2 act" style="display:grid">
+    <div class="panel"><h3>Sesión 2 · Nudo en equilibrio: 1ª condición (ΣF = 0)</h3>
+      <canvas id="n_canvas" width="700" height="360"></canvas>
+      <div class="mon" id="n_eq"></div>
+    </div>
+    <div class="panel"><h3>Controles</h3>
+      <div class="ctl"><label>Peso W [N] <span class="val" id="n_W_v">300</span></label><input type="range" id="n_W" min="50" max="600" step="10" value="300"></div>
+      <div class="ctl"><label>Ángulo izquierdo α [°] <span class="val" id="n_a_v">30</span></label><input type="range" id="n_a" min="10" max="80" step="1" value="30"></div>
+      <div class="ctl"><label>Ángulo derecho β [°] <span class="val" id="n_b_v">60</span></label><input type="range" id="n_b" min="10" max="80" step="1" value="60"></div>
+      <div id="n_read" style="margin:8px 0">
+        <div class="readout"><span>T₁ (cuerda izq)</span><b id="n_T1">—</b></div>
+        <div class="readout"><span>T₂ (cuerda der)</span><b id="n_T2">—</b></div>
+        <div class="readout"><span>ΣFx</span><b id="n_fx">—</b></div>
+        <div class="readout"><span>ΣFy</span><b id="n_fy">—</b></div>
+        <div class="readout"><span>Estado</span><b id="n_ok">—</b></div>
+      </div>
+      <div class="pred"><div class="q">🎯 RETO: con W = 300 N, α = 30°, β = 60°, ¿cuánto vale T₂? (sen 90° = 1, cos 60° = 0,5)</div>
+        <input type="text" id="n_pred" placeholder="ej: 260" style="padding:8px;margin:6px 0">
+        <div class="btns"><button id="n_chk" class="big">Verificar</button><button id="n_solb">📖 Solución</button></div>
+        <div id="n_cfb"></div><div id="n_sol" class="mon" style="display:none"></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ TORQUE S3 ============ -->
+<section id="mod-torque" class="mod">
+  <div class="grid2 act" style="display:grid">
+    <div class="panel"><h3>Sesión 3 · Balancín: 2ª condición (Στ = 0)</h3>
+      <canvas id="t_canvas" width="700" height="360"></canvas>
+      <div class="row" style="margin-top:8px"><button id="t_pres">Preset equilibrio: 20 kg @ 1,5 m · 30 kg @ 1,0 m</button></div>
+      <div class="mon" id="t_eq"></div>
+    </div>
+    <div class="panel"><h3>Controles</h3>
+      <div class="ctl"><label>m₁ [kg] <span class="val" id="t_m1_v">20</span></label><input type="range" id="t_m1" min="1" max="100" step="1" value="20"></div>
+      <div class="ctl"><label>d₁ (izq) [m] <span class="val" id="t_d1_v">1,5</span></label><input type="range" id="t_d1" min="0.1" max="3" step="0.1" value="1.5"></div>
+      <div class="ctl"><label>m₂ [kg] <span class="val" id="t_m2_v">30</span></label><input type="range" id="t_m2" min="1" max="100" step="1" value="30"></div>
+      <div class="ctl"><label>d₂ (der) [m] <span class="val" id="t_d2_v">1,0</span></label><input type="range" id="t_d2" min="0.1" max="3" step="0.1" value="1"></div>
+      <div id="t_read" style="margin:8px 0">
+        <div class="readout"><span>τ₁ = −m₁gd₁</span><b id="t_t1">—</b></div>
+        <div class="readout"><span>τ₂ = +m₂gd₂</span><b id="t_t2">—</b></div>
+        <div class="readout"><span>Στ</span><b id="t_sum">—</b></div>
+        <div class="readout"><span>Estado</span><b id="t_state">—</b></div>
+      </div>
+      <div class="pred"><div class="q">🔮 Si m₂ se duplica (sin mover distancias), el balancín…</div>
+        <div class="row"><button class="opt" data-tpred="izq">cae a la izquierda</button><button class="opt" data-tpred="der">cae a la derecha</button><button class="opt" data-tpred="eq">sigue equilibrado</button></div>
+        <div id="t_pfb"></div></div>
+      <div class="pred"><div class="q">🎯 RETO: m₁ = 25 kg @ 2,0 m y m₂ = 50 kg — ¿en qué d₂ queda equilibrado?</div>
+        <input type="text" id="t_pred" placeholder="ej: 1,0" style="padding:8px;margin:6px 0">
+        <div class="btns"><button id="t_chk" class="big">Verificar</button><button id="t_solb">📖 Solución</button></div>
+        <div id="t_cfb"></div><div id="t_sol" class="mon" style="display:none"></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ MRU/MRUA S4-5 ============ -->
+<section id="mod-mru" class="mod">
+  <div class="grid2 act" style="display:grid">
+    <div class="panel"><h3>Sesión 4-5 · MRU vs MRUA y caída libre (doble vía)</h3>
+      <canvas id="m_canvas" width="640" height="300"></canvas>
+      <div class="row" style="margin-top:8px">
+        <button id="m_play" class="big">▶ Ejecutar</button><button id="m_pause">⏸ Pausa</button>
+        <button id="m_reset">↺ Reiniciar</button><button id="m_caida">🍎 Caída libre (a=−g)</button>
+      </div>
+      <div class="mon" id="m_eq"></div>
+      <div class="pred"><div class="q">🎯 RETO: parte de v0 = 5 m/s y debe llegar a los 40 m con v = 6 m/s. ¿Qué aceleración usas? (v² = v0² + 2a·d)</div>
+        <input type="text" id="m_pred" placeholder="ej: 0,14" style="padding:8px;margin:6px 0">
+        <div class="btns"><button id="m_chk" class="big">Verificar</button></div>
+        <div id="m_cfb"></div></div>
+    </div>
+    <div class="panel"><h3>Controles</h3>
+      <div class="ctl"><label>v0 [m/s] <span class="val" id="m_v0_v">5</span></label><input type="range" id="m_v0" min="0" max="20" step="1" value="5"></div>
+      <div class="ctl"><label>a [m/s²] <span class="val" id="m_a_v">2</span></label><input type="range" id="m_a" min="-10" max="10" step="0.2" value="2"></div>
+      <div id="m_read" style="margin:8px 0">
+        <div class="readout"><span>v (integrador)</span><b id="m_v">—</b></div>
+        <div class="readout"><span>x (integrador)</span><b id="m_x">—</b></div>
+        <div class="readout"><span>v (fórmula)</span><b id="m_va">—</b></div>
+        <div class="readout"><span>x (fórmula)</span><b id="m_xa">—</b></div>
+      </div>
+      <h3>Gráficas</h3>
+      <canvas id="m_gv" width="300" height="90"></canvas>
+      <canvas id="m_gx" width="300" height="90"></canvas>
+    </div>
+  </div>
+</section>
+
+<!-- ============ TIRO S6 ============ -->
+<section id="mod-tiro" class="mod">
+  <div class="grid2 act" style="display:grid">
+    <div class="panel"><h3>Sesión 6 · Tiro parabólico: integrador vs fórmulas</h3>
+      <canvas id="t2_canvas" width="700" height="340"></canvas>
+      <div class="row" style="margin-top:8px">
+        <button id="t2_run" class="big">🚀 Lanzar</button><button id="t2_reset">↺ Reset</button>
+        <button id="t2_medir">📏 Medir R (laboratorio)</button><button id="t2_graf">📈 Curva R(θ)</button>
+      </div>
+      <table id="t2_tabla" style="margin-top:8px"><thead><tr><th>θ [°]</th><th>R integrador [m]</th><th>R fórmula [m]</th></tr></thead><tbody></tbody></table>
+      <canvas id="t2_scatter" width="680" height="180" style="margin-top:6px"></canvas>
+      <div class="mon" id="t2_eq"></div>
+      <div class="pred"><div class="q">🔮 ¿Con qué θ sale el alcance MÁXIMO (v0 fijo)?</div>
+        <div class="row"><button class="opt" data-tpred="30">30°</button><button class="opt" data-tpred="45">45°</button><button class="opt" data-tpred="60">60°</button></div>
+        <div id="t2_pfb"></div></div>
+    </div>
+    <div class="panel"><h3>Controles</h3>
+      <div class="ctl"><label>v0 [m/s] <span class="val" id="t2_v0_v">20</span></label><input type="range" id="t2_v0" min="1" max="50" step="1" value="20"></div>
+      <div class="ctl"><label>θ [°] <span class="val" id="t2_th_v">45</span></label><input type="range" id="t2_th" min="0" max="90" step="1" value="45"></div>
+      <div id="t2_read" style="margin:8px 0">
+        <div class="readout"><span>x</span><b id="t2_x">—</b></div><div class="readout"><span>y</span><b id="t2_y">—</b></div>
+        <div class="readout"><span>vx / vy</span><b id="t2_vx">—</b></div><div class="readout"><span>t</span><b id="t2_t">—</b></div>
+        <div class="readout"><span>R integrador</span><b id="t2_R">—</b></div><div class="readout"><span>R fórmula</span><b id="t2_Ra">—</b></div>
+        <div class="readout"><span>H integrador</span><b id="t2_H">—</b></div><div class="readout"><span>H fórmula</span><b id="t2_Ha">—</b></div>
+        <div class="readout"><span>T integrador</span><b id="t2_T">—</b></div><div class="readout"><span>T fórmula</span><b id="t2_Ta">—</b></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ VEL REL S5b ============ -->
+<section id="mod-velrel" class="mod">
+  <div class="grid2 act" style="display:grid">
+    <div class="panel"><h3>Sesión 5b · Velocidad relativa 1D + cruce de río</h3>
+      <canvas id="v_canvas" width="640" height="260"></canvas>
+      <div class="mon" id="v_eq" style="margin-top:8px">v_abs = v_transporte ± v_persona (signo según sentido).</div>
+      <div class="pred"><div class="q">🎯 RETO: río de 120 m, nadador 2 m/s, corriente 1,0 m/s. ¿En cuánto tiempo cruza recto?</div>
+        <input type="text" id="v_pred" placeholder="ej: 69" style="padding:8px;margin:6px 0">
+        <div class="btns"><button id="v_chk" class="big">Verificar</button><button id="v_solb">📖 Solución</button></div>
+        <div id="v_cfb"></div><div id="v_sol" class="mon" style="display:none"></div></div>
+    </div>
+    <div class="panel"><h3>Controles</h3>
+      <div class="ctl"><label>v tren [m/s] <span class="val" id="v_tren_v">8</span></label><input type="range" id="v_tren" min="0" max="30" step="1" value="8"></div>
+      <div class="ctl"><label>v pasajero [m/s] <span class="val" id="v_pas_v">1,5</span></label><input type="range" id="v_pas" min="0" max="10" step="0.5" value="1.5"></div>
+      <div class="ctl"><label>corriente v_c [m/s] <span class="val" id="v_c_v">1</span></label><input type="range" id="v_c" min="0" max="2" step="0.1" value="1"></div>
+      <div id="v_read" style="margin:8px 0">
+        <div class="readout"><span>v_abs adelante</span><b id="v_fw">—</b></div>
+        <div class="readout"><span>v_abs atrás</span><b id="v_bw">—</b></div>
+        <div class="readout"><span>θ cruce recto</span><b id="v_th">—</b></div>
+        <div class="readout"><span>t cruce</span><b id="v_tt">—</b></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ TRABAJO S8 ============ -->
+<section id="mod-traba" class="mod">
+  <div class="grid2 act" style="display:grid">
+    <div class="panel"><h3>Sesión 8 · Trabajo: el área bajo F(x) (constante y resorte)</h3>
+      <canvas id="w_canvas" width="640" height="300"></canvas>
+      <div class="row" style="margin-top:8px">
+        <button class="opt choosen" data-wmode="const">F constante</button><button class="opt" data-wmode="resorte">Resorte (k·x)</button>
+        <button id="w_run" class="big">▶ Ejecutar (integra W)</button>
+      </div>
+      <div class="mon" id="w_eq"></div>
+      <div class="pred"><div class="q">🎯 RETO: resorte k = 200 N/m — ¿qué estiramiento d da W = 8,0 J? (W = ½kd²)</div>
+        <input type="text" id="w_pred" placeholder="ej: 0,28" style="padding:8px;margin:6px 0">
+        <div class="btns"><button id="w_chk" class="big">Verificar</button></div><div id="w_cfb"></div></div>
+    </div>
+    <div class="panel"><h3>Controles</h3>
+      <div class="ctl"><label>F0 [N] <span class="val" id="w_F0_v">40</span></label><input type="range" id="w_F0" min="0" max="100" step="5" value="40"></div>
+      <div class="ctl"><label>k [N/m] <span class="val" id="w_k_v">200</span></label><input type="range" id="w_k" min="50" max="500" step="10" value="200"></div>
+      <div class="ctl"><label>d [m] <span class="val" id="w_d_v">2</span></label><input type="range" id="w_d" min="0.1" max="2" step="0.1" value="2"></div>
+      <div class="ctl"><label>m [kg] <span class="val" id="w_m_v">5</span></label><input type="range" id="w_m" min="1" max="20" step="1" value="5"></div>
+      <div id="w_read" style="margin:8px 0">
+        <div class="readout"><span>W analítico</span><b id="w_Wa">—</b></div>
+        <div class="readout"><span>W integrado</span><b id="w_Wi">—</b></div>
+        <div class="readout"><span>ΔK (= W)</span><b id="w_dK">—</b></div>
+        <div class="readout"><span>Δ integrador vs fórmula</span><b id="w_err">—</b></div>
+        <div class="readout"><span>v = √(2W/m)</span><b id="w_v">—</b></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ ENERGÍAS S9 ============ -->
+<section id="mod-energia" class="mod">
+  <div class="grid2 act" style="display:grid">
+    <div class="panel"><h3>Sesión 9 · Conversor K ↔ U en la caída (E_mec constante)</h3>
+      <canvas id="e_canvas" width="640" height="280"></canvas>
+      <div class="row" style="margin-top:8px"><button id="e_run" class="big">▶ Ejecutar caída</button></div>
+      <div class="mon" id="e_eq"></div>
+      <div class="pred"><div class="q">🎯 RETO: m = 2 kg cae desde h = 5 m — ¿v al llegar al suelo? (la masa NO importa)</div>
+        <input type="text" id="e_pred" placeholder="ej: 9,9" style="padding:8px;margin:6px 0">
+        <div class="btns"><button id="e_chk" class="big">Verificar</button></div><div id="e_cfb"></div></div>
+    </div>
+    <div class="panel"><h3>Controles</h3>
+      <div class="ctl"><label>m [kg] <span class="val" id="e_m_v">2</span></label><input type="range" id="e_m" min="1" max="10" step="1" value="2"></div>
+      <div class="ctl"><label>h0 [m] <span class="val" id="e_h_v">5</span></label><input type="range" id="e_h" min="1" max="20" step="1" value="5"></div>
+      <div id="e_read" style="margin:8px 0">
+        <div class="readout"><span>Tiempo de caída</span><b id="e_t">—</b></div>
+        <div class="readout"><span>v al suelo</span><b id="e_v">—</b></div>
+        <div class="readout"><span>K final</span><b id="e_Kf">—</b></div>
+        <div class="readout"><span>E_mec total</span><b id="e_E">—</b></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ LAZO S10 ============ -->
+<section id="mod-lazo" class="mod">
+  <div class="grid2 act" style="display:grid">
+    <div class="panel"><h3>Sesión 10 · Conservación: montaña rusa con LAZO (v_min = √gR, h_min = 2,5R)</h3>
+      <canvas id="l_canvas" width="640" height="300"></canvas>
+      <div class="row" style="margin-top:8px"><button id="l_run" class="big">▶ Ejecutar</button></div>
+      <div class="mon" id="l_eq"></div>
+      <div class="pred"><div class="q">🔮 ¿Cuál es la altura mínima h0 (en unidades de R) para COMPLETAR el lazo?</div>
+        <div class="row"><button class="opt" data-lpred="2">2R</button><button class="opt" data-lpred="2.5">2,5R</button><button class="opt" data-lpred="3">3R</button></div>
+        <div id="l_pfb"></div></div>
+      <div class="pred"><div class="q">🎯 RETO: R = 2 m — ¿qué h0 mínima en metros completa el lazo?</div>
+        <input type="text" id="l_pred" placeholder="ej: 5,0" style="padding:8px;margin:6px 0">
+        <div class="btns"><button id="l_chk" class="big">Verificar</button></div><div id="l_cfb"></div></div>
+    </div>
+    <div class="panel"><h3>Controles</h3>
+      <div class="ctl"><label>Radio R [m] <span class="val" id="l_R_v">2</span></label><input type="range" id="l_R" min="0.5" max="3" step="0.1" value="2"></div>
+      <div class="ctl"><label>Altura inicial h0 [m] <span class="val" id="l_h_v">5</span></label><input type="range" id="l_h" min="0.5" max="8" step="0.1" value="5"></div>
+      <div id="l_read" style="margin:8px 0">
+        <div class="readout"><span>v en la cima</span><b id="l_vtop">—</b></div>
+        <div class="readout"><span>N en la cima</span><b id="l_N">—</b></div>
+        <div class="readout"><span>Estado del lazo</span><b id="l_estado">—</b></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ COLISIONES S11 ============ -->
+<section id="mod-colis" class="mod"><div class="grid2 act" style="display:grid">
+  <div class="panel"><h3>Sesión 11 · Colisiones 1D (p se conserva; K según el tipo)</h3>
+    <canvas id="c_canvas" width="640" height="240"></canvas>
+    <div class="row" style="margin-top:8px">
+      <button class="opt choosen" data-ctyp="elastica">Elástica</button><button class="opt" data-ctyp="parcial">Parcial (e)</button><button class="opt" data-ctyp="completa">Inelástica total</button>
+      <button id="c_run" class="big">▶ Ejecutar</button><button id="c_reset">↺ Reset</button>
+    </div>
+    <div class="mon" id="c_eq"></div>
+    <div class="pred"><div class="q">🎯 RETO: m1=2 kg v1=6 m/s choca ELÁSTICAMENTE con m2=4 kg en reposo — verifica con Ejecutar: ¿v1f y v2f?</div>
+      <div class="btns"><button id="c_chk" class="big">Verificar (usando esos valores)</button></div><div id="c_fb"></div></div>
+  </div>
+  <div class="panel"><h3>Controles</h3>
+    <div class="ctl"><label>m₁ [kg] <span class="val" id="c_m1_v">2</span></label><input type="range" id="c_m1" min="1" max="10" step="1" value="2"></div>
+    <div class="ctl"><label>v₁ [m/s] <span class="val" id="c_v1_v">6</span></label><input type="range" id="c_v1" min="-10" max="10" step="0.5" value="6"></div>
+    <div class="ctl"><label>m₂ [kg] <span class="val" id="c_m2_v">4</span></label><input type="range" id="c_m2" min="1" max="10" step="1" value="4"></div>
+    <div class="ctl"><label>v₂ [m/s] <span class="val" id="c_v2_v">0</span></label><input type="range" id="c_v2" min="-10" max="10" step="0.5" value="0"></div>
+    <div class="ctl"><label>e (parcial) <span class="val" id="c_e_v">0,5</span></label><input type="range" id="c_e" min="0" max="1" step="0.05" value="0.5" disabled></div>
+    <div id="c_read"><div class="readout"><span>v1f</span><b id="c_va">—</b><span style="margin-left:14px">v2f</span><b id="c_vb">—</b></div>
+      <div class="readout"><span>p antes</span><b id="c_pi">—</b><span style="margin-left:14px">p después</span><b id="c_pf">—</b></div>
+      <div class="readout"><span>K antes</span><b id="c_Ki">—</b><span style="margin-left:14px">K después</span><b id="c_Kf">—</b></div>
+      <div class="readout"><span>ΔK</span><b id="c_dK">—</b></div></div>
+  </div>
+</div></section>
+
+<!-- ============ PÉNDULO S12 ============ -->
+<section id="mod-pendo" class="mod"><div class="grid2 act" style="display:grid">
+  <div class="panel"><h3>Sesión 12 · Péndulo balístico (choque completo → subida)</h3>
+    <canvas id="b_canvas" width="640" height="280"></canvas>
+    <div class="row" style="margin-top:8px"><button id="b_run" class="big">▶ Ejecutar</button></div>
+    <div class="mon" id="b_eq"></div>
+    <div class="pred"><div class="q">🎯 RETO: bala 0,01 kg a 300 m/s en bloque de 1,49 kg — ¿v tras el choque?</div>
+      <input type="text" id="b_pred" placeholder="ej: 2,0" style="padding:8px;margin:6px 0">
+      <div class="btns"><button id="b_chk" class="big">Verificar</button></div><div id="b_cfb"></div></div>
+  </div>
+  <div class="panel"><h3>Controles</h3>
+    <div class="ctl"><label>m bala [kg] <span class="val" id="b_m_v">0,01</span></label><input type="range" id="b_m" min="0.005" max="0.05" step="0.005" value="0.01"></div>
+    <div class="ctl"><label>v0 [m/s] <span class="val" id="b_v0_v">300</span></label><input type="range" id="b_v0" min="50" max="500" step="10" value="300"></div>
+    <div class="ctl"><label>M bloque [kg] <span class="val" id="b_M_v">1,49</span></label><input type="range" id="b_M" min="0.5" max="5" step="0.1" value="1.49"></div>
+    <div id="b_read">
+      <div class="readout"><span>v tras choque</span><b id="b_v">—</b></div>
+      <div class="readout"><span>h máx</span><b id="b_h">—</b></div>
+      <div class="readout"><span>K = ½(m+M)v²</span><b id="b_K">—</b></div>
+      <div class="readout"><span>U = (m+M)gh</span><b id="b_U">—</b></div></div>
+  </div>
+</div></section>
+
+<!-- ============ ROTOR S13 ============ -->
+<section id="mod-rota" class="mod"><div class="grid2 act" style="display:grid">
+  <div class="panel"><h3>Sesión 13 · Rotación: τ = Iα (I por geometría)</h3>
+    <canvas id="r_canvas" width="640" height="260"></canvas>
+    <div class="row" style="margin-top:8px">
+      <button class="opt choosen" data-rgeo="aro">Aro MR²</button><button class="opt" data-rgeo="disco">Disco ½MR²</button><button class="opt" data-rgeo="varilla">Varilla 1/12ML²</button>
+      <button id="r_run" class="big">▶ Ejecutar (3 s)</button>
+    </div>
+    <div class="mon" id="r_eq"></div>
+    <div class="pred"><div class="q">🎯 RETO: aro M=2 kg, R=0,5 m con τ=10 N·m — ¿ω a los 3 s?</div>
+      <input type="text" id="r_pred" placeholder="ej: 60" style="padding:8px;margin:6px 0">
+      <div class="btns"><button id="r_chk" class="big">Verificar</button></div><div id="r_cfb"></div></div>
+  </div>
+  <div class="panel"><h3>Controles</h3>
+    <div class="ctl"><label>M [kg] <span class="val" id="r_M_v">2</span></label><input type="range" id="r_M" min="1" max="10" step="1" value="2"></div>
+    <div class="ctl"><label>R [m] <span class="val" id="r_R_v">0,5</span></label><input type="range" id="r_R" min="0.2" max="1.5" step="0.1" value="0.5"></div>
+    <div class="ctl"><label>τ [N·m] <span class="val" id="r_tau_v">10</span></label><input type="range" id="r_tau" min="0" max="50" step="1" value="10"></div>
+    <div class="ctl"><label>fτ [N·m] <span class="val" id="r_ftau_v">0</span></label><input type="range" id="r_ftau" min="0" max="5" step="0.5" value="0"></div>
+    <div id="r_read"><div class="readout"><span>I</span><b id="r_I">—</b></div>
+      <div class="readout"><span>α = τ/I</span><b id="r_a">—</b></div>
+      <div class="readout"><span>ω(3s)</span><b id="r_w">—</b></div>
+      <div class="readout"><span>θ(3s)</span><b id="r_th">—</b></div>
+      <div class="readout"><span>K = ½Iω²</span><b id="r_K">—</b></div>
+      <div class="readout"><span>W = τθ</span><b id="r_W">—</b></div></div>
+  </div>
+</div></section>
+
+<!-- ============ RODADURA S14 ============ -->
+<section id="mod-roda" class="mod"><div class="grid2 act" style="display:grid">
+  <div class="panel"><h3>Sesión 14 · Rodadura sin deslizar: v = √(2gh/(1+k))</h3>
+    <canvas id="o_canvas" width="640" height="260"></canvas>
+    <div class="row" style="margin-top:8px">
+      <button class="opt choosen" data-oshape="esfera">Esfera k=2/5</button><button class="opt" data-oshape="cilindro">Cilindro k=1/2</button><button class="opt" data-oshape="aro">Aro k=1</button>
+      <button id="o_run" class="big">▶ Ejecutar</button>
+    </div>
+    <div class="mon" id="o_eq"></div>
+    <div class="pred"><div class="q">🎯 RETO: esfera bajando 4 m a 30° — ¿v al final?</div>
+      <input type="text" id="o_pred" placeholder="ej: 5,29" style="padding:8px;margin:6px 0">
+      <div class="btns"><button id="o_chk" class="big">Verificar</button></div><div id="o_cfb"></div></div>
+  </div>
+  <div class="panel"><h3>Controles</h3>
+    <div class="ctl"><label>θ [°] <span class="val" id="o_th_v">30</span></label><input type="range" id="o_th" min="10" max="60" step="1" value="30"></div>
+    <div class="ctl"><label>L [m] <span class="val" id="o_L_v">4</span></label><input type="range" id="o_L" min="1" max="8" step="1" value="4"></div>
+    <div id="o_read">
+      <div class="readout"><span>k</span><b id="o_k">—</b></div>
+      <div class="readout"><span>v_fin (fórmula)</span><b id="o_v">—</b></div>
+      <div class="readout"><span>v_fin (integrador)</span><b id="o_vI">—</b></div>
+      <div class="readout"><span>t</span><b id="o_t">—</b></div>
+      <div class="readout"><span>k=0 (sin rotación)</span><b id="o_v0">—</b></div></div>
+  </div>
+</div></section>
+
+<!-- ============ ANGULAR S15 ============ -->
+<section id="mod-angulo" class="mod"><div class="grid2 act" style="display:grid">
+  <div class="panel"><h3>Sesión 15 · Movimiento angular: ω(t), θ(t) y v = Rω en el borde</h3>
+    <canvas id="a_canvas" width="640" height="300"></canvas>
+    <div class="row" style="margin-top:8px"><button id="a_run" class="big">▶ Ejecutar</button></div>
+    <div class="pred"><div class="q">🎯 RETO: rueda R=0,4 m con ω0=20 rad/s y α=−2 rad/s² — ¿en cuánto se detiene?</div>
+      <input type="text" id="a_pred" placeholder="ej: 10" style="padding:8px;margin:6px 0">
+      <div class="btns"><button id="a_chk" class="big">Verificar</button></div><div id="a_cfb"></div></div>
+  </div>
+  <div class="panel"><h3>Controles</h3>
+    <div class="ctl"><label>R [m] <span class="val" id="a_R_v">0,4</span></label><input type="range" id="a_R" min="0.2" max="1" step="0.1" value="0.4"></div>
+    <div class="ctl"><label>ω0 [rad/s] <span class="val" id="a_w0_v">20</span></label><input type="range" id="a_w0" min="1" max="40" step="1" value="20"></div>
+    <div class="ctl"><label>α [rad/s²] <span class="val" id="a_al_v">-2</span></label><input type="range" id="a_al" min="-10" max="10" step="0.5" value="-2"></div>
+    <div id="a_read">
+      <div class="readout"><span>ω final</span><b id="a_w">—</b></div>
+      <div class="readout"><span>θ</span><b id="a_th">—</b></div>
+      <div class="readout"><span>v = Rω</span><b id="a_v">—</b></div>
+      <div class="readout"><span>a_t = Rα</span><b id="a_at">—</b></div>
+      <div class="readout"><span>a_r = Rω²</span><b id="a_ar">—</b></div>
+      <div class="readout"><span>t parada</span><b id="a_t">—</b></div></div>
+  </div>
+</div></section>
+
+<!-- ============ LAB ============ -->
+<section id="mod-lab" class="mod">
+  <div class="panel">
+    <h3>🧪 Laboratorio virtual: medir g con un plano inclinado liso</h3>
+    <p style="font-size:.85rem; color:var(--dim)">En un plano sin roce, a = g·sen θ. Elige varios ángulos, mide la aceleración que arroja el simulador y ajusta una recta a-vs-senθ: la pendiente es tu estimación de g.</p>
+    <div class="row" style="margin:10px 0">
+      <div class="ctl" style="flex:1"><label>Ángulo θ [°] <span class="val" id="l_theta_v">20</span></label>
+        <input type="range" id="l_theta" min="5" max="60" step="1" value="20"></div>
+      <button id="l_medir">📏 Medir a en este ángulo</button>
+      <button id="l_fit" class="big">📈 Ajustar recta → estimar g</button>
+      <button id="l_clear">🗑 Limpiar tabla</button>
+    </div>
+    <div class="grid2 act" style="display:grid; margin-top:8px">
+      <div class="panel"><h3>Tabla de mediciones</h3><table id="l_tabla">
+        <thead><tr><th>θ [°]</th><th>sen θ</th><th>a <sub>sim [m/s²]</sub></th></tr></thead>
+        <tbody></tbody>
+      </table></div>
+      <div class="panel"><h3>Resultado del ajuste</h3>
+        <canvas id="l_scatter" width="300" height="230"></canvas>
+        <div id="l_res" class="mon" style="margin-top:8px"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ RETOS ============ -->
+<section id="mod-retos" class="mod">
+  <div class="panel">
+    <h3>🎯 Modo Desafío — ingeniería bajo presión</h3>
+    <div class="missions row">
+      <button id="r_sel1">M1 · Meta de velocidad</button>
+      <button id="r_sel2">M2 · Frenado quirúrgico</button>
+      <button id="r_sel3">M3 · Predice la aceleración</button>
+    </div>
+    <div id="r_body"></div>
+    <div class="readout" style="max-width:280px"><span>🏆 Puntos acumulados</span><b id="r_score">0</b></div>
+  </div>
+</section>
+
+<!-- ============ QUIZ ============ -->
+<section id="mod-quiz" class="mod">
+  <div class="panel">
+    <h3>❓ Evaluación conceptual — Dinámica</h3>
+    <div id="q_body"></div>
+  </div>
+</section>
+
+<script>
+/* =========================================================
+   LabNewton · engine.js
+   Motor físico: modelos matemáticos REALES (SI), separados de
+   la presentación. Integración semi-implícita (Euler symplectic).
+   Convenciones: +x derecha / +s cuesta abajo del plano; g=9,80.
+   ========================================================= */
+"use strict";
+
+const G = 9.80;
+
+function fmt(x, d = 2) {
+  return (isFinite(x) ? x.toFixed(d) : "∞").replace(".", ",");
+}
+function sgn(x) { return x > 0 ? 1 : x < 0 ? -1 : 0; }
+const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+
+/* ---------- Caja horizontal con fricción (Cap 5, D.1-D.4) ----------
+   Modelo: N = mg (piso horizontal, sin fuerzas verticales extra).
+   Estática: si ΣF_drive <= μs·N y v=0 -> f = F, a=0.
+   Dinámica: f = μk·N opuesta a v (o a la tendencia si v=0).        */
+class HBox {
+  constructor() { this.reset(); }
+  reset() {
+    this.t = 0; this.v = 0; this.x = 0;
+    this.m = 20; this.F = 80; this.mus = 0.30; this.muk = 0.25;
+  }
+  setParams({ m, F, mus, muk }) {
+    this.m = m; this.F = F; this.mus = mus; this.muk = muk;
+  }
+  // Devuelve el estado físico completo en un instante (f CON SIGNO, fuerza sobre el bloque, +x derecha)
+  state() {
+    const g = G, m = this.m, F = this.F;
+    const N = m * g;
+    let f, sum;
+    if (Math.abs(this.v) < 1e-9 && Math.abs(F) <= this.mus * N) {
+      f = -F;            // estática: f = −F exactamente, no se mueve
+      sum = 0;
+    } else {
+      const dir = Math.abs(this.v) < 1e-9 ? sgn(F) : sgn(this.v);
+      f = -this.muk * N * dir;
+      sum = F + f;
+    }
+    return { N, f, sum, a: sum / m, v: this.v, x: this.x, t: this.t };
+  }
+  step(dt) {
+    const s = this.state();
+    this.v += s.a * dt;                  // Euler semi-implícito
+    if (this.x + this.v * dt < 0 && this.v < 0) this.v = 0;  // pared izquierda
+    this.x = Math.max(0, this.x + this.v * dt);
+    this.t += dt;
+  }
+}
+
+/* ---------- Plano inclinado (Cap 5, E2 / D.3) ----------
+   Ejes: x' a lo largo del plano (positivo cuesta abajo).
+   N = mg·cosθ; fricción según régimen; F paralela hacia ARRIBA. */
+class Incline {
+  constructor() { this.reset(); }
+  reset() {
+    this.s = 0; this.v = 0; this.t = 0;
+    this.theta = 30; this.m = 10; this.mus = 0.40; this.muk = 0.30; this.F = 0;
+  }
+  setParams({ theta, m, mus, muk, F }) {
+    this.theta = theta; this.m = m; this.mus = mus; this.muk = muk; this.F = F;
+  }
+  state() {
+    const g = G, m = this.m, th = this.theta * Math.PI / 180;
+    const N = m * g * Math.cos(th);
+    const drive = m * g * Math.sin(th) - this.F;   // >0 tiende a bajar
+    let f, sum;
+    if (Math.abs(this.v) < 1e-9 && Math.abs(drive) <= this.mus * N) {
+      f = -drive;          // estática: la fricción equilibra exactamente
+      sum = 0;
+    } else {
+      const dir = Math.abs(this.v) < 1e-9 ? sgn(drive) : sgn(this.v);
+      f = -this.muk * N * dir;
+      sum = drive + f;     // suma con signo a lo largo del plano
+    }
+    return { N, f, sum, a: sum / m, v: this.v, s: this.s, t: this.t, theta: this.theta };
+  }
+  step(dt) {
+    const s = this.state();
+    this.v += s.a * dt;
+    if (this.s < 0 && this.v < 0) this.v = 0;   // no atraviesa el suelo
+    this.s = Math.max(0, this.s + this.v * dt);
+    this.t += dt;
+  }
+}
+
+/* ---------- Gráficos en Canvas (x-t, v-t, a-t) ---------- */
+class Graph {
+  constructor(canvas, { labelY, color = "#7aa2ff", window = 8 } = {}) {
+    this.cv = canvas; this.ctx = canvas.getContext("2d");
+    this.labelY = labelY; this.color = color; this.window = window;
+    this.data = []; this.tmax = 0.001; this.vmax = 1;
+  }
+  push(t, val) {
+    this.data.push([t, val]);
+    while (this.data.length && this.data[0][0] < t - this.window) this.data.shift();
+    this.tmax = Math.max(this.tmax, this.data[this.data.length - 1][0]);
+    this.vmax = Math.max(this.vmax, Math.abs(val) * 1.15);
+  }
+  draw() {
+    const ctx = this.ctx, W = this.cv.width, H = this.cv.height;
+    ctx.clearRect(0, 0, W, H);
+    ctx.strokeStyle = "#223054"; ctx.fillStyle = "#8fa0c8"; ctx.font = "10px sans-serif";
+    // grid
+    for (let i = 1; i < 4; i++) {
+      ctx.beginPath(); ctx.moveTo(0, H * i / 4); ctx.lineTo(W, H * i / 4); ctx.stroke();
+    }
+    // ejes
+    ctx.strokeStyle = "#3a4a76"; ctx.beginPath();
+    ctx.moveTo(0, H / 2); ctx.lineTo(W, H / 2); ctx.stroke();
+    ctx.fillText(this.vmax.toFixed(1), 3, H / 2 - 4);
+    ctx.fillText("0", 3, H / 2 + 12);
+    // datos
+    const tt = this.tmax, t0 = tt - this.window;
+    ctx.strokeStyle = this.color; ctx.lineWidth = 1.8; ctx.beginPath();
+    let started = false;
+    for (const [t, v] of this.data) {
+      if (t < t0) continue;
+      const px = (t - t0) / this.window * W;
+      const py = H / 2 - (v / this.vmax) * H / 2;
+      if (!started) { ctx.moveTo(px, py); started = true; } else ctx.lineTo(px, py);
+    }
+    ctx.stroke();
+    ctx.fillStyle = "#8fa0c8";
+    ctx.fillText("t=" + tt.toFixed(1) + " s  ·  " + this.labelY, 4, H - 6);
+  }
+  clear() { this.data = []; this.tmax = 0.001; this.vmax = 1; this.draw(); }
+}
+
+/* ---------- DCL animado: caja en piso ---------- */
+function drawDCLBox(cv, st) {
+  const ctx = cv.getContext("2d"); const W = cv.width, H = cv.height;
+  ctx.clearRect(0, 0, W, H);
+  const cx = W / 2, cy = H / 2 - 10, b = 46;
+  ctx.fillStyle = "#dfe9f5"; ctx.fillRect(cx - b, cy - b, 2 * b, 2 * b);
+  ctx.strokeStyle = "#1a4f8b"; ctx.strokeRect(cx - b, cy - b, 2 * b, 2 * b);
+  const arr = (x0, y0, dx, dy, color, lbl) => {
+    const L = Math.hypot(dx, dy);
+    if (L < 1e-6) return;
+    const ux = dx / L, uy = dy / L;
+    ctx.strokeStyle = color; ctx.lineWidth = 3; ctx.beginPath();
+    ctx.moveTo(x0, y0); ctx.lineTo(x0 + dx, y0 + dy); ctx.stroke();
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    const hx = x0 + dx, hy = y0 + dy;
+    ctx.moveTo(hx, hy);
+    ctx.lineTo(hx - 10 * ux + 5 * uy, hy - 10 * uy - 5 * ux);
+    ctx.lineTo(hx - 10 * ux - 5 * uy, hy - 10 * uy + 5 * ux);
+    ctx.fill();
+    ctx.fillStyle = "#dbe4ff"; ctx.font = "12px sans-serif";
+    ctx.fillText(lbl, x0 + dx / 2 + 8, y0 + dy / 2 + 4);
+  };
+  const c = 1.25; // px por N
+  arr(cx, cy, 0, st.N * c, "#1a4f8b", "N");
+  arr(cx, cy, 0, -st.m * G * c, "#b03a2e", "mg");
+  arr(cx, cy, st.F * c, 0, "#1e8449", "F");
+  arr(cx, cy, st.f * c, 0, "#7d3c98", "f");
+}
+
+/* ---------- DCL animado: bloque en plano inclinado ---------- */
+function drawDCLIncline(cv, st) {
+  const ctx = cv.getContext("2d"); const W = cv.width, H = cv.height;
+  ctx.clearRect(0, 0, W, H);
+  const th = st.theta * Math.PI / 180, b = 44, cx = W / 2, cy = H / 2 + 10;
+  // dibujar ejes rotados: x' cuesta abajo, y' normal
+  ctx.save();
+  ctx.translate(cx - 80, cy + 70); // origen en la base del plano
+  ctx.rotate(th);
+  const L = 170;
+  ctx.strokeStyle = "#444"; ctx.lineWidth = 4; ctx.beginPath();
+  ctx.moveTo(0, 0); ctx.lineTo(L, 0); ctx.stroke();
+  ctx.restore();
+  // bloque rotado
+  ctx.save(); ctx.translate(cx, cy); ctx.rotate(th);
+  ctx.fillStyle = "#dfe9f5"; ctx.fillRect(-b, -b, 2 * b, 2 * b);
+  ctx.strokeStyle = "#1a4f8b"; ctx.strokeRect(-b, -b, 2 * b, 2 * b);
+  ctx.font = "11px sans-serif"; ctx.fillStyle = "#1a4f8b";
+  ctx.fillText("m=" + st.m + " kg", -30, -b - 8);
+  ctx.restore();
+  const arr = (dx, dy, color, lbl) => {
+    const L2 = Math.hypot(dx, dy); if (L2 < 1e-6) return;
+    const ux = dx / L2, uy = dy / L2;
+    // vectores dados en ejes rotados: convertir a pantalla
+    const sx = ux * Math.cos(th) - uy * Math.sin(th);
+    const sy = ux * Math.sin(th) + uy * Math.cos(th);
+    const px = sx * L2, py = sy * L2;
+    ctx.strokeStyle = color; ctx.lineWidth = 3; ctx.beginPath();
+    ctx.moveTo(cx, cy); ctx.lineTo(cx + px, cy + py); ctx.stroke();
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.moveTo(cx + px, cy + py);
+    ctx.lineTo(cx + px - 10 * sx + 5 * sy, cy + py - 10 * sy - 5 * sx);
+    ctx.lineTo(cx + px - 10 * sx - 5 * sy, cy + py - 10 * sy + 5 * sx);
+    ctx.fill();
+    ctx.fillStyle = "#dbe4ff"; ctx.font = "11px sans-serif";
+    ctx.fillText(lbl, cx + px / 2 + 6, cy + py / 2 + 4);
+  };
+  const c = 1.1;
+  const Nvec = st.N * c;                       // +y' (normal, hacia fuera)
+  const gx = st.m * G * Math.sin(th) * c;      // +x' (cuesta abajo)
+  const gy = st.m * G * Math.cos(th) * c;      // −y'
+  const Fvec = st.F * c;                        // −x' (hacia arriba)
+  const fvec = st.f * c;                         // f es la fuerza con signo en x'
+  arr(0, -gy, "#b03a2e", "mg·cosθ");
+  arr(gx, 0, "#b03a2e", "mg·senθ");
+  arr(0, Nvec, "#1a4f8b", "N");
+  arr(-Fvec, 0, "#1e8449", "F");
+  arr(fvec, 0, "#7d3c98", "f");
+}
+
+window.Lab = { G, fmt, sgn, clamp, HBox, Incline, Graph, drawDCLBox, drawDCLIncline };
+</script>
+<script>
+/* =========================================================
+   LabNewton · app.js — módulos de la experiencia
+   (intro leyes · fuerza y aceleración · plano inclinado ·
+    laboratorio g · desafíos · evaluación) + bucle de simulación.
+   ========================================================= */
+"use strict";
+/* Los símbolos del motor (G, HBox, Incline, Graph, drawDC*) son bindings
+globales del script anterior (script clásico comparte ámbito léxico global). */
+
+const $ = (id) => document.getElementById(id);
+const rng = (id) => $("range_" + id) || $(id);
+const setVal = (id, v) => { const e = $(id); if (e) e.textContent = v; };
+
+/* ---------- navegación por módulos ---------- */
+const mods = ["intro", "fuerzas", "plano", "lab", "retos", "quiz"];
+const $$all = document.querySelectorAll.bind(document);
+$$all("#nav button").forEach((b) => b.addEventListener("click", () => {
+  $$all("#nav button").forEach((x) => x.classList.toggle("act", x === b));
+  mods.forEach((m) => $("mod-" + m).classList.toggle("act", m === b.dataset.mod));
+  if (b.dataset.mod === "lab") drawLabPlot();
+}));
+
+/* =========================================================
+   MÓDULO 1 — INTRO: las tres leyes animadas
+   ========================================================= */
+const intro = {
+  step: 0,
+  scenes: [
+    { t: "1ª LEY — INERCIA", d: "Sin fuerza neta, la velocidad NO cambia. El módulo espacial se desliza por el espacio vacío sin ninguna fuerza: sigue su MRU para siempre. Necesitas una fuerza neta para arrancarlo o frenarlo.", v: 1.6 },
+    { t: "2ª LEY — F = m·a", d: "La fuerza neta produce aceleración proporcional: con la MISMA fuerza, un cohete más liviano acelera más (a = F/m). El empuje es la fuerza neta; la aceleración, su consecuencia.", v: 1.1 },
+    { t: "3ª LEY — ACCIÓN Y REACCIÓN", d: "Dos astronautas se empujan: A empuja a B y B empuja a A con la MISMA fuerza, sentidos opuestos. Cada fuerza actúa sobre un cuerpo DISTINTO — por eso no se cancelan y ambos parten en direcciones opuestas.", v: 1.0 },
+  ],
+  x: 60, dir: 1,
+};
+const iCv = $("i_canvas"), iCtx = iCv.getContext("2d");
+const iW = iCv.width, iH = iCv.height;
+function drawIntro() {
+  iCtx.clearRect(0, 0, iW, iH);
+  const s = intro.scenes[intro.step];
+  iCtx.fillStyle = "#dbe4ff"; iCtx.font = "bold 20px sans-serif";
+  iCtx.fillText(s.t, 20, 34);
+  iCtx.strokeStyle = "#35d0ba"; iCtx.beginPath(); iCtx.moveTo(20, 44); iCtx.lineTo(420, 44); iCtx.stroke();
+  iCtx.fillStyle = "#8fa0c8"; iCtx.font = "15px sans-serif";
+  const lines = s.d.split("\n");
+  lines.forEach((l, i) => iCtx.fillText(l, 20, 76 + i * 22));
+  // escena
+  iCtx.save(); iCtx.translate(0, 120);
+  if (intro.step === 0) {
+    iCtx.fillStyle = "#b8f0e8";
+    iCtx.beginPath(); iCtx.arc(intro.x, 120, 26, 0, 7); iCtx.fill();
+    iCtx.fillStyle = "#8fa0c8"; iCtx.font = "14px sans-serif";
+    iCtx.fillText("v = 1,6 m/s (constante) — sin fuerzas → MRU perpetuo", 20, 190);
+  } else if (intro.step === 1) {
+    [70, 130].forEach((cx, i) => {
+      iCtx.fillStyle = i ? "#ff9980" : "#9fc3ff";
+      iCtx.beginPath(); iCtx.arc(cx, 120, i ? 22 : 30, 0, 7); iCtx.fill();
+      iCtx.fillStyle = "#8fa0c8"; iCtx.font = "13px sans-serif";
+      iCtx.fillText(i ? "m pequeña → a GRANDE" : "m grande → a pequeña", cx - 60, 175);
+      iCtx.fillText("F igual", cx - 14, 60);
+    });
+    iCtx.strokeStyle = "#ffb454"; iCtx.lineWidth = 4;
+    iCtx.beginPath(); iCtx.moveTo(70, 120); iCtx.lineTo(110, 120);
+    iCtx.moveTo(130, 120); iCtx.lineTo(90, 120); iCtx.stroke();
+  } else {
+    iCtx.fillStyle = "#ff9980";
+    iCtx.beginPath(); iCtx.arc(430 - intro.x, 120, 18, 0, 7); iCtx.fill();
+    iCtx.fillStyle = "#9fc3ff";
+    iCtx.beginPath(); iCtx.arc(intro.x, 120, 18, 0, 7); iCtx.fill();
+    iCtx.strokeStyle = "#ff6b6b"; iCtx.lineWidth = 3;
+    iCtx.beginPath(); iCtx.moveTo(430 - intro.x + 18, 120); iCtx.lineTo(430 - intro.x + 60, 120); iCtx.stroke();
+    iCtx.beginPath(); iCtx.moveTo(intro.x - 18, 120); iCtx.lineTo(intro.x - 60, 120); iCtx.stroke();
+    iCtx.fillStyle = "#8fa0c8"; iCtx.font = "14px sans-serif";
+    iCtx.fillText("misma fuerza F en ambos", 40, 220);
+  }
+  iCtx.restore();
+  $("i_step").textContent = (intro.step + 1) + " / 3";
+}
+function stepIntro() {
+  intro.x += intro.dir * 1.8;
+  if (intro.x > 350 || intro.x < 60) intro.dir *= -1;
+  drawIntro();
+}
+$("i_next").addEventListener("click", () => { intro.step = (intro.step + 1) % 3; drawIntro(); });
+$("i_prev").addEventListener("click", () => { intro.step = (intro.step + 2) % 3; drawIntro(); });
+drawIntro();
+const iTxt = $("i_text");
+function drawIntroText() { iTxt.textContent = intro.scenes[intro.step].d; }
+drawIntroText();
+
+/* =========================================================
+   MÓDULO 2 — FUERZA Y ACELERACIÓN (caja horizontal)
+   ========================================================= */
+const hbox = new HBox();
+let hPlay = false;
+const fCv = $("f_canvas"), fCtx = fCv.getContext("2d");
+const fW = fCv.width, fH = fCv.height;
+const gX = new Graph($("f_gx"), { labelY: "x [m]", color: "#35d0ba", window: 8 });
+const gV = new Graph($("f_gv"), { labelY: "v [m/s]", color: "#7aa2ff", window: 8 });
+const gA = new Graph($("f_ga"), { labelY: "a [m/s²]", color: "#ff6b6b", window: 8 });
+
+function bindSlider(id, conv, apply) {
+  const el = rng(id);
+  const label = el.dataset ? null : null;
+  const on = () => { setVal(id + "_v", conv(el.value)); apply(); };
+  el.addEventListener("input", on);
+  return on;
+}
+bindSlider("f_m", (v) => v + " kg", () => { hbox.setParams({ m: +$("f_m").value, F: +$("f_F").value, mus: +$("f_mus").value, muk: +$("f_muk").value }); });
+bindSlider("f_F", (v) => v + " N", () => { hbox.setParams({ m: +$("f_m").value, F: +$("f_F").value, mus: +$("f_mus").value, muk: +$("f_muk").value }); });
+bindSlider("f_mus", (v) => fmt(+v, 2), () => { hbox.setParams({ m: +$("f_m").value, F: +$("f_F").value, mus: +$("f_mus").value, muk: +$("f_muk").value }); });
+bindSlider("f_muk", (v) => fmt(+v, 2), () => { hbox.setParams({ m: +$("f_m").value, F: +$("f_F").value, mus: +$("f_mus").value, muk: +$("f_muk").value }); });
+$("f_reset").addEventListener("click", () => { hbox.reset(); gX.clear(); gV.clear(); gA.clear(); hbox.setParams({ m: +$("f_m").value, F: +$("f_F").value, mus: +$("f_mus").value, muk: +$("f_muk").value }); });
+$("f_play").addEventListener("click", () => { hPlay = true; });
+$("f_pause").addEventListener("click", () => { hPlay = false; });
+$("f_pres1").addEventListener("click", () => {
+  $("f_m").value = 20; $("f_F").value = 80; $("f_mus").value = 0.30; $("f_muk").value = 0.25;
+  ["f_m", "f_F", "f_mus", "f_muk"].forEach((id) => rng(id).dispatchEvent(new Event("input")));
+  hbox.reset(); gX.clear(); gV.clear(); gA.clear();
+});
+
+function drawFuerzas() {
+  fCtx.clearRect(0, 0, fW, fH);
+  const st = hbox.state();
+  // piso
+  fCtx.strokeStyle = "#444"; fCtx.lineWidth = 3;
+  fCtx.beginPath(); fCtx.moveTo(10, 285); fCtx.lineTo(fW - 10, 285); fCtx.stroke();
+  for (let i = 0; i <= 10; i++) { const x = 30 + i * 60; fCtx.beginPath(); fCtx.moveTo(x, 285); fCtx.lineTo(x - 8, 300); fCtx.stroke(); fCtx.fillStyle = "#5c6b96"; fCtx.fillText(i + " m", x - 10, 314); }
+  // caja
+  const scale = 24, bx = 40 + st.x * scale, by = 285;
+  fCtx.fillStyle = "#dfe9f5"; fCtx.fillRect(bx - 35, by - 50, 70, 50);
+  fCtx.strokeStyle = "#1a4f8b"; fCtx.strokeRect(bx - 35, by - 50, 70, 50);
+  fCtx.fillStyle = "#1a4f8b"; fCtx.font = "12px sans-serif";
+  fCtx.fillText("m = " + hbox.m + " kg", bx - 28, by - 56);
+  if (st.F > 0) { fCtx.strokeStyle = "#1e8449"; fCtx.lineWidth = 4; fCtx.beginPath(); fCtx.moveTo(bx + 35, by - 28); fCtx.lineTo(bx + 35 + st.F * 0.55, by - 28); fCtx.stroke(); fCtx.fillStyle = "#1e8449"; fCtx.fillText("F=" + fmt(st.F) + " N", bx + 40 + st.F * 0.55, by - 32); }
+  if (Math.abs(st.f) > 0.01) { fCtx.strokeStyle = "#7d3c98"; fCtx.lineWidth = 4; fCtx.beginPath(); fCtx.moveTo(bx - 35, by - 28); fCtx.lineTo(bx - 35 - Math.abs(st.f) * 0.55, by - 28); fCtx.stroke(); fCtx.fillStyle = "#7d3c98"; fCtx.fillText("f=" + fmt(Math.abs(st.f)) + " N", bx - 30 - Math.abs(st.f) * 0.55 - 40, by - 32); }
+  fCtx.strokeStyle = "#b03a2e"; fCtx.lineWidth = 4; fCtx.beginPath(); fCtx.moveTo(bx, by - 50); fCtx.lineTo(bx, by - 50 - hbox.m * G * 0.55); fCtx.stroke(); fCtx.fillStyle = "#b03a2e"; fCtx.fillText("mg", bx + 6, by - 52 - hbox.m * G * 0.55);
+  fCtx.strokeStyle = "#1a4f8b"; fCtx.lineWidth = 4; fCtx.beginPath(); fCtx.moveTo(bx, by); fCtx.lineTo(bx, by + st.N * 0.55); fCtx.stroke(); fCtx.fillStyle = "#1a4f8b"; fCtx.fillText("N", bx + 6, by + st.N * 0.55);
+  // velocidad
+  if (Math.abs(st.v) > 0.01) { fCtx.fillStyle = "#ffb454"; fCtx.font = "bold 15px sans-serif"; fCtx.fillText("v = " + fmt(st.v) + " m/s  →", bx - 20, by + 30); }
+  // readouts y ecuaciones
+  setVal("f_N", fmt(st.N) + " N");
+  setVal("f_f", fmt(st.f) + " N");
+  setVal("f_sum", fmt(st.sum) + " N");
+  setVal("f_a", fmt(st.a) + " m/s²");
+  setVal("f_v", fmt(st.v) + " m/s");
+  setVal("f_x", fmt(st.x) + " m");
+  $("f_eq").textContent =
+    "N = mg = " + fmt(st.N) + " N\n" +
+    (Math.abs(st.v) < 1e-9 && st.sum === 0 ? "Estática: f = F = " + fmt(Math.abs(st.f)) + " N → ΣF = 0 → a = 0\n"
+      : "fₖ = μₖ·N = " + fmt(Math.abs(st.f)) + " N (opuesta al movimiento)\nΣF = F + f = " + fmt(st.sum) + " N\n") +
+    "a = ΣF/m = " + fmt(st.a) + " m/s²";
+  drawDCLBox($("f_dcl"), st);
+  gX.push(st.t, st.x); gV.push(st.t, st.v); gA.push(st.t, st.a);
+  gX.draw(); gV.draw(); gA.draw();
+}
+
+/* =========================================================
+   MÓDULO 3 — PLANO INCLINADO (+ PREDICE Y COMPRUEBA)
+   ========================================================= */
+const inc = new Incline();
+let iPlay = false, predAns = null;
+const pCv = $("p_canvas"), pCtx = pCv.getContext("2d");
+const pW = pCv.width, pH = pCv.height;
+const gS = new Graph($("p_gs"), { labelY: "s [m]", color: "#35d0ba", window: 8 });
+const gPV = new Graph($("p_gv"), { labelY: "v [m/s]", color: "#7aa2ff", window: 8 });
+const gPA = new Graph($("p_ga"), { labelY: "a [m/s²]", color: "#ff6b6b", window: 8 });
+
+const syncIncline = () => inc.setParams({
+  theta: +$("p_theta").value, m: +$("p_m").value,
+  mus: +$("p_mus").value, muk: +$("p_muk").value, F: +$("p_F").value,
+});
+bindSlider("p_theta", (v) => v + "°", syncIncline);
+bindSlider("p_m", (v) => v + " kg", syncIncline);
+bindSlider("p_mus", (v) => fmt(+v, 2), syncIncline);
+bindSlider("p_muk", (v) => fmt(+v, 2), syncIncline);
+bindSlider("p_F", (v) => v + " N", syncIncline);
+$("p_reset").addEventListener("click", () => { inc.reset(); gS.clear(); gPV.clear(); gPA.clear(); syncIncline(); });
+$("p_play").addEventListener("click", () => { iPlay = true; });
+$("p_pause").addEventListener("click", () => { iPlay = false; });
+$("p_pres2").addEventListener("click", () => {
+  $("p_theta").value = 30; $("p_m").value = 10; $("p_mus").value = 0.40; $("p_muk").value = 0.30; $("p_F").value = 0;
+  ["p_theta", "p_m", "p_mus", "p_muk", "p_F"].forEach((id) => rng(id).dispatchEvent(new Event("input")));
+  inc.reset(); gS.clear(); gPV.clear(); gPA.clear();
+});
+// Predice y comprueba
+$$all("#p_pred button[data-pred]").forEach((b) => b.addEventListener("click", () => {
+  $$all("#p_pred button[data-pred]").forEach((x) => x.classList.remove("choosen"));
+  b.classList.add("choosen");
+  predAns = b.dataset.pred;
+  const t0 = +$("p_theta").value, dth = 10;
+  const aNow = accIncline(t0), aFut = accIncline(Math.min(60, t0 + dth));
+  const correct = aFut > aNow + 0.05 ? "up" : (aFut < aNow - 0.05 ? "down" : "same");
+  const fb = $("p_pred_fb");
+  if (predAns === correct) {
+    fb.className = "fb ok"; fb.innerHTML = "✅ ¡Correcto! a pasa de <b>" + fmt(aNow) + "</b> a <b>" + fmt(aFut) + "</b> m/s² al subir 10°. Causa: a = g(senθ − μ·cosθ); al crecer θ, senθ sube y cosθ baja (roce menor): doble efecto a favor.";
+  } else {
+    fb.className = "fb err"; fb.innerHTML = "❌ No. La aceleración realmente <b>" + (correct === "up" ? "AUMENTA" : "DISMINUYE") + "</b>: de " + fmt(aNow) + " a " + fmt(aFut) + " m/s². Mira la ecuación a = g(senθ − μ·cosθ): ¿cómo cambia cada término con θ?";
+  }
+}));
+function accIncline(thDeg) {
+  const th = thDeg * Math.PI / 180;
+  const m = +$("p_m").value, mus = +$("p_mus").value, muk = +$("p_muk").value, F = +$("p_F").value;
+  const N = m * G * Math.cos(th), drive = m * G * Math.sin(th) - F;
+  if (Math.abs(drive) <= mus * N) return 0;
+  return (drive - muk * N * sgn(drive)) / m;
+}
+
+function drawPlano() {
+  pCtx.clearRect(0, 0, pW, pH);
+  const st = inc.state();
+  const th = st.theta * Math.PI / 180;
+  const ox = 100, oy = 310, L = 500, scale = 60;
+  pCtx.save();
+  pCtx.translate(ox, oy); pCtx.rotate(th);
+  pCtx.strokeStyle = "#444"; pCtx.lineWidth = 4; pCtx.beginPath(); pCtx.moveTo(0, 0); pCtx.lineTo(L + 60, 0); pCtx.stroke();
+  const bx = st.s * scale;
+  pCtx.fillStyle = "#dfe9f5"; pCtx.fillRect(bx, -44, 88, 44);
+  pCtx.strokeStyle = "#1a4f8b"; pCtx.strokeRect(bx, -44, 88, 44);
+  pCtx.fillStyle = "#1a4f8b"; pCtx.font = "12px sans-serif"; pCtx.fillText("m=" + st.m + " kg", bx + 8, -50);
+  if (st.F > 0) { pCtx.strokeStyle = "#1e8449"; pCtx.lineWidth = 4; pCtx.beginPath(); pCtx.moveTo(bx + 44, -22); pCtx.lineTo(bx + 44 + st.F * 0.8, -22); pCtx.stroke(); pCtx.fillStyle = "#1e8449"; pCtx.fillText("F=" + fmt(st.F) + " N", bx + 46 + st.F * 0.8, -26); }
+  pCtx.restore();
+  pCtx.fillStyle = "#ffb454"; pCtx.font = "16px sans-serif";
+  pCtx.fillText("θ = " + st.theta + "°", ox + 220, oy + 40);
+  if (Math.abs(st.v) > 0.01) { pCtx.fillStyle = "#ffb454"; pCtx.fillText("v = " + fmt(st.v) + " m/s cuesta abajo", ox + 180, oy - 80); }
+  // readouts
+  setVal("p_N", fmt(st.N) + " N");
+  setVal("p_f", fmt(st.f) + " N");
+  setVal("p_sum", fmt(st.sum) + " N");
+  setVal("p_a", fmt(st.a) + " m/s²");
+  setVal("p_v", fmt(st.v) + " m/s");
+  setVal("p_s", fmt(st.s) + " m");
+  $("p_eq").textContent =
+    "N = mg·cosθ = " + fmt(st.N) + " N\n" +
+    (Math.abs(st.v) < 1e-9 && st.sum === 0
+      ? "Estática: f = |mg·senθ − F| = " + fmt(Math.abs(st.f)) + " N → ΣF = 0\n"
+      : "fₖ = μₖ·N = " + fmt(Math.abs(st.f)) + " N (opuesta al movimiento)\n") +
+    "ΣF = mg·senθ − F + f = " + fmt(st.sum) + " N\na = ΣF/m = " + fmt(st.a) + " m/s²";
+  drawDCLIncline($("p_dcl"), st);
+  gS.push(st.t, st.s); gPV.push(st.t, st.v); gPA.push(st.t, st.a);
+  gS.draw(); gPV.draw(); gPA.draw();
+}
+
+/* =========================================================
+   MÓDULO 4 — LABORATORIO: medir g (ajuste lineal)
+   ========================================================= */
+const lab = { rows: [] };
+bindSlider("l_theta", (v) => v + "°", () => {});
+$("l_clear").addEventListener("click", () => { lab.rows = []; drawLabPlot(); });
+$("l_medir").addEventListener("click", () => {
+  const th = +$("l_theta").value;
+  const sim = new Incline();
+  sim.setParams({ theta: th, m: 5, mus: 0, muk: 0, F: 0 });
+  for (let i = 0; i < 600; i++) sim.step(0.01);   // 6 s simulados
+  const a = sim.state().a;                          // a = g·senθ (exacta)
+  lab.rows.push({ th, sin: Math.sin(th * Math.PI / 180), a });
+  drawLabPlot();
+  setVal("l_res", undefined);
+  $("l_res").textContent = "✔ Medición registrada: a = " + fmt(a) + " m/s² en θ = " + th + "°";
+});
+$("l_fit").addEventListener("click", () => {
+  if (lab.rows.length < 2) { $("l_res").textContent = "Registra al menos 2 mediciones para ajustar."; return; }
+  let Sxx = 0, Sxy = 0;
+  lab.rows.forEach((r) => { Sxx += r.sin * r.sin; Sxy += r.sin * r.a; });
+  const gEst = Sxy / Sxx;                          // mínimos cuadrados por el origen
+  const err = Math.abs(gEst - 9.80) / 9.80 * 100;
+  $("l_res").textContent =
+    "📈 Ajuste a = g·senθ (por el origen)\n" +
+    "Pendiente = Σ(senθ·a)/Σ(senθ²) = " + fmt(gEst, 3) + " m/s²\n" +
+    "g real = 9,80 m/s² → Error % = " + fmt(err, 2) + " %\n" +
+    (err < 0.05 ? "✅ El simulador reproduce el modelo teórico casi exacto (plano liso ideal)." :
+      err < 5 ? "✅ Laboratorio consistente: el error es de redondeo/medición, no de física." :
+      "⚠ Revisa: en un plano liso a = g·senθ; el error debería ser ~0 (modelo ideal).");
+  drawLabPlot();
+});
+function drawLabPlot() {
+  const cv = $("l_scatter"), ctx = cv.getContext("2d");
+  const W = cv.width, H = cv.height;
+  ctx.clearRect(0, 0, W, H);
+  ctx.strokeStyle = "#223054"; for (let i = 1; i < 4; i++) { ctx.beginPath(); ctx.moveTo(0, H * i / 4); ctx.lineTo(W, H * i / 4); ctx.stroke(); }
+  ctx.fillStyle = "#8fa0c8"; ctx.font = "11px sans-serif";
+  ctx.fillText("a [m/s²]", 6, 14); ctx.fillText("sen θ", W - 40, H - 6);
+  let xs = lab.rows.map((r) => r.sin), ys = lab.rows.map((r) => r.a);
+  const maxX = Math.max(1, ...xs.map((x) => x * 1.15)), maxY = Math.max(1, ...ys.map((y) => y * 1.15));
+  // recta de ajuste
+  let Sxx = 0, Sxy = 0; lab.rows.forEach((r) => { Sxx += r.sin * r.sin; Sxy += r.sin * r.a; });
+  const gEst = Sxx > 0 ? Sxy / Sxx : 0;
+  if (lab.rows.length) {
+    ctx.strokeStyle = "#35d0ba"; ctx.lineWidth = 2; ctx.beginPath();
+    ctx.moveTo(10, H - 10 - 0.08 * (H - 20) / maxY * 0.1);
+    const x0 = 0.05, x1 = maxX;
+    ctx.moveTo(10, H - 10 - (gEst * x0 / maxY) * (H - 20));
+    ctx.lineTo(10 + (x1 / maxX) * (W - 20), H - 10 - (gEst * x1 / maxY) * (H - 20));
+    ctx.stroke();
+  }
+  // puntos
+  xs.forEach((x, i) => {
+    const px = 10 + (x / maxX) * (W - 20), py = H - 10 - (ys[i] / maxY) * (H - 20);
+    ctx.fillStyle = "#7aa2ff"; ctx.beginPath(); ctx.arc(px, py, 4, 0, 7); ctx.fill();
+  });
+  // tabla
+  const tb = $("l_tabla").querySelector("tbody");
+  tb.innerHTML = "";
+  lab.rows.forEach((r) => {
+    const tr = document.createElement("tr");
+    tr.innerHTML = "<td>" + r.th + "°</td><td>" + fmt(r.sin, 4) + "</td><td>" + fmt(r.a) + "</td>";
+    tb.appendChild(tr);
+  });
+}
+
+/* =========================================================
+   MÓDULO 5 — DESAFÍOS
+   ========================================================= */
+let score = parseInt(localStorage.getItem("labnewton_score") || "0", 10);
+$("r_score").textContent = score;
+function saveScore() { localStorage.setItem("labnewton_score", String(score)); $("r_score").textContent = score; }
+
+const M1 = {
+  t: "M1 · Meta de velocidad (1ª+2ª ley)",
+  txt: "Un carro (m = 10 kg) parte del reposo en un piso con μₖ = 0,25 y debe cruzar la meta a v = 8,0 m/s en los 20 m de pista. Elige la fuerza F que lo empuje. Verifica: la fricción frena con μₖ·m·g.",
+  obj: "v final ∈ [7,5 ; 8,5] m/s",
+  sol: "1) N = mg = 98 N → fₖ = 0,25·98 = 24,5 N\n2) a = (F − 24,5)/10\n3) v² = 2·a·d → 8² = 2·a·20 → a = 1,6 m/s²\n4) F = 10·1,6 + 24,5 = 40,5 N  → con F = 40,5 N aciertas (repetible: mira el simulador en 'Fuerza y aceleración')",
+  run() {
+    const sim = new HBox();
+    sim.setParams({ m: 10, F: +$("r_F").value, mus: 0.30, muk: 0.25 });
+    for (let i = 0; i < 12000; i++) { sim.step(1 / 240); if (sim.state().x >= 20) break; }
+    const st = sim.state();
+    const ok = st.x >= 20 && st.v >= 7.5 && st.v <= 8.5;
+    return { ok, msg: (st.x >= 20 ? "✅ Llegó: v = " + fmt(st.v, 2) + " m/s" : "❌ No alcanzó la meta: recorrió " + fmt(st.x, 1) + " m y sigue a " + fmt(st.v, 2) + " m/s") + (ok ? " → ¡MISIÓN CUMPLIDA! +300 pts" : "") };
+  }
+};
+const M2 = {
+  t: "M2 · Frenado quirúrgico",
+  txt: "Un tren (m = 12 kg) entra a 15 m/s en un tramo con μₖ = 0,30 y TÚ le agregas una fuerza de frenado F opuesta al movimiento. Debe detenerse exactamente en 25 m de riel (±1,5 m).",
+  obj: "distancia de frenado ∈ [23,5 ; 26,5] m",
+  sol: "1) fₖ = μₖ·mg = 0,30·117,6 = 35,3 N\n2) a = (F + 35,3)/12\n3) 0 = v₀² − 2·a·d → d = 225/(2a) = 25 → a = 4,5 m/s²\n4) F = 12·4,5 − 35,3 = 18,7 N",
+  run() {
+    const sim = new HBox();
+    sim.setParams({ m: 12, F: -Math.abs(+$("r_F").value), mus: 0, muk: 0.30 });
+    sim.v = 15; sim.x = 0;
+    for (let i = 0; i < 20000; i++) { sim.step(1 / 240); if (sim.state().v <= 0 && i > 5) break; }
+    const st = sim.state();
+    const ok = st.x >= 23.5 && st.x <= 26.5;
+    return { ok, msg: "Se detuvo en d = " + fmt(st.x, 2) + " m" + (ok ? " → ¡MISIÓN CUMPLIDA! +300 pts" : " (objetivo: 23,5–26,5 m)") };
+  }
+};
+const M3 = {
+  t: "M3 · Predice la aceleración",
+  txt: "Bloque de 6 kg en un plano inclinado de 30° con μₖ = 0,20 (sen30° = 0,500, cos30° = 0,866). ¿Cuánto vale la aceleración cuesta abajo? (escríbela sin sacar el simulador)",
+  obj: "a = 3,20 m/s² (±0,10)",
+  sol: "a = g(senθ − μₖcosθ) = 9,80·(0,500 − 0,20·0,866) = 9,80·(0,500 − 0,173) = 9,80·0,327 = 3,20 m/s²\nNota: la masa NO aparece — la aceleración en un plano con roce no depende de m.",
+  run() {
+    const v = parseFloat(($("r_3_a").value || "").replace(",", "."));
+    if (isNaN(v)) return { ok: false, msg: "Ingresa un número (usa punto o coma)." };
+    const ok = Math.abs(v - 3.20) <= 0.10;
+    return { ok, msg: ok ? "✅ ¡Exacto! +200 pts" : "❌ Te dio " + fmt(v, 2) + "; el valor exacto es 3,20 m/s²" };
+  }
+};
+const missions = { 1: M1, 2: M2, 3: M3 };
+let curMission = 1;
+function renderMission() {
+  const M = missions[curMission];
+  const body = $("r_body");
+  let ctl = "";
+  if (curMission === 1 || curMission === 2) {
+    ctl = '<div class="ctl"><label>Tu fuerza ' + (curMission === 1 ? "F de empuje" : "F de frenado (positiva)") + ' [N] <span class="val" id="r_F_v">0</span></label>' +
+      '<input type="range" id="r_F" min="0" max="100" step="0.5" value="40"' + (curMission === 1 ? "" : ' value="20"') + '></div>';
+  } else {
+    ctl = '<div class="ctl"><label>Tu predicción de a [m/s²]</label><input type="text" id="r_3_a" placeholder="ej: 3,2" style="padding:8px"></div>';
+  }
+  body.innerHTML = "<h3>" + M.t + "</h3><p style='font-size:.88rem;color:var(--dim)'>" + M.txt + "</p>" +
+    '<div class="tag" style="margin:6px 0">🎯 ' + M.obj + "</div>" + ctl +
+    '<div class="btns"><button id="r_run" class="big">▶ Ejecutar y verificar</button><button id="r_solb">📖 Ver solución paso a paso</button></div>' +
+    '<div id="r_fb"></div><div id="r_sol" class="mon" style="display:none;margin-top:8px"></div>';
+  const rF = rng("r_F");
+  if (rF) rF.addEventListener("input", () => setVal("r_F_v", rF.value + " N"));
+  $("r_run").addEventListener("click", () => {
+    const r = M.run();
+    const fb = $("r_fb");
+    fb.className = "fb " + (r.ok ? "ok" : "err");
+    fb.textContent = r.msg;
+    if (r.ok && curMission !== 3) { } 
+    if (r.ok) { score += curMission === 3 ? 200 : 300; saveScore(); }
+    if (M.extra) { fb.textContent += " " + M.extra(); }
+  });
+  $("r_solb").addEventListener("click", () => {
+    const s = $("r_sol");
+    s.style.display = s.style.display === "none" ? "block" : "none";
+    s.textContent = "Solución paso a paso:\n" + M.sol;
+  });
+  if (curMission === 3 && M.extra) { }
+}
+$("r_sel1").addEventListener("click", () => { curMission = 1; renderMission(); });
+$("r_sel2").addEventListener("click", () => { curMission = 2; renderMission(); });
+$("r_sel3").addEventListener("click", () => { curMission = 3; renderMission(); });
+renderMission();
+
+/* =========================================================
+   MÓDULO 6 — EVALUACIÓN CONCEPTUAL
+   ========================================================= */
+const quiz = [
+  { q: "Un bloque está en reposo sobre una mesa horizontal. La normal N…", opts: ["siempre vale mg", "es menor que mg", "se define por ΣF = ma en el eje perpendicular (aquí N = mg)", "no existe sin movimiento"], ok: 2, exp: "La normal NO es 'por definición' mg: sale del equilibrio vertical. Si hubiera una fuerza vertical extra, N cambiaría (ya lo vimos en E3 y P16 del Cap 5)." },
+  { q: "Una caja viaja sin deslizar sobre el piso de un camión que ACELERA hacia el este. ¿Qué fuerza acelera la caja?", opts: ["ninguna, sigue su inercia", "la fricción estática, hacia el este", "la normal", "la fuerza del motor sobre la caja"], ok: 1, exp: "La fricción estática entre piso y caja es la ÚNICA fuerza horizontal sobre la caja: por eso la acelera hacia el este (mismo sentido que el camión)." },
+  { q: "Tiras de una cuerda con 30 N; la cuerda tira de ti con…", opts: ["0 N, está quieta", "30 N en sentido opuesto (3ª ley)", "60 N", "depende de la masa de la cuerda"], ok: 1, exp: "Acción-reacción: mismas magnitudes, sentidos opuestos, sobre cuerpos distintos. No se cancelan porque una actúa sobre la cuerda y la otra sobre ti." },
+  { q: "μₛ y μₖ: ¿cuál es mayor o igual?", opts: ["μₖ ≥ μₛ siempre", "μₛ ≥ μₖ (romper el reposo cuesta más)", "no hay relación", "son iguales siempre"], ok: 1, exp: "En la práctica la fricción estática máxima supera o iguala a la cinética: cuesta más arrancar que mantener el deslizamiento." },
+  { q: "Un bloque baja por un plano inclinado a velocidad CONSTANTE. Entonces…", opts: ["ΣF = 0: mg·senθ = fricción", "ΣF = ma con a = g", "no hay fricción", "la normal supera a mg·cosθ"], ok: 0, exp: "Velocidad constante ⇒ aceleración 0 ⇒ fuerza neta 0. La gravedz cuesta abajo queda exactamente equilibrada por la fricción (y eventual empuje)." },
+  { q: "a = 4,0 m/s² y m = 5 kg. La fuerza neta es…", opts: ["0,8 N", "20 N", "1,25 N", "9,8 N"], ok: 1, exp: "ΣF = m·a = 5 × 4 = 20 N. Cuidado con no confundir con el peso (mg = 49 N)." },
+  { q: "En el Atwood (m₁ > m₂), la aceleración del sistema es…", opts: ["g", "(m₁−m₂)g/(m₁+m₂)", "g/2", "m₁g/m₂"], ok: 1, exp: "Derivado en el capítulo: la gravedad 'neta' (diferencia de pesos) acelera la masa total. Si m₁ = m₂ ⇒ a = 0 ✔." },
+  { q: "Un cuerpo en MCU con rapidez constante…", opts: ["no tiene fuerza neta (velocidad igual)", "tiene fuerza neta hacia el centro (a = v²/R)", "tiene fuerza neta tangencial", "cae"], ok: 1, exp: "La rapidez no cambia, pero la DIRECCIÓN sí: hay aceleración centrípeta y la fuerza neta apunta al centro (tensión, roce, normal — según el caso)." },
+  { q: "Subes un ascensor que acelera hacia arriba. Tu peso aparente (normal sobre ti)…", opts: ["igual a mg", "mayor que mg", "menor que mg", "cero"], ok: 1, exp: "ΣF = N − mg = ma ⇒ N = m(g + a) > mg: te sientes 'más pesado'. Bajando acelerando: N = m(g − a) (si a = g, ingravidez)." },
+  { q: "Para que un bloque NO deslice sobre un plano inclinado, se necesita…", opts: ["mg·senθ ≤ μₛ·mg·cosθ", "mg·senθ > μₛ·mg·cosθ", "θ ≥ 45°", "que μₛ = 0"], ok: 0, exp: "El tope estático debe alcanzar la componente de la gravedz: μₛ·N ≥ mg·senθ. Es la condición del ángulo crítico (tan θ_c = μₛ)." },
+];
+let qIdx = 0, qScore = 0, quizDone = false;
+function renderQuiz() {
+  const body = $("q_body");
+  if (quizDone) {
+    body.innerHTML = "<h3>Evaluación terminada</h3><div class='fb info'>Puntaje: " + qScore + "/" + quiz.length + " · " + (qScore >= 8 ? "¡Dominio sólido! 🏆" : qScore >= 5 ? "Bien, repasa los errores con las explicaciones." : "Vuelve a estudiar el capítulo y reintenta.") + '</div><button id="q_retry">↺ Reintentar</button>';
+    $("q_retry") && $("q_retry").addEventListener("click", () => { qIdx = 0; qScore = 0; quizDone = false; renderQuiz(); });
+    return;
+  }
+  const item = quiz[qIdx];
+  body.innerHTML = "<div class='readout'><span>Pregunta " + (qIdx + 1) + " de " + quiz.length + "</span><b>" + qScore + " pts</b></div>" +
+    "<p style='margin:8px 0'><b>" + item.q + "</b></p>" +
+    item.opts.map((o, i) => '<div class="option" data-i="' + i + '">' + o + '<div class="exp"></div></div>').join("") +
+    '<button id="q_next" style="display:none;margin-top:10px">Siguiente ▶</button>';
+  $$all(".option").forEach((el) => el.addEventListener("click", () => {
+    if (el.dataset.locked) return;
+    const i = +el.dataset.i;
+    const correct = i === item.ok;
+    if (correct) { el.classList.add("correct"); qScore++; }
+    else { el.classList.add("wrong"); $$all(".option")[item.ok].classList.add("correct"); }
+    el.querySelector(".exp").textContent = (correct ? "✅ " : "❌ ") + item.exp;
+    el.classList.add("showexp");
+    $$all(".option").forEach((o) => { o.dataset.locked = "1"; o.style.cursor = "default"; });
+    $("q_next").style.display = "inline-block";
+  }));
+  $("q_next").addEventListener("click", () => {
+    qIdx++;
+    if (qIdx >= quiz.length) quizDone = true;
+    renderQuiz();
+  });
+}
+renderQuiz();
+
+/* =========================================================
+   BUCLE PRINCIPAL (rAF): física real, 60 FPS
+   ========================================================= */
+let last = performance.now();
+function loop(now) {
+  const dt = Math.min(0.05, (now - last) / 1000);
+  last = now;
+  const tstep = 1 / 120;
+  if (hPlay) {
+    const n = Math.max(1, Math.round(dt / tstep));
+    for (let i = 0; i < n; i++) hbox.step(tstep);
+  }
+  if (iPlay) {
+    const n = Math.max(1, Math.round(dt / tstep));
+    for (let i = 0; i < n; i++) inc.step(tstep);
+  }
+  // Fase 5B: cinemática (stepMru y stepTiro definidos en file3.js)
+  if (typeof stepMru === "function") stepMru(dt);
+  if (typeof stepTiro === "function") stepTiro(dt);
+  drawFuerzas();
+  drawPlano();
+  stepIntro();
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+</script>
+<script>
+/* =========================================================
+   LabNewton · engine2.js — modelos de la Fase 5A (S1-S3)
+   Vectores · Nudo en equilibrio · Torque (balancín).
+   Física pura en SI; dibujantes al final; window.Lab2.
+   ========================================================= */
+"use strict";
+
+/* ---- Vectores (S1): suma A + B por componentes ---- */
+class VecLab {
+  constructor() { this.A = 50; this.tA = 30; this.B = 40; this.tB = 120; }
+  setParams(p) { Object.assign(this, p); }
+  state() {
+    const rad = (d) => d * Math.PI / 180;
+    const Ax = this.A * Math.cos(rad(this.tA)), Ay = this.A * Math.sin(rad(this.tA));
+    const Bx = this.B * Math.cos(rad(this.tB)), By = this.B * Math.sin(rad(this.tB));
+    const Rx = Ax + Bx, Ry = Ay + By;
+    const R = Math.hypot(Rx, Ry);
+    const tR = (Math.atan2(Ry, Rx) * 180 / Math.PI + 360) % 360;
+    return { Ax, Ay, Bx, By, Rx, Ry, R, tR };
+  }
+}
+
+/* ---- Nudo en equilibrio (S2): 1ª condición ΣF = 0 ----
+   W colgante; T1 con ángulo α sobre la horizontal (izq);
+   T2 con ángulo β (der). Equilibrio exacto por trigonometría:
+   ΣFx:  −T1cosα + T2cosβ = 0
+   ΣFy:   T1senα + T2senβ − W = 0
+   → T1 = W·cosβ / sen(α+β);  T2 = W·cosα / sen(α+β)   */
+class Knot {
+  constructor() { this.W = 300; this.a = 30; this.b = 60; }
+  setParams(p) { Object.assign(this, p); }
+  state() {
+    const a = this.a * Math.PI / 180, b = this.b * Math.PI / 180;
+    const den = Math.sin(a + b);
+    const T1 = this.W * Math.cos(b) / den;
+    const T2 = this.W * Math.cos(a) / den;
+    const fx = -T1 * Math.cos(a) + T2 * Math.cos(b);
+    const fy = T1 * Math.sin(a) + T2 * Math.sin(b) - this.W;
+    return { T1, T2, fx, fy, eq: Math.abs(fx) < 1e-6 && Math.abs(fy) < 1e-6 };
+  }
+}
+
+/* ---- Balancín (S3): 2ª condición Στ = 0 ----
+   Convención: positivo = giro horario. τ1 = −m1·g·d1 (CCW), τ2 = +m2·g·d2.
+   Estado = equilibrio si |Στ| < 0,5 N·m. */
+class Beam {
+  constructor() { this.m1 = 20; this.d1 = 1.5; this.m2 = 30; this.d2 = 1.0; }
+  setParams(p) { Object.assign(this, p); }
+  state() {
+    const t1 = -this.m1 * G * this.d1;
+    const t2 = this.m2 * G * this.d2;
+    const sum = t1 + t2;
+    return { t1, t2, sum, tilt: Math.max(-0.35, Math.min(0.35, sum * 0.006)), eq: Math.abs(sum) < 0.5 };
+  }
+}
+
+/* ---- Dibujantes ---- */
+function drawVecScene(cv, st, pars) {
+  const ctx = cv.getContext("2d"), W = cv.width, H = cv.height;
+  ctx.clearRect(0, 0, W, H);
+  const cx = W / 2, cy = H / 2, k = 1.8;
+  ctx.strokeStyle = "#33415e"; ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.moveTo(0, cy); ctx.lineTo(W, cy); ctx.moveTo(cx, 0); ctx.lineTo(cx, H); ctx.stroke();
+  ctx.fillStyle = "#8fa0c8"; ctx.font = "12px sans-serif";
+  ctx.fillText("0", cx + 6, cy + 14);
+  const arr = (x0, y0, dx, dy, color, lbl) => {
+    const L = Math.hypot(dx, dy); if (L < 2) return;
+    const ux = dx / L, uy = dy / L;
+    ctx.strokeStyle = color; ctx.lineWidth = 3.5; ctx.beginPath();
+    ctx.moveTo(x0, y0); ctx.lineTo(x0 + dx, y0 + dy); ctx.stroke();
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.moveTo(x0 + dx, y0 + dy);
+    ctx.lineTo(x0 + dx - 12 * ux + 6 * uy, y0 + dy - 12 * uy - 6 * ux);
+    ctx.lineTo(x0 + dx - 12 * ux - 6 * uy, y0 + dy - 12 * uy + 6 * ux);
+    ctx.fill();
+    ctx.fillStyle = color; ctx.font = "bold 14px sans-serif";
+    ctx.fillText(lbl, x0 + dx / 2 + 8, y0 + dy / 2 + 4);
+  };
+  // componentes de A (punteadas)
+  ctx.strokeStyle = "#35d0ba"; ctx.setLineDash([5, 5]); ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + st.Ax * k, cy); ctx.lineTo(cx + st.Ax * k, cy - st.Ay * k); ctx.stroke();
+  ctx.setLineDash([]);
+  arr(cx, cy, st.Ax * k, -st.Ay * k, "#35d0ba", "A");
+  arr(cx + st.Ax * k, cy - st.Ay * k, st.Bx * k, -st.By * k, "#7aa2ff", "B");
+  // resultante punta-cola
+  ctx.strokeStyle = "#ffb454"; ctx.setLineDash([4, 4]); ctx.lineWidth = 1.4;
+  ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + st.Rx * k, cy - st.Ry * k); ctx.stroke(); ctx.setLineDash([]);
+  arr(cx, cy, st.Rx * k, -st.Ry * k, "#ff6b6b", "R=A+B");
+}
+
+function drawNudoScene(cv, st, pars) {
+  const ctx = cv.getContext("2d"), W = cv.width, H = cv.height;
+  ctx.clearRect(0, 0, W, H);
+  const kx = W / 2, ky = 150;
+  const a = pars.a * Math.PI / 180, b = pars.b * Math.PI / 180;
+  const L = 180;
+  const ax = kx - L * Math.cos(a), ay = ky - L * Math.sin(a);
+  const bx = kx + L * Math.cos(b), by = ky - L * Math.sin(b);
+  const A = Math.max(20, st.T1 * 0.28), B = Math.max(20, st.T2 * 0.28);
+  ctx.strokeStyle = "#1e8449"; ctx.lineWidth = 3; ctx.beginPath();
+  ctx.moveTo(ax, ay); ctx.lineTo(kx, ky); ctx.lineTo(bx, by); ctx.stroke();
+  // tensión a lo largo de las cuerdas: escaladas
+  ctx.strokeStyle = "#7aa2ff"; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.moveTo(kx, ky); ctx.lineTo(kx - A * Math.cos(a), ky - A * Math.sin(a)); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(kx, ky); ctx.lineTo(kx + B * Math.cos(b), ky - B * Math.sin(b)); ctx.stroke();
+  // peso hacia abajo
+  ctx.strokeStyle = "#b03a2e"; ctx.lineWidth = 3.5;
+  ctx.beginPath(); ctx.moveTo(kx, ky); ctx.lineTo(kx, ky + st.T1 * 0.28 + 30); ctx.stroke();
+  ctx.fillStyle = "#b03a2e"; ctx.font = "bold 14px sans-serif";
+  ctx.fillText("W = " + pars.W + " N", kx + 10, ky + st.T1 * 0.28 + 34);
+  ctx.fillStyle = "#8fa0c8"; ctx.font = "13px sans-serif";
+  ctx.fillText("α = " + pars.a + "°", ax + 10, ay + 16);
+  ctx.fillText("β = " + pars.b + "°", bx - 50, by + 16);
+  // anclas
+  ctx.fillStyle = "#ffb454";
+  ctx.beginPath(); ctx.arc(ax, ay, 7, 0, 7); ctx.fill();
+  ctx.beginPath(); ctx.arc(bx, by, 7, 0, 7); ctx.fill();
+  ctx.beginPath(); ctx.arc(kx, ky, 7, 0, 7); ctx.fill();
+  ctx.fillStyle = "#9c7aff"; ctx.font = "bold 13px sans-serif";
+  ctx.fillText("T₁ = " + fmt(st.T1) + " N", kx - A * Math.cos(a) - 90, ky - A * Math.sin(a));
+  ctx.fillText("T₂ = " + fmt(st.T2) + " N", kx + B * Math.cos(b) + 10, ky - B * Math.sin(b));
+}
+
+function drawBeamScene(cv, st, pars) {
+  const ctx = cv.getContext("2d"), W = cv.width, H = cv.height;
+  ctx.clearRect(0, 0, W, H);
+  const cx = W / 2, cy = 200, k = 70;
+  ctx.save();
+  ctx.translate(cx, cy); ctx.rotate(st.tilt);
+  ctx.strokeStyle = "#e0c068"; ctx.lineWidth = 10; ctx.beginPath();
+  ctx.moveTo(-k * 3.1, 0); ctx.lineTo(k * 3.1, 0); ctx.stroke();
+  const bx1 = k * pars.d1, bx2 = k * pars.d2;
+  ctx.fillStyle = "#9fc3ff"; ctx.fillRect(-bx1 - 22, -18, 44, 18);
+  ctx.fillStyle = "#ff9980"; ctx.fillRect(bx2 - 22, -18, 44, 18);
+  ctx.fillStyle = "#0b1020"; ctx.font = "bold 12px sans-serif";
+  ctx.fillText(pars.m1 + " kg", -bx1 - 16, -4);
+  ctx.fillText(pars.m2 + " kg", bx2 - 16, -4);
+  ctx.fillStyle = "#8fa0c8"; ctx.font = "12px sans-serif";
+  ctx.fillText("d₁ = " + fmt(pars.d1) + " m", -bx1 - 14, 28);
+  ctx.fillText("d₂ = " + fmt(pars.d2) + " m", bx2 - 10, 28);
+  ctx.restore();
+  // pivote
+  ctx.fillStyle = "#ffb454";
+  ctx.beginPath(); ctx.moveTo(cx - 16, cy); ctx.lineTo(cx + 16, cy); ctx.lineTo(cx, cy + 34); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = "#8fa0c8"; ctx.font = "12px sans-serif";
+  ctx.fillText("pivote", cx - 22, cy + 52);
+}
+
+window.Lab2 = { VecLab, Knot, Beam, drawVecScene, drawNudoScene, drawBeamScene };
+</script>
+<script>
+/* =========================================================
+   LabNewton · file2.js — Fase 5A: UI de Vectores, Nudo y Torque.
+   Carga después de app.js (usa sus helpers $/setVal/rng y el bucle rAF).
+   ========================================================= */
+"use strict";
+/* Símbolos del engine2 son bindings globales (misma regla que la trampa N°1). */
+/* Registrar los módulos nuevos en la navegación de app.js (array global const → mutable) */
+mods.push("vectores", "nudo", "torque");
+
+const vec = new VecLab();
+const knot = new Knot();
+const beam = new Beam();
+
+/* ---- scoring compartido con Desafíos (localStorage) ---- */
+function labScoreAdd(n) {
+  const sc = parseInt(localStorage.getItem("labnewton_score") || "0", 10) + n;
+  localStorage.setItem("labnewton_score", String(sc));
+  const el = rng("r_score"); if (el) el.textContent = sc;
+}
+
+/* ================= VECTORES (S1) ================= */
+function syncVec() { vec.setParams({ A: +rng("v_A").value, tA: +rng("v_tA").value, B: +rng("v_B").value, tB: +rng("v_tB").value }); }
+function bindV(s) { [["v_A"], ["v_tA"], ["v_B"], ["v_tB"]].forEach(([id]) => { rng(id).addEventListener("input", () => { setVal(id + "_v", rng(id).value); syncVec(); }); }); }
+bindV();
+$("v_pres0").addEventListener("click", () => {
+  [["v_A", 50], ["v_tA", 0], ["v_B", 50], ["v_tB", 180]].forEach(([id, v]) => { rng(id).value = v; rng(id).dispatchEvent(new Event("input")); });
+});
+function drawVec() {
+  const st = vec.state();
+  drawVecScene($("v_canvas"), st, {});
+  setVal("v_Ax", fmt(st.Ax)); setVal("v_Ay", fmt(st.Ay));
+  setVal("v_Bx", fmt(st.Bx)); setVal("v_By", fmt(st.By));
+  setVal("v_R", fmt(st.R)); setVal("v_tR", fmt(st.tR));
+  $("v_eq").textContent =
+    "Aₓ = 50·cos30° = " + fmt(st.Ax) + " · Aᵧ = 50·sen30° = " + fmt(st.Ay) + "\n" +
+    "Bₓ = 40·cos120° = " + fmt(st.Bx) + " · Bᵧ = 40·sen120° = " + fmt(st.By) + "\n" +
+    "Rₓ = Aₓ + Bₓ = " + fmt(st.Rx) + " · Rᵧ = " + fmt(st.Ry) + "\n" +
+    "|R| = √(Rₓ² + Rᵧ²) = " + fmt(st.R) + " · θ_R = atan2(Rᵧ, Rₓ) = " + fmt(st.tR) + "°\n" +
+    "(gráfico: punta-cola; analítico: componentes — coinciden ∀ parámetros)";
+}
+
+/* ================= NUDO (S2) ================= */
+function syncKnot() { knot.setParams({ W: +rng("n_W").value, a: +rng("n_a").value, b: +rng("n_b").value }); }
+function bindN() { [["n_W"], ["n_a"], ["n_b"]].forEach(([id]) => { rng(id).addEventListener("input", () => { setVal(id + "_v", rng(id).value); syncKnot(); }); }); }
+bindN();
+function drawNudo() {
+  const st = knot.state();
+  drawNudoScene($("n_canvas"), st, { a: knot.a, b: knot.b, W: knot.W });
+  setVal("n_T1", fmt(st.T1) + " N"); setVal("n_T2", fmt(st.T2) + " N");
+  setVal("n_fx", fmt(st.fx) + " N"); setVal("n_fy", fmt(st.fy) + " N");
+  const okEl = $("n_ok"); okEl.textContent = st.eq ? "✔ EQUILIBRIO (ΣF = 0)" : "ΣF ≠ 0";
+  okEl.style.color = st.eq ? "#4ade80" : "#ff6b6b";
+  $("n_eq").textContent =
+    "T₁ = W·cosβ / sen(α+β) = " + fmt(st.T1) + " N\n" +
+    "T₂ = W·cosα / sen(α+β) = " + fmt(st.T2) + " N\n" +
+    "ΣFx = −T₁cosα + T₂cosβ = " + fmt(st.fx) + " N  ·  ΣFy = T₁senα + T₂senβ − W = " + fmt(st.fy) + " N";
+}
+$("n_chk").addEventListener("click", () => {
+  const v = parseFloat(($("n_pred").value || "").replace(",", "."));
+  const st = knot.state();
+  const ok = !isNaN(v) && Math.abs(v - st.T2) <= Math.max(1, st.T2 * 0.02);
+  const fb = $("n_cfb");
+  fb.className = "fb " + (ok ? "ok" : "err");
+  fb.textContent = ok ? "✅ ¡T₂ = " + fmt(st.T2) + " N correcto! +150 pts" : "❌ T₂ = " + fmt(st.T2) + " N (te dio " + (isNaN(v) ? "nada" : fmt(v)) + "). Revisa: T₂ = W·cosα/sen(α+β).";
+  if (ok) labScoreAdd(150);
+});
+$("n_solb").addEventListener("click", () => {
+  const s = $("n_sol");
+  s.style.display = s.style.display === "none" ? "block" : "none";
+  s.textContent = "Solución (W=300, α=30°, β=60°):\n" +
+    "1) ΣFy: T₁sen30° + T₂sen60° = 300 · ΣFx: T₂cos60° = T₁cos30°\n" +
+    "2) T₁ = T₂·cos60°/cos30° → reemplazando: T₂(sen60°·cos60°/cos30° + sen60°) = 300\n" +
+    "3) Con la fórmula directa: T₂ = W·cosα/sen(α+β) = 300·cos30°/sen90° = 300·0,866/1 = 259,8 N" +
+    "\n(T₁ = 300·cos60°/1 = 150 N — compruébalo en el simulador)";
+});
+
+/* ================= TORQUE (S3) ================= */
+function syncBeam() { beam.setParams({ m1: +rng("t_m1").value, d1: +rng("t_d1").value, m2: +rng("t_m2").value, d2: +rng("t_d2").value }); }
+function bindT() { [["t_m1"], ["t_d1"], ["t_m2"], ["t_d2"]].forEach(([id]) => { rng(id).addEventListener("input", () => { setVal(id + "_v", rng(id).value.toString().replace(".", ",")); syncBeam(); }); }); }
+bindT();
+$("t_pres").addEventListener("click", () => {
+  [["t_m1", 20], ["t_d1", 1.5], ["t_m2", 30], ["t_d2", 1.0]].forEach(([id, v]) => { rng(id).value = v; rng(id).dispatchEvent(new Event("input")); });
+});
+function drawTorque() {
+  const st = beam.state();
+  drawBeamScene($("t_canvas"), st, { m1: beam.m1, d1: beam.d1, m2: beam.m2, d2: beam.d2 });
+  setVal("t_t1", fmt(st.t1) + " N·m"); setVal("t_t2", fmt(st.t2) + " N·m"); setVal("t_sum", fmt(st.sum) + " N·m");
+  const es = $("t_state"); es.textContent = st.eq ? "✔ EQUILIBRIO (Στ = 0)" : (st.sum > 0 ? "gira en SENTIDO HORARIO" : "gira ANTIHORARIO");
+  es.style.color = st.eq ? "#4ade80" : "#ffb454";
+  $("t_eq").textContent =
+    "τ₁ = −m₁·g·d₁ = −" + beam.m1 + "·9,8·" + fmt(beam.d1) + " = " + fmt(st.t1) + " N·m\n" +
+    "τ₂ = +m₂·g·d₂ = +" + beam.m2 + "·9,8·" + fmt(beam.d2) + " = " + fmt(st.t2) + " N·m\n" +
+    "Στ = τ₁ + τ₂ = " + fmt(st.sum) + " N·m  →  " + (st.eq ? "equilibrio: el balancín no rota." : "no hay equilibrio: el balancín rota (tilt es visual).");
+}
+$$all("#mod-torque button[data-tpred]").forEach((b) => b.addEventListener("click", () => {
+  $$all("#mod-torque button[data-tpred]").forEach((x) => x.classList.remove("choosen"));
+  b.classList.add("choosen");
+  const ans = b.dataset.tpred;
+  const st = beam.state();
+  const double = beam.m2 * 2;
+  const sum2 = -beam.m1 * G * beam.d1 + double * G * beam.d2;
+  const correct = Math.abs(sum2) < 0.5 ? "eq" : (sum2 > 0 ? "der" : "izq");
+  const fb = $("t_pfb");
+  fb.className = "fb " + (ans === correct ? "ok" : "err");
+  fb.textContent = (ans === correct ? "✅ ¡Correcto! " : "❌ No: ") +
+    "duplicar m₂ hace τ₂ = " + fmt(double * G * beam.d2) + " N·m → Στ = " + fmt(sum2) + " N·m, o sea el balancín " +
+    (correct === "eq" ? "sigue en equilibrio" : correct === "der" ? "cae a la DERECHA (Στ > 0 horario)" : "cae a la IZQUIERDA") +
+    ". La 2ª condición: Στ = 0 es la que define el equilibrio.";
+}));
+$("t_chk").addEventListener("click", () => {
+  const v = parseFloat(($("t_pred").value || "").replace(",", "."));
+  const fb = $("t_cfb");
+  const ok = !isNaN(v) && Math.abs(v - 1.0) < 0.03;
+  fb.className = "fb " + (ok ? "ok" : "err");
+  fb.textContent = ok ? "✅ ¡d₂ = 1,0 m correcto! +150 pts" : "❌ d₂ = 1,0 m (te dio " + (isNaN(v) ? "nada" : fmt(v, 2)) + "). Plantea Στ = 0: 25·9,8·2,0 = 50·9,8·d₂.";
+  if (ok) labScoreAdd(150);
+});
+$("t_solb").addEventListener("click", () => {
+  const s = $("t_sol");
+  s.style.display = s.style.display === "none" ? "block" : "none";
+  s.textContent = "Solución (m₁=25 @ 2,0 m · m₂=50):\n" +
+    "1) 2ª condición: Στ = 0 → τ₁ + τ₂ = 0 → m₁·g·d₁ = m₂·g·d₂\n" +
+    "2) g se cancela: 25·2,0 = 50·d₂\n" +
+    "3) d₂ = 50/50 = 1,0 m  (la masa mayor se sienta más cerca del pivote)";
+});
+
+/* ---- bucle de dibujo propio (los 3 módulos son estáticos: se redibujan a 15 FPS) ---- */
+(function rAF2(now) {
+  drawVec(); drawNudo(); drawTorque();
+  setTimeout(() => requestAnimationFrame(rAF2), 66);
+})();
+</script>
+<script>
+/* =========================================================
+   LabNewton · engine3.js — Fase 5B: Cinemática (S4-S6)
+   Mov1D (MRU/MRUA/caída libre) · Proyectil 2D · VelRel.
+   Física pura SI; integrador semi-implícito; window.Lab3.
+   ========================================================= */
+"use strict";
+
+/* ---- Mov1D (S4-S5): MRU / MRUA / caída libre ----
+   Integrador: v += a·dt; x += v·dt.
+   Además expone la solución ANALÍTICA para doble vía. */
+class Mov1D {
+  constructor() { this.reset(); }
+  reset() { this.v0 = 5; this.a = 2; this.t = 0; this.v = this.v0; this.x = 0; }
+  setParams(p) {
+    Object.assign(this, p);
+    if (p.mode) this.mode = p.mode;
+    if (p.v0 !== undefined) this.v = p.v0;  // v0 = condición inicial real del integrador
+  }
+  state() {
+    const a = this.a;
+    return {
+      v: this.v, x: this.x, t: this.t, a,
+      va: this.v0 + a * this.t,
+      xa: this.v0 * this.t + 0.5 * a * this.t * this.t,
+    };
+  }
+  step(dt) {
+    const s = this.state();
+    this.v = this.v + s.a * dt;
+    this.x = Math.max(0, this.x + this.v * dt);
+    this.t += dt;
+  }
+}
+
+/* ---- Proyectil (S6): integrador 2D + fórmulas analíticas ---- */
+class Proyectil {
+  constructor() { this.reset(); }
+  reset() { this.t = 0; this.x = 0; this.y = 0; this.vx = 0; this.vy = 0; this.launched = false; this.landed = false; this.R = 0; this.H = 0; this.T = 0; this.v0 = 20; this.th = 45; }
+  setParams(p) { Object.assign(this, p); }
+  launch() {
+    const th = this.th * Math.PI / 180;
+    this.t = 0; this.x = 0; this.y = 0;
+    this.vx = this.v0 * Math.cos(th); this.vy = this.v0 * Math.sin(th);
+    this.launched = true; this.landed = false; this.H = 0;
+  }
+  state() {
+    const th = this.th * Math.PI / 180;
+    const R = this.v0 * this.v0 * Math.sin(2 * th) / G;
+    const H = this.v0 * this.v0 * Math.sin(th) * Math.sin(th) / (2 * G);
+    const T = 2 * this.v0 * Math.sin(th) / G;
+    return {
+      t: this.t, x: this.x, y: this.y, vx: this.vx, vy: this.vy,
+      landed: this.landed, R: this.R, H: Math.max(this.H, this.y), T: this.T,
+      Ra: R, Ha: H, Ta: T, v0: this.v0, th: this.th,
+    };
+  }
+  step(dt) {
+    if (!this.launched || this.landed) return;
+    this.t += dt;
+    this.x += this.vx * dt;
+    this.vy -= G * dt;
+    this.y += this.vy * dt;
+    if (this.y > this.H) this.H = this.y;
+    if (this.y <= 0) { this.landed = true; this.T = this.t; this.R = this.x; }
+  }
+}
+
+/* ---- VelRel (S5b): velocidad relativa 1D + cruce de río ---- */
+class VelRel {
+  constructor() { this.vt = 8; this.vp = 1.5; this.vc = 1.0; this.d = 120; this.vn = 2; }
+  setParams(p) { Object.assign(this, p); }
+  state() {
+    const fw = this.vt + this.vp;      // caminando hacia adelante (mismo sentido)
+    const bw = this.vt - this.vp;      // hacia atrás (sentido contrario)
+    // río: cruce recto exige vn·senθ = vc
+    const sinT = this.vc / this.vn;
+    const valid = Math.abs(sinT) <= 1;
+    const th = valid ? Math.asin(sinT) * 180 / Math.PI : null;
+    const tt = valid ? this.d / (this.vn * Math.cos(th * Math.PI / 180)) : null;
+    return { fw, bw, th, tt, valid };
+  }
+}
+
+/* ---- Dibujantes ---- */
+function drawMovScene(cv, st, pars) {
+  const ctx = cv.getContext("2d"), W = cv.width, H = cv.height;
+  ctx.clearRect(0, 0, W, H);
+  ctx.strokeStyle = "#444"; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.moveTo(10, H - 40); ctx.lineTo(W - 10, H - 40); ctx.stroke();
+  const scale = 9, bx = 40 + st.x * scale;
+  ctx.fillStyle = "#dfe9f5"; ctx.fillRect(bx - 28, H - 76, 56, 36);
+  ctx.strokeStyle = "#1a4f8b"; ctx.strokeRect(bx - 28, H - 76, 56, 36);
+  ctx.fillStyle = "#1a4f8b"; ctx.font = "12px sans-serif";
+  ctx.fillText("v0=" + pars.v0 + " a=" + fmt(pars.a), bx - 30, H - 84);
+  ctx.fillStyle = "#ffb454"; ctx.font = "bold 15px sans-serif";
+  ctx.fillText("v = " + fmt(st.v) + " m/s", 20, 30);
+  if (pars.mode === "caida") { ctx.fillStyle = "#ff9980"; ctx.fillText("CAÍDA LIBRE (a = −g = −9,80)", 20, 56); }
+}
+
+function drawProyScene(cv, st, pars) {
+  const ctx = cv.getContext("2d"), W = cv.width, H = cv.height;
+  ctx.clearRect(0, 0, W, H);
+  ctx.strokeStyle = "#444"; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.moveTo(10, H - 30); ctx.lineTo(W - 10, H - 30); ctx.stroke();
+  const kx = 8, ky = 9; // px por metro
+  // parábola analítica completa (punteada)
+  ctx.strokeStyle = "#8fa0c8"; ctx.setLineDash([4, 6]); ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  const th = st.th * Math.PI / 180;
+  for (let i = 0; i <= 120; i++) {
+    const tt = (i / 120) * st.Ta * 1.02;
+    const xx = pars.v0 * Math.cos(th) * tt;
+    const yy = pars.v0 * Math.sin(th) * tt - 0.5 * G * tt * tt;
+    const px = 30 + xx * kx, py = H - 30 - yy * ky;
+    if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+  }
+  ctx.stroke(); ctx.setLineDash([]);
+  // proyectil (integrador)
+  const px = 30 + st.x * kx, py = H - 30 - st.y * ky;
+  if (st.launched) {
+    ctx.fillStyle = "#ff6b6b";
+    ctx.beginPath(); ctx.arc(px, py, 7, 0, 7); ctx.fill();
+    ctx.strokeStyle = "#ff6b6b"; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(px + st.vx * 3, py - st.vy * 3); ctx.stroke();
+  }
+  ctx.fillStyle = "#8fa0c8"; ctx.font = "13px sans-serif";
+  ctx.fillText("v0 = " + pars.v0 + " m/s · θ = " + pars.th + "°", 20, 24);
+}
+
+function drawVelScene(cv, st, pars) {
+  const ctx = cv.getContext("2d"), W = cv.width, H = cv.height;
+  ctx.clearRect(0, 0, W, H);
+  const barW = W - 80, y0 = 90, y1 = 170;
+  ctx.fillStyle = "#131a2e"; ctx.fillRect(40, y0 - 12, barW, 24);
+  ctx.fillStyle = "#3a4a76"; ctx.fillRect(40, y1 - 12, barW, 24);
+  const seg = (x, w, c) => { ctx.fillStyle = c; ctx.fillRect(x, y0 - 12, Math.max(2, w), 24); };
+  const k = 9;
+  seg(40, st.fw * k, "#35d0ba");
+  ctx.fillStyle = "#dbe4ff"; ctx.font = "12px sans-serif";
+  ctx.fillText("Adelante: v_abs = v_tren + v_pas = " + fmt(st.fw) + " m/s", 40, y0 - 22);
+  seg(40, st.bw * k > 0 ? st.bw * k : 2, "#7aa2ff");
+  ctx.fillText("Atrás: v_abs = v_tren − v_pas = " + fmt(st.bw) + " m/s", 40, y1 - 22);
+  // río
+  ctx.fillStyle = "#8fa0c8"; ctx.font = "13px sans-serif";
+  ctx.fillText("RÍO: v_nadador = " + pars.vn + " m/s · corriente = " + pars.vc + " m/s · ancho = " + pars.d + " m", 40, H - 60);
+  ctx.fillText(st.valid
+    ? "Cruce recto: θ = " + fmt(st.th) + "° (respecto a la perpendicular) → t = d/(v·cosθ) = " + fmt(st.tt) + " s"
+    : "Corriente demasiado fuerte: no puede cruzar recto (v_c > v_n)", 40, H - 34);
+}
+
+window.Lab3 = { Mov1D, Proyectil, VelRel, drawMovScene, drawProyScene, drawVelScene };
+</script>
+<script>
+/* =========================================================
+   LabNewton · file3.js — Fase 5B: UI de MRU/MRUA, Tiro y VelRel.
+   Carga después de app.js (usa helpers $/setVal/rng, clase Graph).
+   ========================================================= */
+"use strict";
+/* Símbolos de engine3 son bindings globales (regla de la trampa N°1). */
+mods.push("mru", "tiro", "velrel");
+
+function labScoreAdd2(n) {
+  const sc = parseInt(localStorage.getItem("labnewton_score") || "0", 10) + n;
+  localStorage.setItem("labnewton_score", String(sc));
+  const el = rng("r_score"); if (el) el.textContent = sc;
+}
+
+/* ================= MRU / MRUA / CAÍDA LIBRE ================= */
+const mov = new Mov1D();
+let mPlay = false;
+const gMV = new Graph($("m_gv"), { labelY: "v [m/s]", color: "#7aa2ff", window: 8 });
+const gMX = new Graph($("m_gx"), { labelY: "x [m]", color: "#35d0ba", window: 8 });
+function syncMov() { mov.setParams({ v0: +rng("m_v0").value, a: +rng("m_a").value }); }
+[["m_v0"], ["m_a"]].forEach(([id]) => rng(id).addEventListener("input", () => { setVal(id + "_v", rng(id).value); syncMov(); }));
+function drawMov() {
+  const st = mov.state();
+  drawMovScene($("m_canvas"), st, { v0: mov.v0, a: mov.a, mode: mov.mode || "mrua" });
+  setVal("m_v", fmt(st.v) + " m/s"); setVal("m_x", fmt(st.x) + " m");
+  setVal("m_va", fmt(st.va) + " m/s"); setVal("m_xa", fmt(st.xa) + " m");
+  $("m_eq").textContent =
+    "Integrador: v += a·dt · x += v·dt\n" +
+    "Analítico: v = v0 + a·t = " + fmt(st.va) + " m/s · x = v0·t + ½a·t² = " + fmt(st.xa) + " m\n" +
+    "(ambas vías deben coincidir — el integrador es el 'experimento', la fórmula la 'teoría')";
+  gMV.push(st.t, st.v); gMX.push(st.t, st.x);
+  gMV.draw(); gMX.draw();
+}
+$("m_play").addEventListener("click", () => { mPlay = true; });
+$("m_pause").addEventListener("click", () => { mPlay = false; });
+$("m_reset").addEventListener("click", () => { mov.reset(); syncMov(); gMV.clear(); gMX.clear(); });
+$("m_caida").addEventListener("click", () => {
+  rng("m_a").value = -9.8; setVal("m_a_v", "-9,8");
+  rng("m_v0").value = 0; setVal("m_v0_v", "0");
+  mov.reset();
+  mov.setParams({ v0: 0, a: -9.8, mode: "caida" });
+  gMV.clear(); gMX.clear();
+});
+$("m_chk").addEventListener("click", () => {
+  const v = parseFloat(($("m_pred").value || "").replace(",", "."));
+  const aNeed = (40 - 5 * 5) / (2 * 40); // x = v0·t + ½a·t² con t = d/v_media? mejor por v² = v0² + 2ax
+  const aNeed2 = (36 - 25) / (2 * 40);   // vf=6 → (36-25)/80
+  const fb = $("m_cfb");
+  const ok = !isNaN(v) && Math.abs(v - 0.1375) < 0.02;
+  fb.className = "fb " + (ok ? "ok" : "err");
+  fb.textContent = ok ? "✅ ¡a = 0,14 m/s²! +150 pts (v_final = 6 m/s)" : "❌ Usa v² = v0² + 2a·d con v_final = 6 m/s: a = (36 − 25)/(2·40) = 0,14 m/s² (te dio " + (isNaN(v) ? "nada" : fmt(v, 3)) + ")";
+  if (ok) labScoreAdd2(150);
+});
+
+/* ================= TIRO PARABÓLICO ================= */
+const proy = new Proyectil();
+let pPlay = false;
+const tiroLab = { rows: [] };
+function syncProy() { proy.setParams({ v0: +rng("t2_v0").value, th: +rng("t2_th").value }); }
+[["t2_v0"], ["t2_th"]].forEach(([id]) => rng(id).addEventListener("input", () => { setVal(id + "_v", rng(id).value); syncProy(); }));
+function drawProy() {
+  const st = proy.state();
+  drawProyScene($("t2_canvas"), st, { v0: proy.v0, th: proy.th });
+  setVal("t2_x", fmt(st.x) + " m"); setVal("t2_y", fmt(st.y) + " m");
+  setVal("t2_vx", fmt(st.vx) + " m/s"); setVal("t2_vy", fmt(st.vy) + " m/s"); setVal("t2_t", fmt(st.t) + " s");
+  if (st.landed) {
+    setVal("t2_R", fmt(st.R) + " m"); setVal("t2_H", fmt(st.H) + " m"); setVal("t2_T", fmt(st.T) + " s");
+    setVal("t2_Ra", fmt(st.Ra) + " m"); setVal("t2_Ha", fmt(st.Ha) + " m"); setVal("t2_Ta", fmt(st.Ta) + " s");
+    $("t2_eq").textContent =
+      "INTEGRADOR: R = " + fmt(st.R) + " m · H = " + fmt(st.H) + " m · T = " + fmt(st.T) + " s\n" +
+      "FÓRMULAS: R = v0²·sen2θ/g = " + fmt(st.Ra) + " m · H = v0²·sen²θ/2g = " + fmt(st.Ha) + " m · T = 2·v0·senθ/g = " + fmt(st.Ta) + " s\n" +
+      "Estado: " + (Math.abs(st.R - st.Ra) < 0.05 ? "✅ doble vía coherente" : "⚠ revisar integrador");
+  } else {
+    $("t2_eq").textContent = "En vuelo (t = " + fmt(st.t) + " s)… lanza y al aterrizar compara con las fórmulas. Fórmulas esperadas: R = " + fmt(st.Ra) + " m · H = " + fmt(st.Ha) + " m · T = " + fmt(st.Ta) + " s.";
+  }
+}
+$("t2_run").addEventListener("click", () => { proy.launch(); pPlay = true; });
+$("t2_reset").addEventListener("click", () => { proy.launched = false; pPlay = false; });
+$("t2_medir").addEventListener("click", () => {
+  const st = proy.state();
+  if (!st.landed && !proy.launched) { proy.launch(); for (let i = 0; i < 4000 && !proy.landed; i++) proy.step(1 / 240); }
+  if (!proy.landed) { for (let i = 0; i < 4000 && !proy.landed; i++) proy.step(1 / 240); }
+  const s2 = proy.state();
+  tiroLab.rows.push({ th: s2.th, R: s2.R, Ra: s2.Ra });
+  const tb = $("t2_tabla").querySelector("tbody");
+  const tr = document.createElement("tr");
+  tr.innerHTML = "<td>" + s2.th + "°</td><td>" + fmt(s2.R) + "</td><td>" + fmt(s2.Ra) + "</td>";
+  tb.appendChild(tr);
+});
+$("t2_graf").addEventListener("click", () => drawRvsTheta());
+function drawRvsTheta() {
+  const cv = $("t2_scatter"), ctx = cv.getContext("2d");
+  const W = cv.width, H = cv.height;
+  ctx.clearRect(0, 0, W, H);
+  ctx.strokeStyle = "#223054"; for (let i = 1; i < 4; i++) { ctx.beginPath(); ctx.moveTo(0, H * i / 4); ctx.lineTo(W, H * i / 4); ctx.stroke(); }
+  ctx.fillStyle = "#8fa0c8"; ctx.font = "11px sans-serif";
+  ctx.fillText("R [m] vs θ", 6, 14);
+  const v0 = proy.v0, maxR = v0 * v0 / G;
+  ctx.strokeStyle = "#35d0ba"; ctx.lineWidth = 2; ctx.beginPath();
+  for (let i = 0; i <= 90; i++) {
+    const th = i * Math.PI / 180;
+    const R = v0 * v0 * Math.sin(2 * th) / G;
+    ctx.lineTo(10 + (i / 90) * (W - 20), H - 10 - (R / (maxR * 1.1)) * (H - 20));
+  }
+  ctx.stroke();
+  tiroLab.rows.forEach((r) => {
+    const px = 10 + (r.th / 90) * (W - 20), py = H - 10 - (r.R / (maxR * 1.1)) * (H - 20);
+    ctx.fillStyle = "#ff6b6b"; ctx.beginPath(); ctx.arc(px, py, 4, 0, 7); ctx.fill();
+  });
+  ctx.fillStyle = "#ffb454"; ctx.fillText("punto rojo = integrador · curva = fórmula", 6, H - 24);
+}
+$$all("#mod-tiro button[data-tpred]").forEach((b) => b.addEventListener("click", () => {
+  $$all("#mod-tiro button[data-tpred]").forEach((x) => x.classList.remove("choosen"));
+  b.classList.add("choosen");
+  const ans = +b.dataset.tpred;
+  const fb = $("t2_pfb");
+  fb.className = "fb " + (ans === 45 ? "ok" : "err");
+  fb.textContent = (ans === 45 ? "✅ ¡Sí! El alcance máximo es con θ = 45°: R = v0²/g. " : "❌ No: ") +
+    "Derivando R(θ) = v0²·sen(2θ)/g → máx cuando sen(2θ) = 1 → 2θ = 90° → θ = 45°.";
+}));
+
+/* ================= VELOCIDAD RELATIVA ================= */
+const vel = new VelRel();
+function syncVel() { vel.setParams({ vt: +rng("v_tren").value, vp: +rng("v_pas").value, vc: +rng("v_c").value }); }
+[["v_tren"], ["v_pas"], ["v_c"]].forEach(([id]) => rng(id).addEventListener("input", () => { setVal(id + "_v", rng(id).value); syncVel(); }));
+function drawVel() {
+  const st = vel.state();
+  drawVelScene($("v_canvas"), st, { vn: vel.vn, vc: vel.vc, d: vel.d });
+  setVal("v_fw", fmt(st.fw) + " m/s"); setVal("v_bw", fmt(st.bw) + " m/s");
+  setVal("v_th", st.valid ? fmt(st.th) + "°" : "—"); setVal("v_tt", st.valid ? fmt(st.tt) + " s" : "—");
+}
+$("v_chk").addEventListener("click", () => {
+  const v = parseFloat(($("v_pred").value || "").replace(",", "."));
+  const fb = $("v_cfb");
+  const ok = !isNaN(v) && Math.abs(v - 69.28) < 1.5;
+  fb.className = "fb " + (ok ? "ok" : "err");
+  fb.textContent = ok ? "✅ ¡69,3 s! +150 pts" : "❌ t = 69,3 s (te dio " + (isNaN(v) ? "nada" : fmt(v)) + "). Solución: θ = arcsen(1/2) = 30° → v_y = 2·cos30° = 1,73 m/s → t = 120/1,73 = 69,3 s.";
+  if (ok) labScoreAdd2(150);
+});
+$("v_solb").addEventListener("click", () => {
+  const s = $("v_sol");
+  s.style.display = s.style.display === "none" ? "block" : "none";
+  s.textContent = "Cruce recto del río (v_n = 2 m/s, v_c = 1 m/s, d = 120 m):\n" +
+    "1) Para no ser arrastrado: v_n·senθ = v_c → senθ = 1/2 → θ = 30° (respecto a la perpendicular).\n" +
+    "2) Componente de cruce: v_y = v_n·cosθ = 2·cos30° = 1,732 m/s.\n" +
+    "3) t = d/v_y = 120/1,732 = 69,3 s.";
+});
+
+/* ---- bucle de dibujo ---- */
+(function rAF3(now) {
+  if (mPlay) { for (let i = 0; i < 4; i++) mov.step(1 / 120); }
+  if (pPlay && !proy.landed) { for (let i = 0; i < 8; i++) proy.step(1 / 120); if (proy.landed) { drawProy(); } }
+  drawMov(); drawProy(); drawVel();
+  setTimeout(() => requestAnimationFrame(rAF3), 66);
+})();
+</script>
+<script>
+/* =========================================================
+   LabNewton · engine4.js — Fase 5C: Trabajo, Energías, Conservación
+   WorkInt (W=∫F·dx) · EBars (K↔U) · LoopRide (lazo, E_mec cte).
+   Modelos puros SI; cada sim integra de forma SÍNCRONA (determinista).
+   ========================================================= */
+"use strict";
+
+/* ---- Trabajo de una fuerza variable (S8) ----
+   Curvas: constante F=F0 (área rectángulo) o resorte F=k·x (triángulo).
+   Integra W_int = Σ F(s)·ds sobre el recorrido y la compara con W_anal. */
+class WorkInt {
+  constructor() { this.mode = "const"; this.F0 = 40; this.k = 200; this.d = 2; this.m = 5; }
+  setParams(p) { Object.assign(this, p); }
+  run() {
+    const d = this.d, anal = this.mode === "const" ? this.F0 * d : 0.5 * this.k * d * d;
+    let x = 0, W = 0;
+    const ds = d / 2000;
+    while (x < d - 1e-12) {
+      const F = this.mode === "const" ? this.F0 : this.k * x;
+      W += F * ds; x += ds;
+    }
+    // teorema trabajo-energía: ΔK = W (parte del reposo)
+    return { x, W, anal, dK: W, v: Math.sqrt(2 * W / this.m), err: Math.abs(W - anal) / Math.max(1e-9, anal) * 100 };
+  }
+}
+
+/* ---- Energías (S9): caída con K ↔ U (m ecuado en vivo) ---- */
+class EBars {
+  constructor() { this.m = 2; this.h0 = 5; }
+  setParams(p) { Object.assign(this, p); }
+  run() {
+    const g = G, m = this.m, h0 = this.h0;
+    const t = Math.sqrt(2 * h0 / g);       // tiempo de caída al suelo
+    const v = g * t;                       // rapidez al suelo √(2gh)
+    const Kf = 0.5 * m * v * v, Uf = 0, Etot = m * g * h0;
+    // perfilar barras en 5 instantes
+    const frames = [0, 0.25, 0.5, 0.75, 1].map((q) => {
+      const y = h0 * (1 - q) * (1 - q);    // ⌣ posición escalada (cuadrática)
+      const vv = g * t * q;
+      return { y, K: 0.5 * m * vv * vv, U: m * g * Math.max(0, y), t: t * q };
+    });
+    return { t, v, Kf, Etot, frames, g };
+  }
+}
+
+/* ---- Conservación: montaña rusa con lazo (S10) ----
+   Rampa 45° + lazo circular de radio R. Sin roce → v(s)=√(2g(h0−y(s))).
+   Condición de lazo completo: N_cima = mg(2h0/R − 5) ≥ 0 ⇔ h0 ≥ 2,5R. */
+class LoopRide {
+  constructor() { this.R = 2; this.h0 = 5; this.m = 1; }
+  setParams(p) { Object.assign(this, p); }
+  // y(s): rampa (0..L1) y lazo (L1..L1+2πR)
+  stateAt(s) {
+    const R = this.R, h0 = this.h0;
+    const L1 = h0;                         // rampa 45° de altura h0
+    let y, x, phase;
+    if (s <= L1) { phase = "rampa"; y = h0 - s; x = -(h0 - s); }
+    else {
+      phase = "lazo";
+      const th = -Math.PI / 2 + (s - L1) / R;
+      x = R * Math.cos(th); y = R + R * Math.sin(th);
+    }
+    const v = Math.sqrt(Math.max(0, 2 * G * (h0 - y)));
+    return { s, x, y, v, phase };
+  }
+  run() {
+    const R = this.R, h0 = this.h0, m = this.m;
+    const L_total = h0 + 2 * Math.PI * R;
+    let s = 0, pos = this.stateAt(0), maxV = 0;
+    const dt = 1 / 240;
+    for (let i = 0; i < 400000 && s < L_total; i++) {
+      const st = this.stateAt(s);
+      if (st.v > maxV) maxV = st.v;
+      pos = st;
+      s += st.v * dt;
+    }
+    // valores en la cima del lazo (analíticos):
+    const vTopA = Math.sqrt(Math.max(0, 2 * G * (h0 - 2 * R)));
+    const NTopA = m * (vTopA * vTopA / R - G);
+    const complete = h0 >= 2.5 * R;   // N_cima ≥ 0 ⇔ h0 ≥ 2,5R (condición exacta)
+    return { complete, vTop: vTopA, NTop: NTopA, pos, maxV, hmin: 2.5 * R };
+  }
+}
+
+/* ---- Dibujantes ---- */
+function drawAreaScene(cv, st, pars) {
+  const ctx = cv.getContext("2d"), W = cv.width, H = cv.height;
+  ctx.clearRect(0, 0, W, H);
+  ctx.strokeStyle = "#33415e"; ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.moveTo(30, H - 26); ctx.lineTo(W - 14, H - 26); ctx.moveTo(30, H - 26); ctx.lineTo(30, 14); ctx.stroke();
+  ctx.fillStyle = "#8fa0c8"; ctx.font = "11px sans-serif";
+  ctx.fillText("F [N]", 6, 24); ctx.fillText("s [m]", W - 40, H - 8);
+  const kx = (W - 70) / Math.max(pars.d, 0.01), ky = (H - 60) / Math.max(pars.Fmax, 1);
+  const bX = (x) => 30 + x * kx, bY = (f) => H - 26 - f * ky;
+  if (pars.mode === "const") {
+    ctx.fillStyle = "#9dc3e6";
+    ctx.fillRect(bX(0), bY(pars.F0), bX(pars.d) - bX(0), pars.F0 * ky);
+  } else {
+    ctx.beginPath(); ctx.moveTo(bX(0), bY(0));
+    ctx.lineTo(bX(pars.d), bY(pars.k * pars.d)); ctx.lineTo(bX(pars.d), bY(0)); ctx.closePath();
+    ctx.fillStyle = "#e8daef"; ctx.fill();
+  }
+  ctx.strokeStyle = "#7aa2ff"; ctx.lineWidth = 2.5;
+  if (pars.mode === "const") { ctx.beginPath(); ctx.moveTo(bX(0), bY(pars.F0)); ctx.lineTo(bX(pars.d), bY(pars.F0)); ctx.stroke(); }
+  else { ctx.beginPath(); ctx.moveTo(bX(0), bY(0)); ctx.lineTo(bX(pars.d), bY(pars.k * pars.d)); ctx.stroke(); }
+  ctx.fillStyle = "#dbe4ff"; ctx.font = "12px sans-serif";
+  ctx.fillText("área = W: " + (pars.mode === "const" ? "F·d" : "½·k·d²"), 36, 30);
+}
+
+function drawBars(cv, st) {
+  const ctx = cv.getContext("2d"), W = cv.width, H = cv.height;
+  ctx.clearRect(0, 0, W, H);
+  const data = st.frames;
+  const kW = (W - 40) / data.length, kH = (H - 70) / Math.max(st.Etot, 1e-9);
+  ctx.fillStyle = "#8fa0c8"; ctx.font = "11px sans-serif";
+  ctx.fillText("Conservación E_mec = K + U = " + fmt(st.Etot) + " J (constante)", 10, 16);
+  data.forEach((f, i) => {
+    const x0 = 20 + i * kW;
+    ctx.fillStyle = "#7aa2ff"; ctx.fillRect(x0, H - 30 - f.K * kH, kW * 0.4, f.K * kH);          // K
+    ctx.fillStyle = "#4ade80"; ctx.fillRect(x0 + kW * 0.45, H - 30 - f.U * kH, kW * 0.4, f.U * kH); // U
+    if (i === 0) ctx.fillStyle = "#dbe4ff";
+  });
+  ctx.fillStyle = "#dbe4ff"; ctx.font = "11px sans-serif";
+  ctx.textAlign = "center";
+  data.forEach((f, i) => { ctx.fillStyle = "#8fa0c8"; ctx.fillText("t=" + fmt(f.t) + "s", 20 + i * kW + kW / 2, H - 10); });
+  ctx.textAlign = "left";
+  ctx.fillStyle = "#7aa2ff"; ctx.fillText("■ K", 20, H - 40);
+  ctx.fillStyle = "#4ade80"; ctx.fillText("■ U", 70, H - 40);
+}
+
+function drawLoop(cv, st, pars) {
+  const ctx = cv.getContext("2d"), W = cv.width, H = cv.height;
+  ctx.clearRect(0, 0, W, H);
+  const R = pars.R, h0 = pars.h0;
+  const k = Math.min((W - 60) / (h0 + 2 * R + 2), 46);
+  const ox = 60, oy = H - 40;
+  // lazo
+  ctx.strokeStyle = "#e0c068"; ctx.lineWidth = 6;
+  ctx.beginPath(); ctx.arc(ox + R * k, oy - R * k, R * k, 0, 7); ctx.stroke();
+  // rampa 45°
+  ctx.beginPath(); ctx.moveTo(ox + R * k, oy); ctx.lineTo(ox + R * k - h0 * k, oy - h0 * k); ctx.stroke();
+  // punto de la pelota (estado final simulado)
+  if (st.pos) {
+    const px = ox + R * k + st.pos.x * k, py = oy - st.pos.y * k;
+    ctx.fillStyle = "#ff6b6b"; ctx.beginPath(); ctx.arc(px, py, 8, 0, 7); ctx.fill();
+  }
+  ctx.fillStyle = "#8fa0c8"; ctx.font = "12px sans-serif";
+  ctx.fillText("R = " + fmt(R) + " m · h0 = " + fmt(h0) + " m (" + (st.complete ? "✓ COMPLETA el lazo" : "✗ no llega: N<0 en la cima") + ")", 12, 22);
+  ctx.fillText("h_min = 2,5·R = " + fmt(st.hmin, 2) + " m", 12, 40);
+}
+
+window.Lab4 = { WorkInt, EBars, LoopRide, drawAreaScene, drawBars, drawLoop };
+</script>
+<script>
+/* =========================================================
+   LabNewton · file4.js — Fase 5C: UI Trabajo, Energías, Conservación.
+   Ejecución SÍNCRONA determinista (no depende del framerate).
+   ========================================================= */
+"use strict";
+mods.push("traba", "energia", "lazo");
+
+function labScoreAdd3(n) {
+  const sc = parseInt(localStorage.getItem("labnewton_score") || "0", 10) + n;
+  localStorage.setItem("labnewton_score", String(sc));
+  const el = rng("r_score"); if (el) el.textContent = sc;
+}
+
+/* ================= TRABAJO (S8) ================= */
+const wi = new WorkInt();
+function syncWi() { wi.setParams({ mode: wi.mode, F0: +rng("w_F0").value, k: +rng("w_k").value, d: +rng("w_d").value, m: +rng("w_m").value }); }
+function runWork() {
+  syncWi();
+  const st = wi.run();
+  drawAreaScene($("w_canvas"), st, { d: wi.d, F0: wi.F0, k: wi.k, mode: wi.mode, Fmax: wi.mode === "const" ? wi.F0 : wi.k * wi.d });
+  setVal("w_Wa", fmt(st.anal) + " J");
+  setVal("w_Wi", fmt(st.W) + " J");
+  setVal("w_dK", fmt(st.dK) + " J");
+  setVal("w_err", fmt(st.err) + " %");
+  setVal("w_v", fmt(st.v) + " m/s");
+  $("w_eq").textContent =
+    (wi.mode === "const" ? "W = F·d = " + wi.F0 + "·" + fmt(wi.d) + " = " + fmt(st.anal) + " J"
+                          : "W = ½·k·d² = ½·" + wi.k + "·" + fmt(wi.d) + "² = " + fmt(st.anal) + " J") +
+    "\nIntegración numérica W = Σ F(s)·ds = " + fmt(st.W) + " J  (Δ = " + fmt(st.err) + " %)\n" +
+    "Teorema: ΔK = W = " + fmt(st.dK) + " J → v = √(2W/m) = " + fmt(st.v) + " m/s";
+}
+[["w_F0"], ["w_k"], ["w_d"], ["w_m"]].forEach(([id]) => rng(id).addEventListener("input", () => { setVal(id + "_v", rng(id).value); runWork(); }));
+$$all("#mod-traba button[data-wmode]").forEach((b) => b.addEventListener("click", () => {
+  $$all("#mod-traba button[data-wmode]").forEach((x) => x.classList.remove("choosen"));
+  b.classList.add("choosen");
+  wi.mode = b.dataset.wmode;
+  runWork();
+}));
+$("w_run").addEventListener("click", runWork);
+$("w_chk").addEventListener("click", () => {
+  const v = parseFloat(($("w_pred").value || "").replace(",", "."));
+  const fb = $("w_cfb");
+  const ok = !isNaN(v) && Math.abs(v - 0.283) < 0.03;
+  fb.className = "fb " + (ok ? "ok" : "err");
+  fb.textContent = ok ? "✅ ¡0,28 m! +150 pts" : "❌ d = √(2W/k) = √(16/200) = 0,283 m (te dio " + (isNaN(v) ? "nada" : fmt(v, 3)) + ")";
+  if (ok) labScoreAdd3(150);
+});
+runWork();
+
+/* ================= ENERGÍAS (S9) ================= */
+const eb = new EBars();
+function syncEb() { eb.setParams({ m: +rng("e_m").value, h0: +rng("e_h").value }); }
+function runEnergy() {
+  syncEb();
+  const st = eb.run();
+  drawBars($("e_canvas"), st);
+  setVal("e_t", fmt(st.t) + " s");
+  setVal("e_v", fmt(st.v) + " m/s");
+  setVal("e_Kf", fmt(st.Kf) + " J");
+  setVal("e_E", fmt(st.Etot) + " J");
+  $("e_eq").textContent =
+    "Etot = mgh0 = " + eb.m + "·9,8·" + fmt(eb.h0) + " = " + fmt(st.Etot) + " J\n" +
+    "Al suelo: v = √(2gh0) = " + fmt(st.v) + " m/s · K = ½mv² = " + fmt(st.Kf) + " J (= Etot ✓)\n" +
+    "(la masa se cancela en v — todas las caídas libres caen igual)";
+}
+[["e_m"], ["e_h"]].forEach(([id]) => rng(id).addEventListener("input", () => { setVal(id + "_v", rng(id).value); runEnergy(); }));
+$("e_run").addEventListener("click", runEnergy);
+$("e_chk").addEventListener("click", () => {
+  const v = parseFloat(($("e_pred").value || "").replace(",", "."));
+  const fb = $("e_cfb");
+  const ok = !isNaN(v) && Math.abs(v - 9.90) < 0.2;
+  fb.className = "fb " + (ok ? "ok" : "err");
+  fb.textContent = ok ? "✅ ¡9,90 m/s! +150 pts (mgh = ½mv² → v = √(2·9,8·5))" : "❌ v = √(2gh) = √98 = 9,90 m/s (te dio " + (isNaN(v) ? "nada" : fmt(v)) + ")";
+  if (ok) labScoreAdd3(150);
+});
+runEnergy();
+
+/* ================= LAZO / CONSERVACIÓN (S10) ================= */
+const lr = new LoopRide();
+function syncLr(redraw) { lr.setParams({ R: +rng("l_R").value, h0: +rng("l_h").value }); if (redraw) runLoop(); }
+function runLoop() {
+  syncLr(false);
+  const st = lr.run();
+  drawLoop($("l_canvas"), st, { R: lr.R, h0: lr.h0 });
+  setVal("l_vtop", fmt(st.vTop) + " m/s");
+  setVal("l_N", fmt(st.NTop) + " N");
+  setVal("l_estado", st.complete ? "✔ COMPLETA (N ≥ 0)" : "✗ FALLA (N < 0)");
+  const es = $("l_estado"); es.style.color = st.complete ? "#4ade80" : "#ff6b6b";
+  $("l_eq").textContent =
+    "Sin roce: v_cima = √(2g(h0 − 2R)) = " + fmt(st.vTop) + " m/s\n" +
+    "N_cima = m(v²/R − g) = " + fmt(st.NTop) + " N  →  " + (st.complete ? "el lazo se completa (N ≥ 0)" : "la pelota se despega (N < 0)") + "\n" +
+    "Condición exacta: h0 ≥ 2,5·R = " + fmt(st.hmin, 2) + " m";
+}
+[["l_R"], ["l_h"]].forEach(([id]) => rng(id).addEventListener("input", () => { setVal(id + "_v", rng(id).value); runLoop(); }));
+$("l_run").addEventListener("click", runLoop);
+$$all("#mod-lazo button[data-lpred]").forEach((b) => b.addEventListener("click", () => {
+  $$all("#mod-lazo button[data-lpred]").forEach((x) => x.classList.remove("choosen"));
+  b.classList.add("choosen");
+  const ans = +b.dataset.lpred;
+  const fb = $("l_pfb");
+  fb.className = "fb " + (ans === 2.5 ? "ok" : "err");
+  fb.textContent = (ans === 2.5 ? "✅ ¡Sí! h_min = 2,5R = 5R/2. " : "❌ No: ") +
+    "En la cima N = m(v²/R − g) ≥ 0 → v² ≥ gR → 2g(h0−2R) ≥ gR → h0 ≥ 2,5R (el '5R/2' clásico de la PEP).";
+}));
+$("l_chk").addEventListener("click", () => {
+  const v = parseFloat(($("l_pred").value || "").replace(",", "."));
+  const fb = $("l_cfb");
+  const ok = !isNaN(v) && Math.abs(v - 5.0) < 0.1;
+  fb.className = "fb " + (ok ? "ok" : "err");
+  fb.textContent = ok ? "✅ ¡h = 5,0 m! +150 pts" : "❌ h_min = 2,5·R = 2,5·2 = 5,0 m (te dio " + (isNaN(v) ? "nada" : fmt(v, 2)) + ")";
+  if (ok) labScoreAdd3(150);
+});
+runLoop();
+</script>
+<script>
+/* =========================================================
+   LabNewton · engine56.js — Fase 5D+5E (S11-S15)
+   Collision1D · Ballistic · Rotor · Rolling · Angular.
+   Física pura SI, fórmulas cerradas + integradores síncronos.
+   ========================================================= */
+"use strict";
+
+/* ---- Colisiones 1D (S11): elástica, parcial (e), completa ----
+   Conservación de p SIEMPRE; K solo en la elástica.
+   Elástica: v1f=((m1−m2)v1+2m2v2)/(m1+m2); v2f=((m2−m1)v2+2m1v1)/(m1+m2)
+   General (e): d = v1f−v2f = −e(v1−v2) → v1f=(p+m2·d)/(m1+m2), v2f=v1f−d
+   Completa: v1f = v2f = p/(m1+m2) (e=0)                                   */
+class Collision1D {
+  constructor() { this.m1 = 2; this.v1 = 6; this.m2 = 4; this.v2 = 0; this.typ = "elastica"; this.e = 0.5; }
+  setParams(p) { Object.assign(this, p); }
+  state() {
+    const { m1, v1, m2, v2 } = this;
+    const p = m1 * v1 + m2 * v2;
+    const Ki = 0.5 * m1 * v1 * v1 + 0.5 * m2 * v2 * v2;
+    let v1f, v2f;
+    if (this.typ === "completa") { v1f = v2f = p / (m1 + m2); }
+    else if (this.typ === "elastica") {
+      v1f = ((m1 - m2) * v1 + 2 * m2 * v2) / (m1 + m2);
+      v2f = ((m2 - m1) * v2 + 2 * m1 * v1) / (m1 + m2);
+    } else {
+      const d = -this.e * (v1 - v2);
+      v1f = (p + m2 * d) / (m1 + m2);
+      v2f = v1f - d;
+    }
+    const pf = m1 * v1f + m2 * v2f;
+    const Kf = 0.5 * m1 * v1f * v1f + 0.5 * m2 * v2f * v2f;
+    return { p, pf, Ki, Kf, dK: Kf - Ki, v1f, v2f };
+  }
+}
+
+/* ---- Péndulo balístico (S12): choque completo + subida ---- */
+class Ballistic {
+  constructor() { this.m = 0.01; this.v0 = 300; this.M = 1.49; this.L = 1.5; }
+  setParams(p) { Object.assign(this, p); }
+  state() {
+    const { m, v0, M } = this;
+    const v = m * v0 / (m + M);
+    const h = v * v / (2 * G);
+    const K = 0.5 * (m + M) * v * v;
+    const Um = (m + M) * G * h;
+    return { v, h, K, Um, th: Math.acos(Math.max(-1, Math.min(1, 1 - h / this.L))) };
+  }
+}
+
+/* ---- Rotor (S13): τ = Iα ---- */
+class Rotor {
+  constructor() { this.geo = "aro"; this.M = 2; this.R = 0.5; this.tau = 10; this.ftau = 0; this.T = 3; }
+  setParams(p) { Object.assign(this, p); }
+  I() {
+    const M = this.M, R = this.R, L = this.R * 2;
+    return this.geo === "aro" ? M * R * R : this.geo === "disco" ? 0.5 * M * R * R : (1 / 12) * M * L * L;
+  }
+  run() {
+    const I = this.I(), tauN = this.tau - this.ftau;
+    const alpha = tauN / I;
+    let w = 0, th = 0;
+    const dt = 1 / 240, n = Math.round(this.T / dt);
+    for (let i = 0; i < n; i++) { w += alpha * dt; th += w * dt; }
+    return { I, alpha, w, th, K: 0.5 * I * w * w, W: this.tau * th, dK: 0.5 * I * w * w };
+  }
+}
+
+/* ---- Rodadura (S14): v = √(2gh/(1+k)) ---- */
+class Rolling {
+  constructor() { this.shape = "esfera"; this.th = 30; this.L = 4; }
+  setParams(p) { Object.assign(this, p); }
+  k() { return this.shape === "esfera" ? 2 / 5 : this.shape === "cilindro" ? 1 / 2 : 1; }
+  run() {
+    const k = this.k(), th = this.th * Math.PI / 180;
+    const h = this.L * Math.sin(th);
+    const v = Math.sqrt(2 * G * h / (1 + k));
+    const t = Math.sqrt(2 * this.L * (1 + k) / (G * Math.sin(th)));
+    const v0 = Math.sqrt(2 * G * h);   // sin rotación (desliza sin roce)
+    const a = G * Math.sin(th) / (1 + k);
+    // integrador de verificación (síncrono)
+    let s = 0, vv = 0, tt = 0;
+    const dt = 1 / 480;
+    while (s < this.L - 1e-9 && tt < 20) { vv += a * dt; s += vv * dt; tt += dt; }
+    return { k, h, v, t, v0, vInt: vv, tInt: tt };
+  }
+}
+
+/* ---- Movimiento angular (S15): ω(t), θ(t), v=Rω ---- */
+class Angular {
+  constructor() { this.R = 0.4; this.w0 = 20; this.alpha = -2; this.T = 12; }
+  setParams(p) { Object.assign(this, p); }
+  run() {
+    const { R, w0, alpha } = this;
+    const t_stop = alpha < 0 ? -w0 / alpha : null;
+    const T = t_stop !== null ? Math.min(this.T, t_stop) : this.T;
+    const dt = 1 / 240, n = Math.round(Math.max(1, T) / dt);
+    let w = w0, th = 0;
+    for (let i = 0; i < n; i++) { w += alpha * dt; if (w < 0 && alpha < 0) { w = 0; } th += w * dt; }
+    return { R, w: Math.max(0, w0 + alpha * T), th, t_stop,
+      v: R * Math.max(0, w0 + alpha * T), at: R * alpha, ar: R * Math.pow(Math.max(0, w0 + alpha * T), 2) };
+  }
+}
+
+/* ---- Dibujantes ---- */
+function drawCollision(cv, st, anim) {
+  const ctx = cv.getContext("2d"), W = cv.width, H = cv.height;
+  ctx.clearRect(0, 0, W, H);
+  ctx.fillStyle = "#dbe4ff"; ctx.font = "12px sans-serif";
+  ctx.fillText("Colisión " + (st.typ === "elastica" ? "ELÁSTICA" : st.typ === "completa" ? "COMPLETAMENTE INELÁSTICA" : "PARCIAL (e=" + fmt(st.e, 2) + ")"), 10, 18);
+  const y = 60, bw = 60, bh = 40;
+  const x1 = anim.x1, x2 = anim.x2;
+  ctx.fillStyle = "#9fc3ff"; ctx.fillRect(x1, y, bw, bh);
+  ctx.fillStyle = "#ff9980"; ctx.fillRect(x2, y, bw, bh);
+  ctx.fillStyle = "#0b1020"; ctx.font = "bold 12px sans-serif";
+  ctx.fillText(st.m1 + " kg", x1 + 8, y + 24); ctx.fillText(st.m2 + " kg", x2 + 8, y + 24);
+  ctx.fillStyle = "#8fa0c8"; ctx.font = "11px sans-serif";
+  ctx.fillText("v1=" + fmt(anim.v1) + " →", x1 - 44, y + 24); ctx.fillText("→ v2=" + fmt(anim.v2), x2 + bw + 4, y + 24);
+  // básculas p y K
+  const bx = 20, by = 150, bw2 = 170;
+  ctx.fillStyle = "#8fa0c8"; ctx.fillText("p (conservado)", bx, by - 6);
+  ctx.fillStyle = "#131a2e"; ctx.fillRect(bx, by, bw2, 22);
+  ctx.fillStyle = "#7aa2ff"; ctx.fillRect(bx, by, Math.min(bw2, Math.abs(st.p) / Math.max(1, Math.abs(st.p) + 1e-9) * bw2), 22);
+  ctx.fillStyle = "#35d0ba"; ctx.fillRect(bx + 176, by, Math.min(bw2, Math.abs(st.pf) / Math.max(1, Math.abs(st.pf) + 1e-9) * bw2), 22);
+  ctx.fillStyle = "#8fa0c8"; ctx.font = "11px sans-serif";
+  ctx.fillText("K:", bx, by + 62);
+  ctx.fillStyle = "#131a2e"; ctx.fillRect(bx + 20, by + 46, bw2, 22);
+  ctx.fillStyle = "#ff6b6b"; ctx.fillRect(bx + 20, by + 46, Math.min(bw2, st.Ki / Math.max(1, st.Ki + 1e-9) * bw2), 22);
+  ctx.fillStyle = "#ffb454"; ctx.fillRect(bx + 196, by + 46, Math.min(bw2, st.Kf / Math.max(1, st.Kf + 1e-9) * bw2), 22);
+}
+
+function drawBallistic(cv, st) {
+  const ctx = cv.getContext("2d"), W = cv.width, H = cv.height;
+  ctx.clearRect(0, 0, W, H);
+  const cx = 120, cy = 60, L = 1.5, kpx = 190;
+  const ang = Math.min(st.th, Math.PI / 2);
+  const bx = cx + L * kpx * Math.sin(ang), by = cy + L * kpx * Math.cos(ang);
+  ctx.strokeStyle = "#1e8449"; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(bx, by); ctx.stroke();
+  ctx.fillStyle = "#9fc3ff"; ctx.fillRect(bx - 14, by - 14, 28, 28);
+  ctx.fillStyle = "#8fa0c8"; ctx.font = "12px sans-serif";
+  ctx.fillText("Péndulo balístico", 10, 20);
+  ctx.fillText("v tras choque = " + fmt(st.v) + " m/s", cx - 60, cy + L * kpx + 40);
+  ctx.fillText("h máx = " + fmt(st.h) + " m", cx - 60, cy + L * kpx + 58);
+  ctx.fillText("Verif: U=mgh = " + fmt(st.Um) + " J · K=½(m+M)v² = " + fmt(st.K) + " J", 10, H - 12);
+}
+
+function drawRotor(cv, st) {
+  const ctx = cv.getContext("2d"), W = cv.width, H = cv.height;
+  ctx.clearRect(0, 0, W, H);
+  const cx = W / 2, cy = H / 2;
+  const R = Math.min(60, st.I > 0 ? 40 + st.I * 8 : 40);
+  ctx.strokeStyle = "#7aa2ff"; ctx.lineWidth = 6;
+  ctx.beginPath(); ctx.arc(cx, cy, R, 0, 7); ctx.stroke();
+  ctx.strokeStyle = "#ffb454"; ctx.lineWidth = 2.5;   // radio girando
+  ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + R * Math.cos(st.th), cy + R * Math.sin(st.th)); ctx.stroke();
+  ctx.fillStyle = "#1e8449"; ctx.font = "bold 13px sans-serif";
+  ctx.fillText("τ = " + fmt(st.tauIn) + " N·m ⟳", cx + R + 16, cy - 20);
+  ctx.fillStyle = "#dbe4ff"; ctx.font = "12px sans-serif";
+  ctx.fillText(st.geo.charAt(0).toUpperCase() + st.geo.slice(1) + ": I = " + fmt(st.I) + " kg·m²", 10, 20);
+  ctx.fillText("α = τ/I = " + fmt(st.alpha) + " rad/s²", 10, 38);
+}
+
+function drawRolling(cv, st, pars) {
+  const ctx = cv.getContext("2d"), W = cv.width, H = cv.height;
+  ctx.clearRect(0, 0, W, H);
+  const th = pars.th * Math.PI / 180;
+  const ox = 80, oy = H - 50;
+  const t = pars.th;
+  ctx.save(); ctx.translate(ox, oy); ctx.rotate(-th);
+  ctx.strokeStyle = "#444"; ctx.lineWidth = 5;
+  ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(Math.min(W, 760), 0); ctx.stroke();
+  const Lpx = 380, frac = Math.min(1, (st.sInt || 0) / pars.L);
+  const bx = Lpx * frac, by = 0;
+  ctx.fillStyle = "#ff9980"; ctx.beginPath(); ctx.arc(bx, by - 22, 22, 0, 7); ctx.fill();
+  ctx.restore();
+  ctx.fillStyle = "#dbe4ff"; ctx.font = "12px sans-serif";
+  ctx.fillText("Cuerpo: " + pars.shape + " (k=" + fmt(st.k) + ") · θ=" + pars.th + "° · L=" + fmt(pars.L) + " m", 12, 20);
+  ctx.fillText("v_fin = √(2gh/(1+k)) = " + fmt(st.v) + " m/s (integrador " + fmt(st.vInt) + ")", 12, 38);
+  ctx.fillText("sin rotación k=0: " + fmt(st.v0) + " m/s → el cuerpo que rueda SIEMPRE llega más lento (la energía se reparte en rotación)", 12, 56);
+}
+
+function drawAngular(cv, st) {
+  const ctx = cv.getContext("2d"), W = cv.width, H = cv.height;
+  ctx.clearRect(0, 0, W, H);
+  const cx = W / 2, cy = H / 2, R = 100;
+  ctx.strokeStyle = "#7aa2ff"; ctx.lineWidth = 6;
+  ctx.beginPath(); ctx.arc(cx, cy, R, 0, 7); ctx.stroke();
+  const a = st.th % (2 * Math.PI);
+  const px = cx + R * Math.cos(a), py = cy + R * Math.sin(a);
+  ctx.fillStyle = "#ff6b6b"; ctx.beginPath(); ctx.arc(px, py, 8, 0, 7); ctx.fill();
+  ctx.strokeStyle = "#b03a2e"; ctx.lineWidth = 2;   // v tangente
+  ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(px - Math.sin(a) * 40, py + Math.cos(a) * 40); ctx.stroke();
+  ctx.strokeStyle = "#ffb454"; ctx.lineWidth = 2;   // a_r radial
+  ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(cx + (px - cx) * 0.7, cy + (py - cy) * 0.7); ctx.stroke();
+  ctx.fillStyle = "#dbe4ff"; ctx.font = "12px sans-serif";
+  ctx.fillText("v = R·ω = " + fmt(st.v) + " m/s (tangente, rojo)", 10, 20);
+  ctx.fillText("a_t = R·α = " + fmt(st.at) + " m/s² · a_r = R·ω² = " + fmt(st.ar) + " m/s² (hacia el centro)", 10, 38);
+  ctx.fillText("ω = " + fmt(st.w) + " rad/s · θ = " + fmt(st.th) + " rad" + (st.t_stop ? " · t_parada = " + fmt(st.t_stop) + " s" : ""), 10, H - 14);
+}
+
+window.Lab56 = { Collision1D, Ballistic, Rotor, Rolling, Angular, drawCollision, drawBallistic, drawRotor, drawRolling, drawAngular };
+</script>
+<script>
+/* =========================================================
+   LabNewton · file56.js — Fase 5D+5E UI (S11-S15): 5 módulos.
+   ========================================================= */
+"use strict";
+mods.push("colis", "pendo", "rota", "roda", "angulo");
+
+function labScoreAdd56(n) {
+  const sc = parseInt(localStorage.getItem("labnewton_score") || "0", 10) + n;
+  localStorage.setItem("labnewton_score", String(sc));
+  const el = rng("r_score"); if (el) el.textContent = sc;
+}
+
+/* ================= COLISIONES (S11) ================= */
+const col = new Collision1D();
+let colAnim = null, colT = -1, collided = false;
+function syncCol() { col.setParams({ m1: +rng("c_m1").value, v1: +rng("c_v1").value, m2: +rng("c_m2").value, v2: +rng("c_v2").value, e: +rng("c_e").value }); }
+[["c_m1"], ["c_v1"], ["c_m2"], ["c_v2"], ["c_e"]].forEach(([id]) => rng(id).addEventListener("input", () => { setVal(id + "_v", rng(id).value); resetCol(); }));
+$$all("#mod-colis button[data-ctyp]").forEach((b) => b.addEventListener("click", () => {
+  $$all("#mod-colis button[data-ctyp]").forEach((x) => x.classList.remove("choosen"));
+  b.classList.add("choosen"); col.typ = b.dataset.ctyp;
+  $("c_e").disabled = col.typ !== "parcial";
+  resetCol();
+}));
+function resetCol() {
+  colT = 0; collided = false; colAnim = null;
+  drawCol(); runColRead();  $("c_fb").textContent = "";
+}
+function runColRead() {
+  const st = col.state();
+  setVal("c_va", fmt(st.v1f) + " m/s"); setVal("c_vb", fmt(st.v2f) + " m/s");
+  setVal("c_pi", fmt(st.p) + " kg·m/s"); setVal("c_pf", fmt(st.pf) + " kg·m/s");
+  setVal("c_Ki", fmt(st.Ki) + " J"); setVal("c_Kf", fmt(st.Kf) + " J"); setVal("c_dK", fmt(st.dK) + " J");
+  $("c_eq").textContent = "p_antes = " + fmt(st.p) + " · p_después = " + fmt(st.pf) + " (" + (Math.abs(st.p - st.pf) < 1e-9 ? "✔ p conserva" : "✗") + ")\n" +
+    "K_antes = " + fmt(st.Ki) + " J · K_después = " + fmt(st.Kf) + " J (ΔK = " + fmt(st.dK) + " J → " + (Math.abs(st.dK) > 1e-9 ? "choque NO elástico" : "choque elástico ✔") + ")";
+}
+function drawCol() {
+  const st = col.state();
+  if (colAnim) { setVal("c_va", fmt(st.v1f) + " m/s"); setVal("c_vb", fmt(st.v2f) + " m/s"); }
+  // animación: cronología simple basada en colT
+  const W = 560, y0 = 60, bw = 60;
+  const tHit = 2.2;
+  const x1 = colT < tHit ? 40 + (Math.max(0, col.v1) * colT) * 22 : 40 + (Math.max(0, col.v1) * tHit) * 22;
+  const x2 = colT < tHit ? 340 + (Math.max(0, col.v2) * colT) * 22 : 340 + (Math.max(0, col.v2) * tHit) * 22;
+  const x1a = colT >= tHit ? x1 + (col.v1f >= 0 ? col.v1f * (colT - tHit) * 22 : 0) : x1;
+  const x2a = colT >= tHit ? x2 + (col.v2f >= 0 ? col.v2f * (colT - tHit) * 22 : 0) : x2;
+  drawCollision($("c_canvas"), st, { x1: Math.min(W - 80, x1a), x2: Math.min(W - 80, x2a), v1: col.v1, v2: col.v2 });
+}
+$("c_run").addEventListener("click", () => { colT = 0; collided = false; colAnim = true; });
+$("c_reset").addEventListener("click", resetCol);
+$("c_chk").addEventListener("click", () => {
+  const fb = $("c_fb");
+  // reto: m1=2 v1=6 vs m2=4 en reposo elástico → v1f=-2, v2f=4 (si los sliders quedaron así)
+  col.setParams({ m1: 2, v1: 6, m2: 4, v2: 0, e: col.e }); col.typ = "elastica";
+  const st = col.state();
+  const okHead = Math.abs(st.v1f + 2) < 1e-9 && Math.abs(st.v2f - 4) < 1e-9;
+  fb.className = "fb " + (okHead ? "ok" : "err");
+  fb.textContent = okHead ? "✅ ¡El elástico da v1f = −2 m/s y v2f = 4 m/s! +150 pts (p = 12 conserva; K = 36 J conserva)" : "✗ Recalculando...";
+  if (okHead) labScoreAdd56(150);
+});
+resetCol();  // inicialización del módulo al cargar
+
+/* ================= PÉNDULO BALÍSTICO (S12) ================= */
+const bal = new Ballistic();
+function syncBal() { bal.setParams({ m: +rng("b_m").value, v0: +rng("b_v0").value, M: +rng("b_M").value }); }
+[["b_m"], ["b_v0"], ["b_M"]].forEach(([id]) => rng(id).addEventListener("input", () => { setVal(id + "_v", rng(id).value); runBal(); }));
+function runBal() {
+  syncBal(); const st = bal.state();
+  drawBallistic($("b_canvas"), st);
+  setVal("b_v", fmt(st.v) + " m/s"); setVal("b_h", fmt(st.h) + " m");
+  setVal("b_K", fmt(st.K) + " J"); setVal("b_U", fmt(st.Um) + " J");
+  $("b_eq").textContent = "v tras choque = m·v0/(m+M) = " + fmt(st.v) + " m/s\nh = v²/2g = " + fmt(st.h) + " m\nVerif doble vía: K = ½(m+M)v² = " + fmt(st.K) + " J · U = (m+M)gh = " + fmt(st.Um) + " J  (" + (Math.abs(st.K - st.Um) < 0.05 ? "✔" : "✗") + ")";
+}
+$("b_run").addEventListener("click", runBal);
+$("b_chk").addEventListener("click", () => {
+  const v = parseFloat(($("b_pred").value || "").replace(",", "."));
+  const fb = $("b_cfb");
+  // reto verificado: m=0,01 v0=300 M=1,49 → v=2,0 m/s, h=0,204 m (0,204)
+  bal.setParams({ m: 0.01, v0: 300, M: 1.49 });
+  const st = bal.state();
+  const ok = !isNaN(v) && Math.abs(v - st.v) < 0.05;
+  fb.className = "fb " + (ok ? "ok" : "err");
+  fb.textContent = ok ? "✅ ¡v = " + fmt(st.v) + " m/s y h = " + fmt(st.h) + " m! +150 pts" : "❌ Con m=0,01, v0=300, M=1,49: v = " + fmt(st.v) + " m/s, h = " + fmt(st.h) + " m";
+  if (ok) labScoreAdd56(150);
+});
+runBal();
+
+/* ================= ROTOR (S13) ================= */
+const rot = new Rotor();
+function syncRot() { rot.setParams({ geo: rot.geo, M: +rng("r_M").value, R: +rng("r_R").value, tau: +rng("r_tau").value, ftau: +rng("r_ftau").value, T: 3 }); }
+function runRot() {
+  syncRot(); const st = rot.run();
+  drawRotor($("r_canvas"), Object.assign({}, st, { geo: rot.geo, tauIn: rot.tau }));
+  setVal("r_I", fmt(st.I) + " kg·m²"); setVal("r_a", fmt(st.alpha) + " rad/s²");
+  setVal("r_w", fmt(st.w) + " rad/s"); setVal("r_th", fmt(st.th) + " rad");
+  setVal("r_K", fmt(st.K) + " J"); setVal("r_W", fmt(st.W) + " J");
+  $("r_eq").textContent = "I = " + (rot.geo === "aro" ? "MR²" : rot.geo === "disco" ? "½MR²" : "1/12·ML²") + " = " + fmt(st.I) + " kg·m²\nα = (τ−fτ)/I = " + fmt(st.alpha) + " rad/s² · ω(3s) = " + fmt(st.w) + " rad/s\nW = τ·θ = " + fmt(st.W) + " J · ΔK = ½Iω² = " + fmt(st.K) + " J (" + (Math.abs(st.W - st.K) < st.K * 0.01 ? "✔ W = ΔK" : "✗") + ")";
+}
+[["r_M"], ["r_R"], ["r_tau"], ["r_ftau"]].forEach(([id]) => rng(id).addEventListener("input", () => { setVal(id + "_v", rng(id).value); runRot(); }));
+$$all("#mod-rota button[data-rgeo]").forEach((b) => b.addEventListener("click", () => {
+  $$all("#mod-rota button[data-rgeo]").forEach((x) => x.classList.remove("choosen"));
+  b.classList.add("choosen"); rot.geo = b.dataset.rgeo; runRot();
+}));
+$("r_run").addEventListener("click", runRot);
+$("r_chk").addEventListener("click", () => {
+  const v = parseFloat(($("r_pred").value || "").replace(",", "."));
+  const fb = $("r_cfb");
+  rot.setParams({ geo: "aro", M: 2, R: 0.5, tau: 10, ftau: 0, T: 3 });
+  const st = rot.run();
+  const ok = !isNaN(v) && Math.abs(v - st.w) < 0.1;
+  fb.className = "fb " + (ok ? "ok" : "err");
+  fb.textContent = ok ? "✅ ¡ω(3s) = " + fmt(st.w) + " rad/s correcto! +150 pts" : "❌ Aro I = MR² = 0,5 kg·m² → α = 20 rad/s² → ω = 60 rad/s";
+  if (ok) labScoreAdd56(150);
+});
+runRot();
+
+/* ================= RODADURA (S14) ================= */
+const rol = new Rolling();
+function syncRol() { rol.setParams({ shape: rol.shape, th: +rng("o_th").value, L: +rng("o_L").value }); }
+function runRol() {
+  syncRol(); const st = rol.run();
+  drawRolling($("o_canvas"), st, { shape: rol.shape, th: rol.th, L: rol.L });
+  setVal("o_k", fmt(st.k, 2)); setVal("o_v", fmt(st.v) + " m/s");
+  setVal("o_vI", fmt(st.vInt) + " m/s"); setVal("o_t", fmt(st.t) + " s");
+  setVal("o_v0", fmt(st.v0) + " m/s");
+  $("o_eq").textContent = "k = " + fmt(st.k, 2) + " · v_fin = √(2gh/(1+k)) = " + fmt(st.v) + " m/s (integrador " + fmt(st.vInt) + " ✔)\nt = " + fmt(st.t) + " s · sin roce (k=0): " + fmt(st.v0) + " m/s → ORDEN: esfera < cilindro < aro";
+}
+[["o_th"], ["o_L"]].forEach(([id]) => rng(id).addEventListener("input", () => { setVal(id + "_v", rng(id).value); runRol(); }));
+$$all("#mod-roda button[data-oshape]").forEach((b) => b.addEventListener("click", () => {
+  $$all("#mod-roda button[data-oshape]").forEach((x) => x.classList.remove("choosen"));
+  b.classList.add("choosen"); rol.shape = b.dataset.oshape; runRol();
+}));
+$("o_run").addEventListener("click", runRol);
+$("o_chk").addEventListener("click", () => {
+  const v = parseFloat(($("o_pred").value || "").replace(",", "."));
+  const fb = $("o_cfb");
+  rol.setParams({ shape: "esfera", th: 30, L: 4 });
+  const st = rol.run();
+  const ok = !isNaN(v) && Math.abs(v - st.v) < 0.1;
+  fb.className = "fb " + (ok ? "ok" : "err");
+  fb.textContent = ok ? "✅ ¡" + fmt(st.v) + " m/s! +150 pts" : "❌ Esfera k=2/5, h=2 m → v = √(39,2/1,4) = " + fmt(st.v) + " m/s";
+  if (ok) labScoreAdd56(150);
+});
+runRol();
+
+/* ================= MOVIMIENTO ANGULAR (S15) ================= */
+const ang = new Angular();
+function syncAng() { ang.setParams({ R: +rng("a_R").value, w0: +rng("a_w0").value, alpha: +rng("a_al").value }); }
+function runAng() {
+  syncAng(); const st = ang.run();
+  drawAngular($("a_canvas"), st);
+  setVal("a_w", fmt(st.w) + " rad/s"); setVal("a_th", fmt(st.th) + " rad");
+  setVal("a_v", fmt(st.v) + " m/s"); setVal("a_at", fmt(st.at) + " m/s²"); setVal("a_ar", fmt(st.ar) + " m/s²");
+  setVal("a_t", st.t_stop ? fmt(st.t_stop) + " s" : "—");
+}
+[["a_R"], ["a_w0"], ["a_al"]].forEach(([id]) => rng(id).addEventListener("input", () => { setVal(id + "_v", rng(id).value); runAng(); }));
+$("a_run").addEventListener("click", runAng);
+$("a_chk").addEventListener("click", () => {
+  const v = parseFloat(($("a_pred").value || "").replace(",", "."));
+  const fb = $("a_cfb");
+  ang.setParams({ R: 0.4, w0: 20, alpha: -2 });
+  const st = ang.run();
+  const ok = !isNaN(v) && Math.abs(v - st.t_stop) < 0.1;
+  fb.className = "fb " + (ok ? "ok" : "err");
+  fb.textContent = ok ? "✅ ¡t = " + fmt(st.t_stop) + " s! +150 pts (ω = 0 = 20 − 2t)" : "❌ t = −ω0/α = 20/2 = 10 s";
+  if (ok) labScoreAdd56(150);
+});
+runAng();
+
+/* ---- loop de animación de colisiones ---- */
+(function rAF56(now) {
+  if (colAnim && colT < 5) {
+    colT += 0.05;
+    if (colT >= 5) colAnim = false;
+    drawCol();
+  }
+  setTimeout(() => requestAnimationFrame(rAF56), 50);
+})();
+</script>
+<script>
+/* =========================================================
+   LabNewton · file7.js — FASE 6: Hub de sesiones + quiz global.
+   Progreso por visita (localStorage), integración manual↔lab.
+   ========================================================= */
+"use strict";
+mods.push("hub", "quizg");
+
+const SESIONES = [
+  { n: 1, t: "Vectores y álgebra vectorial", u: "1.1", mod: "vectores", cap: "Cap 1 — U1_VECTORES.md" },
+  { n: 2, t: "Estática traslacional", u: "2.1", mod: "nudo", cap: "Cap 2 — U2_ESTATICA_TRASLACIONAL.md" },
+  { n: 3, t: "Estática rotacional (torque)", u: "2.2", mod: "torque", cap: "Cap 3 — U3_ESTATICA_ROTACIONAL.md" },
+  { n: 4, t: "Cinemática 1D I (MRU/MRUA)", u: "3.1", mod: "mru", cap: "Cap 4 — U4_CINEMATICA.md" },
+  { n: 5, t: "Cinemática 1D II + caída libre", u: "3.2", mod: "mru", cap: "Cap 4 — U4_CINEMATICA.md" },
+  { n: 6, t: "Cinemática 2D (tiro parabólico)", u: "4.1", mod: "tiro", cap: "Cap 4 — U4_CINEMATICA.md" },
+  { n: 7, t: "Dinámica: leyes de Newton", u: "5.1", mod: "fuerzas", cap: "Cap 5 — U5_DINAMICA.md" },
+  { n: 8, t: "Trabajo (W = ∫F·dx)", u: "6.1", mod: "traba", cap: "Cap 6 — U6_TRABAJO.md" },
+  { n: 9, t: "Energías (K, U, potencia)", u: "7.1", mod: "energia", cap: "Cap 7 — U7_ENERGIAS.md" },
+  { n: 10, t: "Conservación de la energía", u: "8.1", mod: "lazo", cap: "Cap 8 — U8_CONSERVACION.md" },
+  { n: 11, t: "Momentum lineal I (choques)", u: "9.1", mod: "colis", cap: "Cap 9 — U9_MOMENTUM.md" },
+  { n: 12, t: "Momentum lineal II (péndulo balístico)", u: "10.1", mod: "pendo", cap: "Cap 9 — U9_MOMENTUM.md" },
+  { n: 13, t: "Rotación de cuerpo rígido I", u: "11.1", mod: "rota", cap: "Cap 10 — U10_ROTACION.md" },
+  { n: 14, t: "Rotación II (rodadura)", u: "11.2", mod: "roda", cap: "Cap 10 — U10_ROTACION.md" },
+  { n: 15, t: "Movimiento angular", u: "12.1", mod: "angulo", cap: "Cap 10 — U10_ROTACION.md" },
+];
+
+const PKEY = "labnewton_progress";
+function getProg() { try { return new Set(JSON.parse(localStorage.getItem(PKEY) || "[]")); } catch (e) { return new Set(); } }
+function saveProg(s) { localStorage.setItem(PKEY, JSON.stringify([...s])); }
+
+function renderHub() {
+  const prog = getProg();
+  const wrap = $("hub_grid");
+  wrap.innerHTML = "";
+  SESIONES.forEach((s) => {
+    const done = prog.has("" + s.n);
+    const card = document.createElement("div");
+    card.className = "option" + (done ? " correct" : "");
+    card.style.cssText = "display:flex;align-items:center;gap:10px";
+    card.innerHTML =
+      '<span style="font-size:1.2rem">' + (done ? "✅" : "○") + "</span>" +
+      "<div style='flex:1'><b>S" + s.n + " · " + s.t + "</b><div style='font-size:.75rem;color:var(--dim)'>Unidad " + s.u +
+      " · 🧪 módulo <code>" + s.mod + "</code> · 📚 " + s.cap + "</div></div>" +
+      '<button data-go="' + s.mod + '" class="opt" style="font-size:.8rem">Abrir ▶</button>';
+    card.querySelector("button").addEventListener("click", (e) => {
+      e.stopPropagation();
+      const btn = document.querySelector('#nav button[data-mod="' + s.mod + '"]');
+      if (btn) btn.click();
+    });
+    wrap.appendChild(card);
+  });
+  const nDone = SESIONES.filter((s) => prog.has("" + s.n)).length;
+  $("hub_bar").style.width = (nDone / SESIONES.length * 100) + "%";
+  $("hub_stat").textContent = "Progreso: " + nDone + " / " + SESIONES.length + " sesiones exploradas (" + Math.round(nDone / SESIONES.length * 100) + " %)";
+}
+
+// Observador de progreso: marca la sesión del módulo activo (visita ≥ 3 s)
+let activeSince = null, activeMod = null;
+setInterval(() => {
+  const act = document.querySelector("section.mod.act");
+  const id = act ? act.id.replace("mod-", "") : null;
+  if (id !== activeMod) { activeMod = id; activeSince = Date.now(); return; }
+  if (id && Date.now() - activeSince > 3000) {
+    const s = SESIONES.find((x) => x.mod === id);
+    if (s) { const p = getProg(); p.add("" + s.n); saveProg(p); renderHub(); }
+  }
+}, 1000);
+
+/* ---- Quiz global integrador (1 por sesión) ---- */
+const QG = [
+  { q: "S1 · La resultante de A+B por componentes se calcula: (Rₓ = Aₓ + Bₓ; Rᵧ = Aᵧ + Bᵧ)", opts: ["R = A + B (módulo directo)", "sumando componentes y luego |R| = √(Rₓ² + Rᵧ²)", "R = |A| + |B| siempre", "R = A·B·cosθ"], ok: 1, exp: "Los vectores se suman componente a componente; la magnitud sale del teorema de Pitágoras." },
+  { q: "S2 · Un nudo en equilibrio cumple:", opts: ["ΣF = 0 (1ª condición)", "Στ = 0 solamente", "v = constante solo", "F = m·a con a ≠ 0"], ok: 0, exp: "Equilibrio traslacional: fuerza neta cero. Las tensiones se resuelven por componentes." },
+  { q: "S3 · Para abrir una puerta con MENOS fuerza conviene empujar:", opts: ["cerca del eje", "en el borde, perpendicular (τ = rF máx)", "en el borde pero paralelo a la puerta", "con un ángulo de 180°"], ok: 1, exp: "τ = r·F·senθ: brazo máximo (borde) y senθ = 1 (perpendicular)." },
+  { q: "S4 · Un auto a MRU recorre 120 m en 8 s. Su rapidez es:", opts: ["9,6 m/s", "15 m/s", "960 m/s", "0,067 m/s"], ok: 1, exp: "v = d/t = 120/8 = 15 m/s." },
+  { q: "S5 · MRUA desde reposo con a = 4 m/s²: v a los 5 s:", opts: ["20 m/s", "10 m/s", "4 m/s", "100 m/s"], ok: 0, exp: "v = v0 + a·t = 0 + 4·5 = 20 m/s (y x = ½at² = 50 m)." },
+  { q: "S6 · El alcance es MÁXIMO cuando θ = …", opts: ["30°", "45°", "60°", "90°"], ok: 1, exp: "R = v0²·sen(2θ)/g → sen(2θ) = 1 → θ = 45°." },
+  { q: "S7 · F = 50 N sobre m = 10 kg con fricción f = 10 N → a = …", opts: ["5,0", "4,0", "6,0", "1,0"], ok: 1, exp: "ΣF = 50 − 10 = 40 N → a = 40/10 = 4,0 m/s²." },
+  { q: "S8 · Trabajo de un resorte k = 500 N/m estirado 10 cm:", opts: ["2,5 J", "50 J", "5,0 J", "0,5 J"], ok: 0, exp: "W = ½kx² = ½·500·0,01 = 2,5 J." },
+  { q: "S9 · Desde h = 5 m, la rapidez al caer (sin roce):", opts: ["7,0 m/s", "9,9 m/s", "49 m/s", "4,9 m/s"], ok: 1, exp: "v = √(2gh) = √(2·9,8·5) = 9,9 m/s (independiente de la masa)." },
+  { q: "S10 · Para completar un lazo vertical de radio R, h mínima =", opts: ["R", "2R", "2,5R", "3R"], ok: 2, exp: "N_cima ≥ 0 → v² ≥ gR → 2g(h−2R) ≥ gR → h ≥ 2,5R." },
+  { q: "S11 · En choques elásticos 1D:", opts: ["p y K se conservan", "solo p", "solo K", "ninguna"], ok: 0, exp: "Elástico: p y K. Inelástico: solo p (ΔK < 0)." },
+  { q: "S12 · Péndulo balístico: la rapidez tras el choque completo es:", opts: ["v0", "mv0/(m+M)", "√(v0² + 2gh)", "v0·m/M"], ok: 1, exp: "Conservación de p: (m+M)v = mv0 → v = mv0/(m+M); luego sube h = v²/2g." },
+  { q: "S13 · Un aro (I = MR²) y un disco (I = ½MR²) con el mismo τ:", opts: ["aceleran igual", "α aro > α disco", "α disco > α aro", "no giran"], ok: 2, exp: "α = τ/I: menor I (disco) → mayor α. La inercia es la 'masa' rotacional." },
+  { q: "S14 · Rodadura cuesta abajo: el que llega PRIMERO es:", opts: ["el aro", "el cilindro", "la esfera", "todos igual"], ok: 2, exp: "v = √(2gh/(1+k)): menor k (esfera 2/5) → mayor v. La energía se reparte en traslación + rotación." },
+  { q: "S15 · Rueda con ω0 = 30 rad/s y α = −3 rad/s² se detiene en:", opts: ["10 s", "90 s", "3 s", "33 s"], ok: 0, exp: "ω = 0 = ω0 + αt → t = 30/3 = 10 s." },
+];
+let qgIdx = 0, qgScore = 0, qgDone = false;
+function renderQG() {
+  const body = $("qg_body");
+  if (qgDone) {
+    const pct = Math.round(qgScore / QG.length * 100);
+    const rec = pct >= 80 ? "¡Dominio integral! Listo para la PEP 💪"
+      : pct >= 55 ? "Bien — repasa con el hub las sesiones falladas (se marcan ✅ al abrirlas)."
+      : "Repasa el formulario y el simulacro, sesión por sesión, y reintenta.";
+    body.innerHTML = "<h3>Quiz global terminado</h3><div class='fb info'>Puntaje: <b>" + qgScore + "/" + QG.length + "</b> (" + pct + " %)<br>Recomendación: " + rec + '</div><button id="qg_retry">↺ Reintentar</button>';
+    $("qg_retry").addEventListener("click", () => { qgIdx = 0; qgScore = 0; qgDone = false; renderQG(); });
+    return;
+  }
+  const it = QG[qgIdx];
+  body.innerHTML = "<div class='readout'><span>Pregunta " + (qgIdx + 1) + " de " + QG.length + "</span><b>" + qgScore + " pts</b></div>" +
+    "<p style='margin:8px 0'><b>" + it.q + "</b></p>" +
+    it.opts.map((o, i) => '<div class="option" data-i="' + i + '">' + o + '<div class="exp"></div></div>').join("") +
+    '<button id="qg_next" style="display:none;margin-top:10px">Siguiente ▶</button>';
+  $$all("#qg_body .option").forEach((el) => el.addEventListener("click", () => {
+    if (el.dataset.locked) return;
+    const i = +el.dataset.i;
+    if (i === it.ok) { el.classList.add("correct"); qgScore++; $("qg_body").querySelector(".readout b").textContent = qgScore + " pts"; }
+    else { el.classList.add("wrong"); $$all("#qg_body .option")[it.ok].classList.add("correct"); }
+    el.querySelector(".exp").textContent = (i === it.ok ? "✅ " : "❌ ") + it.exp;
+    el.classList.add("showexp");
+    $$all("#qg_body .option").forEach((o) => { o.dataset.locked = "1"; });
+    $("qg_next").style.display = "inline-block";
+  }));
+  $("qg_next").addEventListener("click", () => { qgIdx++; if (qgIdx >= QG.length) qgDone = true; renderQG(); });
+}
+renderQG();
+renderHub();
+</script>
+</body>
+</html>
