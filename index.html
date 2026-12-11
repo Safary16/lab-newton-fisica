@@ -3558,7 +3558,7 @@ LAB.register({
     ctx.fill(); ctx.stroke();
     ctx.restore();
     groundLine(ctx, 24, w - gw - 40, baseY, { accent: hexA(C.faint, 0.9) });
-    text(ctx, "θ = " + fmt(s.theta, 1) + "°   sen θ = " + fmt(Math.sin(th), 4), rx + 12, baseY + 24, { size: 11, color: "#a3e635", mono: true });
+    text(ctx, "θ = " + fmt(s.theta, 1) + "°   sen θ = " + fmt(Math.sin(th), 4), w - gw - 16, baseY - 12, { size: 11, color: "#a3e635", mono: true, align: "right" });
     text(ctx, "L = " + this.L + " m", (rx + topX) / 2 - 30, (baseY + topY) / 2 - 14, { size: 10, color: C.faint, mono: true });
 
     // carro sobre el plano (o cayendo por él)
@@ -3579,7 +3579,7 @@ LAB.register({
 
     // ── panel: gráfico a vs sen θ con la recta ajustada ──
     const gx = this.g.gx, gy = this.g.gy, gwp = gw - 40, ghp = Math.max(150, h * 0.42);
-    cutRect(ctx, gx - 16, gy - 34, gwp + 40, ghp + 96, 12, { fill: C.panel, stroke: hexA("#a3e635", 0.45) });
+    cutRect(ctx, gx - 26, gy - 34, gwp + 50, ghp + 116, 12, { fill: C.panel, stroke: hexA("#a3e635", 0.45) });
     text(ctx, "a (m/s²) vs sen θ", gx, gy - 16, { size: 11, color: C.faint });
     const axX = (v) => gx + clamp(v, 0, 1) * gwp;
     const axY = (v) => gy + ghp - clamp(v, 0, 11) / 11 * ghp;
@@ -3609,14 +3609,24 @@ LAB.register({
     s && this.f.rows.forEach((r, i) => {
       const X = axX(r.sin), Y = axY(r.a);
       ball(ctx, X, Y, 6, { fill: "#a3e635", ring: C.ink, glow: 8 });
-      if (i === this.f.rows.length - 1) text(ctx, "θ = " + fmt(r.theta, 0) + "° · a = " + fmt(r.a, 3), X - 10, Y - 14, { size: 10, color: "#a3e635", align: "right", mono: true });
+      if (i === this.f.rows.length - 1) {
+        // el rótulo del último punto no puede salirse del panel: se pasa al lado
+        // libre y, si pega arriba, baja debajo del punto.
+        const cab = "θ = " + fmt(r.theta, 0) + "° · a = " + fmt(r.a, 3);
+        const izq = X - 10 - cab.length * 6.6 >= gx - 26;
+        const yy = Y - 24 < gy - 34 ? Y + 22 : Y - 14;
+        text(ctx, cab, izq ? X - 10 : X + 12, yy, { size: 10, color: "#a3e635", align: izq ? "right" : "left", mono: true });
+      }
     });
 
     // cuaderno de mediciones
     let ny = gy + ghp + 30;
     text(ctx, "cuaderno:", gx, ny, { size: 10, color: C.faint });
     const vis = this.f.rows.slice(-4);
-    vis.forEach((r, i) => text(ctx, fmt(r.theta, 0) + "° → " + fmt(r.a, 3) + " (" + fmt(r.err, 1) + " %)", gx + 6 + i * ((gwp - 10) / 4), ny + 18, { size: 10, color: C.dim, mono: true }));
+    // dos columnas: cuatro cuadernos en una fila se enciman (cada etiqueta mide
+    // ~125 px y el reparto le dejaba 67) — QA visual 11-dic.
+    vis.forEach((r, i) => text(ctx, fmt(r.theta, 0) + "° → " + fmt(r.a, 3) + " (" + fmt(r.err, 1) + " %)",
+      gx - 16 + 10 + (i % 2) * ((gwp + 30) / 2), ny + 18 + Math.floor(i / 2) * 15, { size: 10, color: C.dim, mono: true }));
 
     // resultado grande
     cutRect(ctx, 22, 22, Math.min(w - gw - 60, 360), 56, 10, { fill: C.panel, stroke: hexA(s.n >= 5 && s.errPct < 3 ? C.green : C.amber, 0.8) });
