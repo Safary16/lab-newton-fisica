@@ -393,6 +393,7 @@ function fit(cv) {
   }
   const ctx = cv.getContext("2d");
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  cv.__lw = w; cv.__lh = h;            // tamaño lógico: lo usa text() para no recortarse
   return { ctx, w, h };
 }
 
@@ -433,14 +434,62 @@ function grid(ctx, w, h, { step = 40, color = "rgba(80,110,170,.10)", axis = nul
   ctx.restore();
 }
 
+// Anti-recorte (QA visual 11-dic): varios rótulos nacían contra el borde y se
+// cortaban a la mitad («5,0 kg» −37 px, «W₁·d₁ = 882 N·m» −27 px, «N=196 N»
+// −16 px). Si la caja asoma fuera del lienzo, se corre hacia adentro: la letra
+// nunca se achica y la posición original se respeta mientras entre completa.
+// SOLO con el contexto sin transformar: dentro de translate()/rotate() las
+// coordenadas son locales y compararlas con el ancho del lienzo corrompía la
+// posición (le pasaba al letero de estática, centrado en x = 0 local).
 function text(ctx, s, x, y, { size = 12, color = C.dim, bold = false, align = "left", mono = true, alpha = 1 } = {}) {
   ctx.save();
   ctx.globalAlpha = alpha;
   ctx.fillStyle = color;
-  ctx.textAlign = align;
   ctx.font = `${bold ? "600 " : ""}${size}px ${mono ? "ui-monospace, SFMono-Regular, Menlo, monospace" : "system-ui, sans-serif"}`;
-  ctx.fillText(s, x, y);
+  const str = String(s);
+  const cv = ctx.canvas, W = cv.__lw || cv.width, H = cv.__lh || cv.height, PAD = 3;
+  const est = str.length * size * 0.66;                   // estimación barata: mono ≈ 0,66 em
+  const l0 = align === "center" ? x - est / 2 : align === "right" ? x - est : x;
+  if (l0 >= PAD && l0 + est <= W - PAD && y - size >= PAD && y <= H - PAD) {
+    ctx.textAlign = align;
+    ctx.fillText(str, x, y);                              // caso común: entra, cero medición
+    labBox(ctx, str, l0, y - size, est, size);
+    ctx.restore();
+    return;
+  }
+  const t = ctx.getTransform();
+  const base = W / cv.width;                              // el dpr que puso fit()
+  const recto = Math.abs(t.a - 1 / base) < 0.02 && Math.abs(t.d - 1 / base) < 0.02 &&
+                Math.abs(t.b) < 0.02 && Math.abs(t.c) < 0.02 && Math.abs(t.e) < 0.02 && Math.abs(t.f) < 0.02;
+  let wpx = ctx.measureText(str).width;
+  let left = align === "center" ? x - wpx / 2 : align === "right" ? x - wpx : x;
+  let yy = y;
+  if (recto) {
+    left = Math.max(PAD, Math.min(left, W - PAD - wpx));
+    if (y - size < PAD) yy = PAD + size; else if (y > H - PAD) yy = H - PAD;
+    wpx = ctx.measureText(str).width;
+    ctx.textAlign = "left";
+    ctx.fillText(str, left, yy);
+  } else {
+    ctx.textAlign = align;                                // contexto rotado/trasladado: se respeta lo pedido
+    ctx.fillText(str, x, y);
+    left = x; yy = y;
+  }
+  labBox(ctx, str, left, yy - size, wpx, size);
   ctx.restore();
+}
+
+// El auditor visual necesita la caja en coordenadas de pantalla (ve transform()).
+function labBox(ctx, s, x, y, w, size) {
+  if (!window.__labHook) return;
+  const t = ctx.getTransform();
+  const cv = ctx.canvas, k = (cv.__lw || cv.width) / cv.width;
+  let X0 = Infinity, Y0 = Infinity, X1 = -Infinity, Y1 = -Infinity;
+  for (const [px, py] of [[x, y], [x + w, y], [x, y + size], [x + w, y + size]]) {
+    const ux = (t.a * px + t.c * py + t.e) * k, uy = (t.b * px + t.d * py + t.f) * k;
+    X0 = Math.min(X0, ux); Y0 = Math.min(Y0, uy); X1 = Math.max(X1, ux); Y1 = Math.max(Y1, uy);
+  }
+  window.__labHook(ctx, s, X0, Y0, X1 - X0, Math.max(size, Y1 - Y0));
 }
 
 function cutRect(ctx, x, y, w, h, cut = 8, { fill, stroke, lw = 1, glow = 0 } = {}) {
@@ -496,7 +545,7 @@ function ball(ctx, x, y, r, { fill = C.red, ring = null, glow = 12, spokes = 0, 
   ctx.restore();
 }
 
-function arrow(ctx, x0, y0, dx, dy, { color = C.amber, lw = 3, label = "", labelSize = 12, head = 11, dash = null, min = 6, glow = true } = {}) {
+function arrow(ctx, x0, y0, dx, dy, { color = C.amber, lw = 3, label = "", labelSize = 12, head = 11, dash = null, min = 6, glow = true, labelShift = null } = {}) {
   const L = Math.hypot(dx, dy);
   if (L < min) return;
   const ux = dx / L, uy = dy / L;
@@ -514,7 +563,11 @@ function arrow(ctx, x0, y0, dx, dy, { color = C.amber, lw = 3, label = "", label
   ctx.closePath();
   ctx.fillStyle = color; ctx.fill();
   ctx.restore();
-  if (label) text(ctx, label, hx + ux * 10, hy + uy * 10 + (uy > 0 ? 12 : -6), { size: labelSize, color, bold: true, align: ux < -0.3 ? "right" : "left" });
+  // labelShift: dos flechas que nacen del mismo punto (v y a_t en un borde que
+  // frena) se dejan los rótulos encima; se les pide un desplazamiento propio.
+  if (label) text(ctx, label, hx + ux * 10 + (labelShift ? labelShift[0] : 0),
+    hy + uy * 10 + (uy > 0 ? 12 : -6) + (labelShift ? labelShift[1] : 0),
+    { size: labelSize, color, bold: true, align: labelShift ? "center" : (ux < -0.3 ? "right" : "left") });
 }
 
 function rope(ctx, x0, y0, x1, y1, { color = "#7d8fb8", lw = 2.5, sag = 0 } = {}) {
@@ -3505,7 +3558,7 @@ LAB.register({
     ctx.fill(); ctx.stroke();
     ctx.restore();
     groundLine(ctx, 24, w - gw - 40, baseY, { accent: hexA(C.faint, 0.9) });
-    text(ctx, "θ = " + fmt(s.theta, 1) + "°   sen θ = " + fmt(Math.sin(th), 4), rx + 12, baseY - 16, { size: 11, color: "#a3e635", mono: true });
+    text(ctx, "θ = " + fmt(s.theta, 1) + "°   sen θ = " + fmt(Math.sin(th), 4), rx + 12, baseY + 24, { size: 11, color: "#a3e635", mono: true });
     text(ctx, "L = " + this.L + " m", (rx + topX) / 2 - 30, (baseY + topY) / 2 - 14, { size: 10, color: C.faint, mono: true });
 
     // carro sobre el plano (o cayendo por él)
@@ -3861,7 +3914,7 @@ LAB.register({
     ctx.fillStyle = grad; ctx.fillRect(band.x0, band.y - 5, band.x1 - band.x0, 7);
     const kx = band.x0 + (this.wallH / 14) * (band.x1 - band.x0);
     ctx.fillStyle = C.ink; ctx.beginPath(); ctx.arc(kx, band.y, 7, 0, TAU); ctx.fill();
-    text(ctx, "muro = " + fmt(this.wallH, 1) + " m", kx, band.y - 14, { size: 10, color: C.amber, align: "center" });
+    text(ctx, "muro = " + fmt(this.wallH, 1) + " m", kx, band.y - 30, { size: 10, color: C.amber, align: "center" });
     ctx.restore();
   },
 
@@ -4668,7 +4721,7 @@ LAB.register({
     ctx.beginPath(); ctx.moveTo(x0, zero); ctx.lineTo(x1, zero); ctx.stroke();
     ctx.beginPath(); ctx.moveTo(x0, top - 8); ctx.lineTo(x0, zero); ctx.stroke();
     ctx.restore();
-    text(ctx, "F (N)", x0 + 4, top - 18, { size: 10, color: C.faint });
+    text(ctx, "F (N)", x0 + 6, top + 14, { size: 10, color: C.faint });
     text(ctx, "x (m)", x1 - 4, zero + 30, { size: 10, color: C.faint, align: "right" });
     for (let xx = 0; xx <= dMax; xx += dMax > 4 ? 1 : 0.5) text(ctx, fmt(xx, 1), px(xx), zero + 14, { size: 9, color: C.faint, align: "center", mono: true });
 
@@ -4994,7 +5047,7 @@ LAB.register({
     ctx.lineTo(colX + 13, trayY + 12); ctx.lineTo(colX + 20, trayY); ctx.stroke();
     if (this.flash > 0) {
       ctx.globalAlpha = this.flash;
-      cutRect(ctx, colX - 52, trayY - 34, 104, 22, 6, { fill: "rgba(6,20,14,.92)", stroke: C.green, lw: 1.5, glow: 16 });
+      cutRect(ctx, colX - 62, trayY - 34, 124, 22, 6, { fill: "rgba(6,20,14,.92)", stroke: C.green, lw: 1.5, glow: 16 });
       text(ctx, "midió v = " + fmt(this.vTray, 3), colX, trayY - 22, { size: 11, color: "#d9ffe9", bold: true, align: "center" });
       ctx.globalAlpha = 1;
     }
@@ -5354,10 +5407,10 @@ LAB.register({
     // medidor de "g aparentes" en la cima + barras de energía
     const px0 = w - 196, pw = 176;
     cutRect(ctx, px0, 26, pw, 118, 10, { fill: C.panel, stroke: hexA(s.derailed ? C.red : C.pink, 0.8) });
-    text(ctx, s.derailed ? "SE CAYÓ: perdió contacto" : (s.completed ? (s.rozando ? "PASÓ ROZANDO (N ≈ 0)" : "PASÓ") : "en pista…"),
-      px0 + 14, 46, { size: 12, color: s.derailed ? C.red : (s.completed ? C.green : C.amber) });
+    text(ctx, s.derailed ? "SE CAYÓ: sin contacto" : (s.completed ? (s.rozando ? "PASÓ ROZANDO (N ≈ 0)" : "PASÓ") : "en pista…"),
+      px0 + 14, 46, { size: 11, color: s.derailed ? C.red : (s.completed ? C.green : C.amber) });
     text(ctx, "N mínima = " + (isFinite(s.Nmin) ? fmt(s.Nmin, 2) : "—") + " N", px0 + 14, 66, { size: 11, color: C.dim, mono: true });
-    text(ctx, "g aparentes en cima = " + fmt(s.gCima, 2) + " g", px0 + 14, 84, { size: 11, color: C.violet, mono: true });
+    text(ctx, "g aparentes = " + fmt(s.gCima, 2) + " g", px0 + 14, 84, { size: 11, color: C.violet, mono: true });
     text(ctx, "N en la base = " + fmt(s.Nabajo, 1) + " N", px0 + 14, 102, { size: 11, color: C.blue, mono: true });
     text(ctx, "masa " + fmt(s.m, 1) + " kg · E = " + fmt(s.Etot, 1) + " J", px0 + 14, 120, { size: 10, color: C.faint, mono: true });
 
@@ -5365,10 +5418,12 @@ LAB.register({
     const bx = px0, by = 158, bw = pw;
     const tot = Math.max(s.Etot, 1e-6);
     cutRect(ctx, bx - 4, by - 20, bw + 8, 60, 9, { fill: C.panel, stroke: hexA(C.faint, 0.3) });
-    text(ctx, "U (magenta) vs K (verde), siempre E = mgh₀", bx + 4, by - 6, { size: 10, color: C.faint });
+    text(ctx, "U vs K · E = mgh₀ constante", bx + 4, by - 6, { size: 10, color: C.faint });
     ctx.save();
     ctx.fillStyle = hexA(C.pink, 0.85); ctx.fillRect(bx, by + 6, bw * clamp(s.U / tot, 0, 1), 14);
     ctx.fillStyle = hexA(C.green, 0.85); ctx.fillRect(bx, by + 24, bw * clamp(s.K / tot, 0, 1), 14);
+    text(ctx, "U", bx + 4, by + 17, { size: 10, color: C.ink, bold: true });
+    text(ctx, "K", bx + 4, by + 35, { size: 10, color: C.ink, bold: true });
     ctx.restore();
 
     // banda de masa
@@ -5861,7 +5916,7 @@ LAB.register({
 
     // hilo (cuerda) del pivote al bloque
     rope(ctx, px, py, bx, by, { color: hexA(C.ink, 0.75), lw: 2, sag: s.shot ? 0 : 4 });
-    text(ctx, "L = " + fmt(this.sim.L, 2) + " m", px + 10, (py + by) / 2, { size: 10, color: C.faint });
+    text(ctx, "L = " + fmt(this.sim.L, 2) + " m", px - 12, (py + by) / 2, { size: 10, color: C.faint, align: "right" });
 
     // bloque de madera con textura + bala incrustada tras el choque
     ctx.save();
@@ -5898,7 +5953,7 @@ LAB.register({
     const cx2 = clamp(px + 99, 84, w - 76);
     const cy2 = clamp(py + S * this.sim.L * 0.45, py + 72, h - 54);
     text(ctx, "ACÁ SE CONSERVA", cx2, cy2 - 2, { size: 10, color: C.green, bold: true, align: "center" });
-    text(ctx, "subida: E = ½(m+M)v² = (m+M)gh", cx2, cy2 + 12, { size: 9, color: hexA(C.green, 0.85), align: "center" });
+    text(ctx, "subida: ½(m+M)v²=(m+M)gh", cx2, cy2 + 12, { size: 9, color: hexA(C.green, 0.85), align: "center" });
     ctx.restore();
 
     // banner de fase
@@ -5919,7 +5974,7 @@ LAB.register({
     const kx = g2.x0 + ((this.sim.L - 0.6) / (2.4 - 0.6)) * (g2.x1 - g2.x0);
     ctx.fillStyle = C.ink; ctx.beginPath(); ctx.arc(kx, g2.y, 7, 0, TAU); ctx.fill();
     ctx.strokeStyle = hexA(this.acento, 0.9); ctx.stroke();
-    text(ctx, "hilo L = " + fmt(this.sim.L, 2) + " m  (arrastrá)", g2.x0, g2.y - 12, { size: 10, color: C.dim });
+    text(ctx, "hilo L = " + fmt(this.sim.L, 2) + " m  (arrastrá)", (g2.x0 + g2.x1) / 2, g2.y + 20, { size: 10, color: C.dim, align: "center" });
     text(ctx, "corto", g2.x0, g2.y - 24, { size: 9, color: C.faint });
     text(ctx, "largo", g2.x1, g2.y - 24, { size: 9, color: C.faint, align: "right" });
     ctx.restore();
@@ -6183,7 +6238,7 @@ LAB.register({
     const geoTxt = s.geo === "aro" ? "aro · I = M·R²" : s.geo === "disco" ? "disco · I = ½·M·R²" : "varilla · I = M·L²/12";
     cutRect(ctx, 12, 12, 214, 46, 6, { fill: "rgba(8,14,26,.88)", stroke: hexA(this.acento, 0.7), lw: 1 });
     text(ctx, geoTxt, 22, 27, { size: 10, color: C.faint });
-    text(ctx, "I = " + fmt(s.I, 2) + " kg·m²   α = " + fmt(s.alpha, 2) + " rad/s²", 22, 46, { size: 12, color: this.acento, bold: true });
+    text(ctx, "I " + fmt(s.I, 2) + " kg·m²   α " + fmt(s.alpha, 2) + " rad/s²", 22, 46, { size: 10, color: this.acento, bold: true });
 
     // cronómetro de corte (cuenta regresiva a 3,00 s)
     const cx = Math.max(12, w - 238);
@@ -6412,6 +6467,7 @@ LAB.register({
       reloj: this.reloj,
       nombre: s.slip ? "bloque que desliza" : ({ esfera: "esfera", cilindro: "cilindro", aro: "aro" }[s.shape] || s.shape),
       sSlide: Math.min(sSlide, s.L), vSlide: Math.sqrt(2 * G * s.h), tSlide: Math.sqrt(2 * s.L / aSlide),
+      vSlideNow: Math.min(aSlide * s.t, Math.sqrt(2 * G * s.h)),        // velocidad INSTANTÁNEA del fantasma
       gap: s.s - Math.min(sSlide, s.L),
     });
   },
@@ -6472,10 +6528,24 @@ LAB.register({
     const posOn = (ss) => ({ x: ox + ss * Math.cos(th) * esc, y: baseY - ss * Math.sin(th) * esc });
     const rr = clamp(s.R * esc * 1.6, 12, 40);
 
-    // fantasma: el que desliza sin rodar (arranca 0,15 m más atrás para no tapar)
-    const g0 = posOn(clamp(s.sSlide - 0.12, 0, s.L));
-    body(ctx, g0.x - rr, g0.y - 2 * rr, rr * 2, rr * 1.3, { fill: hexA(C.ice, 0.18), stroke: hexA(C.ice, 0.55), lw: 1.6, r: 3, angle: -th });
-    text(ctx, "desliza sin rodar", g0.x, g0.y - 2 * rr - 16, { size: 10, color: hexA(C.ice, 0.6), align: "center" });
+    // ── el que desliza sin rodar corre en CARRIL PROPIO (una pista arriba) ──
+    // en la v1 los dos cuerpos salían casi encima y el rótulo «desliza sin rodar»
+    // quedaba leyendo sobre la esfera que sí rueda: contradecía el panel de energía.
+    const nx = -Math.sin(th) * 38, ny = -Math.cos(th) * 38;          // normal a la rampa, hacia arriba
+    const posG = (ss) => { const q = posOn(clamp(ss, 0, s.L)); return { x: q.x + nx, y: q.y + ny }; };
+    ctx.save();
+    ctx.setLineDash([7, 6]); ctx.strokeStyle = hexA(C.ice, 0.35); ctx.lineWidth = 2;
+    const a0 = { x: ox + nx, y: baseY + ny }, a1 = { x: topX + nx, y: topY + ny };
+    ctx.beginPath(); ctx.moveTo(a0.x, a0.y); ctx.lineTo(a1.x, a1.y); ctx.stroke(); ctx.setLineDash([]);
+    ctx.restore();
+    const g0 = posG(s.sSlide - 0.12);
+    body(ctx, g0.x - rr, g0.y - rr * 1.15, rr * 2, rr * 1.15, { fill: hexA(C.ice, 0.2), stroke: hexA(C.ice, 0.6), lw: 1.6, r: 3, angle: -th });
+    text(ctx, "desliza · k = 0", g0.x, g0.y - rr * 1.15 - 9, { size: 10, color: hexA(C.ice, 0.75), align: "center" });
+    // flecha propia del fantasma: sin número que lo diga, se ve que saca ventaja
+    // pero no por qué. Misma escala que la del que rueda (11 px por m/s).
+    if (!s.slip) arrow(ctx, g0.x, g0.y - rr * 1.7, clamp(s.vSlideNow * 11, 0, 90) * Math.cos(th), -clamp(s.vSlideNow * 11, 0, 90) * Math.sin(th),
+      { color: hexA(C.ice, 0.75), lw: 2, label: "v " + fmt(s.vSlideNow, 2), labelSize: 10 });
+    text(ctx, "pista de referencia", a1.x - 6, a1.y - 12, { size: 9, color: hexA(C.ice, 0.5), align: "right" });
 
     // el objeto que rueda
     const p = posOn(clamp(s.s, 0, s.L));
@@ -6489,6 +6559,9 @@ LAB.register({
         ctx.beginPath(); ctx.arc(p.x, p.y - rr * Math.cos(th), rr * 0.72, 0, TAU); ctx.stroke(); ctx.restore();
       }
     }
+    // el rótulo va FUERA del else: en modo deslizar el cuerpo también necesita decir qué es
+    text(ctx, (s.slip ? "desliza · k = 0" : "rueda · k = " + fmt(s.k, 2)), p.x, p.y + 18,
+      { size: 10, color: s.slip ? hexA(C.ice, 0.8) : col, align: "center", bold: true });
     // velocidad
     arrow(ctx, p.x, p.y - rr * Math.cos(th) - rr - 8, clamp(s.v * 11, 0, 90) * Math.cos(th), -clamp(s.v * 11, 0, 90) * Math.sin(th), { color: C.green, lw: 3, label: "v " + fmt(s.v, 2), labelSize: 12, glow: 12 });
 
@@ -6502,7 +6575,7 @@ LAB.register({
     // barras de energía: traslacional vs rotacional
     const bx = w - 178, by = 40, bw = 150, bh = 84;
     cutRect(ctx, bx - 12, by - 22, bw + 26, bh + 46, 9, { fill: C.panel, stroke: hexA(C.faint, 0.35) });
-    text(ctx, "¿en qué está la energía?", bx, by - 6, { size: 10, color: C.faint });
+    text(ctx, "energía del que rueda", bx, by - 6, { size: 10, color: C.faint });
     const tot = Math.max(s.transl + s.rot, 1e-6);
     const wt = bw * (s.transl / tot), wr = bw * (s.rot / tot);
     ctx.save();
@@ -6720,7 +6793,7 @@ LAB.register({
     const lv = clamp(s.v * 12, 0, rpx * 0.9);
     arrow(ctx, P.x, P.y, tang.x * lv * sgn, tang.y * lv * sgn, { color: C.green, lw: 3.2, label: "v = Rω", labelSize: 11, glow: 12 });
     const lat = clamp(Math.abs(s.at) * 46, 0, rpx * 0.7) * -Math.sign(s.alpha || 0) * sgn;
-    arrow(ctx, P.x, P.y, tang.x * lat, tang.y * lat, { color: C.red, lw: 2.6, label: "a_t = Rα", labelSize: 11 });
+    arrow(ctx, P.x, P.y, tang.x * lat, tang.y * lat, { color: C.red, lw: 2.6, label: "a_t = Rα", labelSize: 11, labelShift: [0, -20] });
     const lar = clamp(Math.log10(1 + s.ar) * 34, 0, rpx * 0.85);
     arrow(ctx, P.x, P.y, cent.x * lar, cent.y * lar, { color: C.violet, lw: 2.6, dash: [5, 4], label: "a_r = Rω²", labelSize: 11 });
 
@@ -6772,8 +6845,9 @@ LAB.register({
     if (s.ar > Math.abs(s.at) * 6 && s.w > 0.5) text(ctx, "casi todo es centrípeta:", px0 + 16, ay + 82, { size: 10, color: C.faint });
     if (s.ar > Math.abs(s.at) * 6 && s.w > 0.5) text(ctx, "el punto frena poco pero gira muchísimo", px0 + 16, ay + 98, { size: 10, color: C.faint });
 
-    // banda del freno (α vertical)
-    const bx = w - 34, by0 = h - 60, by1 = 120;
+    // banda del freno (α vertical): va a la IZQUIERDA del panel de lecturas;
+    // contra la pared derecha caía encima del panel (QA visual 11-dic).
+    const bx = Math.max(60, px0 - 26), by0 = h - 60, by1 = 120;
     ctx.save();
     ctx.strokeStyle = hexA(C.red, 0.4); ctx.lineWidth = 6; ctx.lineCap = "round";
     ctx.beginPath(); ctx.moveTo(bx, by0); ctx.lineTo(bx, by1); ctx.stroke(); ctx.restore();
