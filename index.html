@@ -3584,9 +3584,11 @@ LAB.register({
     text(ctx, "θ = " + fmt(s.theta, 1) + "°   sen θ = " + fmt(Math.sin(th), 4), w - gw - 16, baseY - 12, { size: 11, color: "#a3e635", mono: true, align: "right" });
     text(ctx, "L = " + this.L + " m", (rx + topX) / 2 - 30, (baseY + topY) / 2 - 14, { size: 10, color: C.faint, mono: true });
 
-    // carro sobre el plano (o cayendo por él)
+    // carro sobre el plano. Como en rodadura: `x` es recorrido DESDE LA CIMA, así
+    // que lo que falta al pie es L − x. Dibujar posOn(x) hacía que el carro
+    // arrancara en la meta y subiera (QA visual 11-dic).
     const posOn = (ss) => ({ x: rx + ss * Math.cos(th) * esc, y: baseY - ss * Math.sin(th) * esc });
-    const P = posOn(clamp(this.suelta ? this.x : 0, 0, this.L));
+    const P = posOn(clamp(this.suelta ? this.L - this.x : this.L, 0, this.L));
     const CW = clamp(30 + Math.sqrt(s.m) * 7, 30, 60);
     ctx.save();
     ctx.translate(P.x, P.y - 12); ctx.rotate(-th);
@@ -3687,10 +3689,11 @@ LAB.register({
       { id: "soltar", color: C.amber, r: 26, label: "arrastrá el carro cuesta abajo: lo sueltas y mide",
         at: () => g.tipCart,
         onDrag: (p) => {
-          // avance sobre el plano según cuánto lo arrastraste hacia abajo
+          // avance sobre el plano según cuánto lo arrastraste hacia abajo: `ss` se
+          // mide desde el pie, el modelo guarda recorrido desde la cima → L − ss.
           const ss = clamp((g.baseY - p.y) / Math.max(0.05, Math.sin(g.th) * g.esc), 0, this.L);
-          if (!this.suelta && ss < this.L - 0.4) { this.suelta = true; this.x = ss; this.v = 0; }
-          else if (this.suelta) this.x = ss;
+          if (!this.suelta && ss < this.L - 0.4) { this.suelta = true; this.x = this.L - ss; this.v = 0; }
+          else if (this.suelta) this.x = this.L - ss;
         },
         nudge: { label: "soltar el carro", onKey: () => { if (!this.suelta) { this.suelta = true; this.x = 0; this.v = 0; } } } },
       { id: "masa", color: C.blue, label: "cambiá la masa del carro (y mirá si cambia algo)", band: g.bandM,
@@ -6501,7 +6504,7 @@ LAB.register({
       nombre: s.slip ? "bloque que desliza" : ({ esfera: "esfera", cilindro: "cilindro", aro: "aro" }[s.shape] || s.shape),
       sSlide: Math.min(sSlide, s.L), vSlide: Math.sqrt(2 * G * s.h), tSlide: Math.sqrt(2 * s.L / aSlide),
       vSlideNow: Math.min(aSlide * s.t, Math.sqrt(2 * G * s.h)),        // velocidad INSTANTÁNEA del fantasma
-      gap: s.s - Math.min(sSlide, s.L),
+      gap: Math.min(sSlide, s.L) - s.s,          // ventaja del que solo desliza (positiva: llega antes)
     });
   },
   hud: [
@@ -6557,8 +6560,12 @@ LAB.register({
     ctx.restore();
     text(ctx, "h = " + fmt(s.h, 2) + " m", topX + 36, (topY + baseY) / 2, { size: 11, color: C.green, mono: true });
 
-    // posiciones sobre la rampa
+    // posiciones sobre la rampa. OJO: el modelo guarda `s` como RECORRIDO desde la
+    // cima (0 → L), así que la distancia que falta al final es L − s. Al principio
+    // se dibujaba posOn(s), que es la distancia al final medida desde la base: los
+    // cuerpos salían de la meta y TREPA BAN por la rampa (QA visual 11-dic).
     const posOn = (ss) => ({ x: ox + ss * Math.cos(th) * esc, y: baseY - ss * Math.sin(th) * esc });
+    const desdeBase = (recorrido) => clamp(s.L - recorrido, 0, s.L);
     const rr = clamp(s.R * esc * 1.6, 12, 40);
 
     // ── el que desliza sin rodar corre en CARRIL PROPIO (una pista arriba) ──
@@ -6571,17 +6578,17 @@ LAB.register({
     const a0 = { x: ox + nx, y: baseY + ny }, a1 = { x: topX + nx, y: topY + ny };
     ctx.beginPath(); ctx.moveTo(a0.x, a0.y); ctx.lineTo(a1.x, a1.y); ctx.stroke(); ctx.setLineDash([]);
     ctx.restore();
-    const g0 = posG(s.sSlide - 0.12);
+    const g0 = posG(desdeBase(s.sSlide) + 0.12);
     body(ctx, g0.x - rr, g0.y - rr * 1.15, rr * 2, rr * 1.15, { fill: hexA(C.ice, 0.2), stroke: hexA(C.ice, 0.6), lw: 1.6, r: 3, angle: -th });
     text(ctx, "desliza · k = 0", g0.x, g0.y - rr * 1.15 - 9, { size: 10, color: hexA(C.ice, 0.75), align: "center" });
     // flecha propia del fantasma: sin número que lo diga, se ve que saca ventaja
     // pero no por qué. Misma escala que la del que rueda (11 px por m/s).
-    if (!s.slip) arrow(ctx, g0.x, g0.y - rr * 1.7, clamp(s.vSlideNow * 11, 0, 90) * Math.cos(th), -clamp(s.vSlideNow * 11, 0, 90) * Math.sin(th),
+    if (!s.slip) arrow(ctx, g0.x, g0.y - rr * 1.7, -clamp(s.vSlideNow * 11, 0, 90) * Math.cos(th), clamp(s.vSlideNow * 11, 0, 90) * Math.sin(th),
       { color: hexA(C.ice, 0.75), lw: 2, label: "v " + fmt(s.vSlideNow, 2), labelSize: 10 });
     text(ctx, "pista de referencia", a1.x - 6, a1.y - 12, { size: 9, color: hexA(C.ice, 0.5), align: "right" });
 
     // el objeto que rueda
-    const p = posOn(clamp(s.s, 0, s.L));
+    const p = posOn(desdeBase(s.s));
     const col = s.slip ? C.ice : C.amber;
     if (s.slip) {
       body(ctx, p.x - rr, p.y - 2 * rr, rr * 2, rr * 1.3, { fill: hexA(C.ice, 0.7), stroke: C.ice, lw: 2, r: 3, angle: -th, glow: 8 });
@@ -6596,7 +6603,7 @@ LAB.register({
     text(ctx, (s.slip ? "desliza · k = 0" : "rueda · k = " + fmt(s.k, 2)), p.x, p.y + 18,
       { size: 10, color: s.slip ? hexA(C.ice, 0.8) : col, align: "center", bold: true });
     // velocidad
-    arrow(ctx, p.x, p.y - rr * Math.cos(th) - rr - 8, clamp(s.v * 11, 0, 90) * Math.cos(th), -clamp(s.v * 11, 0, 90) * Math.sin(th), { color: C.green, lw: 3, label: "v " + fmt(s.v, 2), labelSize: 12, glow: 12 });
+    arrow(ctx, p.x, p.y - rr * Math.cos(th) - rr - 8, -clamp(s.v * 11, 0, 90) * Math.cos(th), clamp(s.v * 11, 0, 90) * Math.sin(th), { color: C.green, lw: 3, label: "v " + fmt(s.v, 2), labelSize: 12, glow: 12 });
 
     // meta
     ctx.save();
