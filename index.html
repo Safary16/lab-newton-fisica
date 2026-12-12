@@ -8106,7 +8106,7 @@ LAB.register({
 
   B.push({
     id: 'est-vectores-desplazamiento', tema: 'Vectores', unidad: 'U1', sala: 'vectores', nivel: 1,
-    titulo: 'Desplazamiento resultante de un recorrido en varios tramos',
+    titulo: 'Desplazamiento resultante de un recorrido en varios tramos', dcl: ['peso','tension','normal','roce'],
     generar: function (rnd) {
       var n = rnd() < 0.5 ? 2 : 3, t, Rx, Ry, k = 0, ok;
       do {
@@ -8219,7 +8219,7 @@ LAB.register({
 
   B.push({
     id: 'est-producto-vectorial', tema: 'Vectores', unidad: 'U1', nivel: 1,
-    titulo: 'Producto punto, ángulo entre vectores y área del paralelogramo',
+    titulo: 'Producto punto, ángulo entre vectores y área del paralelogramo', dcl: ['peso','tension','normal','roce'],
     generar: function (rnd) {
       var tres = rnd() < 0.6, dim = tres ? 3 : 2, A, Bv, dot, cr, mA, mB, area, th, ok, k = 0;
       do {
@@ -8291,7 +8291,7 @@ LAB.register({
   /* ========== 3. Estática · nudo con dos cuerdas ========== */
   B.push({
     id: 'est-nudo-dos-cuerdas', tema: 'Estática', unidad: 'U2', sala: 'estatica', nivel: 2,
-    titulo: 'Letrero colgado de dos cuerdas: tensiones y peso máximo',
+    titulo: 'Letrero colgado de dos cuerdas: tensiones y peso máximo', dcl: ['peso','tension','normal','roce'],
     generar: function (rnd) {
       var g = K.G;
       var m = K.rango(rnd, 8, 40, 0.5), al = K.rango(rnd, 20, 65, 1), be = K.rango(rnd, 20, 65, 1);
@@ -8341,7 +8341,7 @@ LAB.register({
   /* ========== 4. Estática y dinámica · caja tirada con cuerda inclinada ========== */
   B.push({
     id: 'est-caja-tirada', tema: 'Estática', unidad: 'U2', sala: 'estatica', nivel: 2,
-    titulo: 'Caja tirada con una cuerda inclinada: normal, roce y aceleración', mezcla: ['Estática', 'Dinámica'],
+    titulo: 'Caja tirada con una cuerda inclinada: normal, roce y aceleración', dcl: ['peso','tension','normal','roce'], mezcla: ['Estática', 'Dinámica'],
     generar: function (rnd) {
       var g = K.G;
       var m = K.rango(rnd, 15, 40, 0.5), th = K.rango(rnd, 15, 40, 1);
@@ -8392,7 +8392,7 @@ LAB.register({
   /* ========== 5. Estática · bloque en reposo sobre un plano inclinado ========== */
   B.push({
     id: 'est-plano-reposo', tema: 'Estática', unidad: 'U2', nivel: 2,
-    titulo: 'Bloque en reposo sobre un plano inclinado: el roce no siempre es máximo',
+    titulo: 'Bloque en reposo sobre un plano inclinado: el roce no siempre es máximo', dcl: ['peso','tension','normal','roce'],
     generar: function (rnd) {
       var g = K.G;
       var m = K.rango(rnd, 2, 15, 0.5), th = K.rango(rnd, 12, 32, 1);
@@ -8452,7 +8452,7 @@ LAB.register({
   /* 1 · Encuentro: A con MRU pasa por el origen; B, d metros más adelante, parte del reposo con aceleración a */
   B.push({
     id: 'cin-encuentro', tema: 'Cinemática', unidad: 'U4', sala: 'cinematica', nivel: 2,
-    titulo: 'Encuentro: un móvil con MRU alcanza a otro que parte del reposo',
+    titulo: 'Encuentro: un móvil con MRU alcanza a otro que parte del reposo', dcl: [],
     generar: function (rnd) {
       var vA = K.rango(rnd, 15, 25, 1);                  // m/s (54 a 90 km/h)
       var a = K.rango(rnd, 0.8, 2.0, 0.2);               // m/s²
@@ -8507,7 +8507,7 @@ LAB.register({
   /* 2 · Patrullero: el auto pasa a rapidez constante; el patrullero parte del reposo dt segundos después */
   B.push({
     id: 'cin-patrullero', tema: 'Cinemática', unidad: 'U4', sala: 'cinematica', nivel: 2,
-    titulo: 'El patrullero que persigue a un automóvil',
+    titulo: 'El patrullero que persigue a un automóvil', dcl: [],
     generar: function (rnd) {
       var v = K.rango(rnd, 12, 20, 1);                   // m/s (43 a 72 km/h)
       var dt = K.rango(rnd, 2, 5, 1);                    // s de retraso del patrullero
@@ -8560,7 +8560,7 @@ LAB.register({
   /* 3 · Frenado: distancia en la reacción + distancia de frenado (el clásico error de no convertir km/h) */
   B.push({
     id: 'cin-frenado', tema: 'Cinemática', unidad: 'U4', sala: 'cinematica', nivel: 1,
-    titulo: 'Distancia de frenado con tiempo de reacción',
+    titulo: 'Distancia de frenado con tiempo de reacción', dcl: [],
     generar: function (rnd) {
       var vk = K.rango(rnd, 50, 120, 5);                 // km/h
       var tr = K.rango(rnd, 0.5, 1.5, 0.1);              // s
@@ -8602,7 +8602,7 @@ LAB.register({
   /* 4 · Tres tramos: acelera desde el reposo, rapidez constante y frena uniformemente hasta detenerse */
   B.push({
     id: 'cin-tramos', tema: 'Cinemática', unidad: 'U4', sala: 'cinematica', nivel: 2,
-    titulo: 'Viaje en tres tramos: acelera, rapidez constante y frena',
+    titulo: 'Viaje en tres tramos: acelera, rapidez constante y frena', dcl: [],
     generar: function (rnd) {
       var a1 = K.rango(rnd, 1.5, 3.0, 0.5);              // m/s²
       var t1 = K.rango(rnd, 6, 10, 1);                   // s
@@ -8657,7 +8657,7 @@ LAB.register({
   /* 5 · Lanzamiento vertical hacia arriba desde una azotea */
   B.push({
     id: 'cin-lanzamiento-vertical', tema: 'Cinemática', unidad: 'U4', sala: 'labg', nivel: 2,
-    titulo: 'Lanzamiento vertical desde una azotea',
+    titulo: 'Lanzamiento vertical desde una azotea', dcl: [],
     generar: function (rnd) {
       var g = K.G;
       var h = K.rango(rnd, 20, 60, 5);                   // m, altura de la azotea
@@ -8707,7 +8707,7 @@ LAB.register({
   /* 6 · Lanzamiento oblicuo desde una altura h: tiempo de vuelo, alcance, rapidez y ángulo de impacto */
   B.push({
     id: 'pro-angulo-altura', tema: 'Proyectiles', unidad: 'U4', sala: 'proyectiles', nivel: 2,
-    titulo: 'Lanzamiento oblicuo desde una altura',
+    titulo: 'Lanzamiento oblicuo desde una altura', dcl: [],
     generar: function (rnd) {
       var g = K.G;
       var h = K.rango(rnd, 10, 50, 5);                   // m
@@ -8773,7 +8773,7 @@ LAB.register({
   /* 7 · Avión en vuelo horizontal que suelta un paquete */
   B.push({
     id: 'pro-avion-paquete', tema: 'Proyectiles', unidad: 'U4', sala: 'proyectiles', nivel: 1,
-    titulo: 'Paquete soltado desde un avión',
+    titulo: 'Paquete soltado desde un avión', dcl: [],
     generar: function (rnd) {
       var g = K.G;
       var v = K.rango(rnd, 50, 100, 5);                  // m/s
@@ -8819,7 +8819,7 @@ LAB.register({
   /* 8 · Bote que cruza un río: apuntando perpendicular y rumbo para llegar justo enfrente */
   B.push({
     id: 'pro-rio-bote', tema: 'Cinemática', unidad: 'U4', sala: 'velrel', nivel: 2,
-    titulo: 'Bote que cruza un río con corriente', mezcla: ['Cinemática', 'Vectores'],
+    titulo: 'Bote que cruza un río con corriente', dcl: [], mezcla: ['Cinemática', 'Vectores'],
     generar: function (rnd) {
       var d = K.rango(rnd, 60, 200, 10);                 // m, ancho del río
       var vb = K.rango(rnd, 2.0, 4.5, 0.5);              // m/s respecto del agua
@@ -8893,7 +8893,7 @@ LAB.register({
   /* ── 1 · Bloque que baja por un plano con roce (ejemplo del contrato) ── */
   B.push({
     id: 'din-plano-roce', tema: 'Dinámica', unidad: 'U5', sala: 'dinamica', nivel: 2,
-    titulo: 'Bloque que baja por un plano con roce', mezcla: ['Dinámica', 'Cinemática'],
+    titulo: 'Bloque que baja por un plano con roce', dcl: ['peso','normal','roce','aplicada'], mezcla: ['Dinámica', 'Cinemática'],
     generar: function (rnd) {
       var g = K.G;
       var m = K.rango(rnd, 2, 12, 0.5), th = K.rango(rnd, 25, 45, 1);
@@ -8932,7 +8932,7 @@ LAB.register({
   /* ── 2 · Bloque sobre la mesa unido por una polea a un bloque colgante ── */
   B.push({
     id: 'din-mesa-polea', tema: 'Dinámica', unidad: 'U5', sala: 'dinamica', nivel: 2,
-    titulo: 'Bloque en la mesa unido por una polea a un bloque colgante', mezcla: ['Dinámica', 'Cinemática'],
+    titulo: 'Bloque en la mesa unido por una polea a un bloque colgante', dcl: ['peso','normal','roce','aplicada'], mezcla: ['Dinámica', 'Cinemática'],
     generar: function (rnd) {
       var g = K.G;
       var mA = K.rango(rnd, 2, 8, 0.5), mu = K.rango(rnd, 0.10, 0.35, 0.05);
@@ -8979,7 +8979,7 @@ LAB.register({
   /* ── 3 · Máquina de Atwood ── */
   B.push({
     id: 'din-atwood', tema: 'Dinámica', unidad: 'U5', sala: 'dinamica', nivel: 2,
-    titulo: 'Máquina de Atwood: aceleración, tensión y movimiento', mezcla: ['Dinámica', 'Cinemática'],
+    titulo: 'Máquina de Atwood: aceleración, tensión y movimiento', dcl: ['peso','normal','roce','aplicada'], mezcla: ['Dinámica', 'Cinemática'],
     generar: function (rnd) {
       var g = K.G;
       var m2 = K.rango(rnd, 1, 6, 0.5), dm = K.rango(rnd, 1, 5, 0.5), m1 = m2 + dm;   // m1 − m2 ≥ 1 kg: siempre m1 > m2
@@ -9027,7 +9027,7 @@ LAB.register({
   /* ── 4 · Dos bloques en contacto, empujados por una fuerza horizontal ── */
   B.push({
     id: 'din-bloques-contacto', tema: 'Dinámica', unidad: 'U5', sala: 'dinamica', nivel: 2,
-    titulo: 'Dos bloques en contacto sobre un piso con roce',
+    titulo: 'Dos bloques en contacto sobre un piso con roce', dcl: ['peso','normal','roce','aplicada'],
     generar: function (rnd) {
       var g = K.G;
       var m1 = K.rango(rnd, 2, 7, 0.5), dm = K.rango(rnd, 1, 3.5, 0.5);
@@ -9077,7 +9077,7 @@ LAB.register({
   /* ── 5 · Bloque empujado plano arriba, con roce; luego se deja de empujar ── */
   B.push({
     id: 'din-plano-subida', tema: 'Dinámica', unidad: 'U5', sala: 'dinamica', nivel: 3,
-    titulo: 'Bloque empujado plano arriba con roce', mezcla: ['Dinámica', 'Cinemática'],
+    titulo: 'Bloque empujado plano arriba con roce', dcl: ['peso','normal','roce','aplicada'], mezcla: ['Dinámica', 'Cinemática'],
     generar: function (rnd) {
       var g = K.G;
       var m = K.rango(rnd, 3, 12, 0.5), th = K.rango(rnd, 20, 35, 1), mu = K.rango(rnd, 0.10, 0.30, 0.05);
@@ -9133,7 +9133,7 @@ LAB.register({
   /* ── 6 · Persona sobre una balanza en un ascensor ── */
   B.push({
     id: 'din-ascensor', tema: 'Dinámica', unidad: 'U5', sala: 'dinamica', nivel: 1,
-    titulo: 'Lectura de una balanza dentro de un ascensor',
+    titulo: 'Lectura de una balanza dentro de un ascensor', dcl: ['peso','normal','roce','aplicada'],
     generar: function (rnd) {
       var g = K.G;
       var m = K.rango(rnd, 50, 90, 1), a1 = K.rango(rnd, 0.8, 2.0, 0.1), a2 = K.rango(rnd, 0.8, 2.0, 0.1);
@@ -9171,7 +9171,7 @@ LAB.register({
   /* ── 7 · Auto en una curva plana ── */
   B.push({
     id: 'mcu-curva-plana', tema: 'Movimiento circular', unidad: 'U5', nivel: 2,
-    titulo: 'Auto en una curva plana: roce necesario y rapidez máxima',
+    titulo: 'Auto en una curva plana: roce necesario y rapidez máxima', dcl: ['peso','normal','roce','aplicada'],
     generar: function (rnd) {
       var g = K.G;
       var m = K.rango(rnd, 800, 1600, 50), vk = K.rango(rnd, 30, 70, 5);          // km/h
@@ -9220,7 +9220,7 @@ LAB.register({
   /* ── 8 · Curva peraltada: rapidez de diseño, máxima y mínima ── */
   B.push({
     id: 'mcu-curva-peraltada', tema: 'Movimiento circular', unidad: 'U5', nivel: 3,
-    titulo: 'Curva peraltada: rapidez de diseño, máxima y mínima',
+    titulo: 'Curva peraltada: rapidez de diseño, máxima y mínima', dcl: ['peso','normal','roce','aplicada'],
     generar: function (rnd) {
       var g = K.G;
       var R = K.rango(rnd, 50, 150, 10), th = K.rango(rnd, 12, 22, 1);
@@ -9271,7 +9271,7 @@ LAB.register({
   /* ── 9 · Piedra en un círculo vertical (Newton circular + energía) ── */
   B.push({
     id: 'mcu-circulo-vertical', tema: 'Movimiento circular', unidad: 'U5', sala: 'lazo', nivel: 2,
-    titulo: 'Piedra en un círculo vertical: tensión arriba y abajo', mezcla: ['Movimiento circular', 'Trabajo y energía'],
+    titulo: 'Piedra en un círculo vertical: tensión arriba y abajo', dcl: ['peso','normal','roce','aplicada'], mezcla: ['Movimiento circular', 'Trabajo y energía'],
     generar: function (rnd) {
       var g = K.G;
       var m = K.rango(rnd, 0.2, 1.0, 0.1), L = K.rango(rnd, 0.5, 1.5, 0.1);
@@ -9326,7 +9326,7 @@ LAB.register({
   /* ── 1 · Caja arrastrada con una fuerza inclinada (U6) ─────────────────────────────── */
   B.push({
     id: 'ene-trabajo-fuerza-angulo', tema: 'Trabajo y energía', unidad: 'U6', sala: 'trabajo', nivel: 2,
-    titulo: 'Caja arrastrada con una fuerza inclinada',
+    titulo: 'Caja arrastrada con una fuerza inclinada', dcl: ['peso','normal','roce','resorte'],
     generar: function (rnd) {
       var g = K.G;
       var m = K.rango(rnd, 10, 30, 2), th = K.rango(rnd, 15, 40, 1);
@@ -9377,7 +9377,7 @@ LAB.register({
   /* ── 2 · Plano con roce, tramo liso y resorte (U7) ─────────────────────────────────── */
   B.push({
     id: 'ene-plano-resorte', tema: 'Trabajo y energía', unidad: 'U7', sala: 'energia', nivel: 3,
-    titulo: 'Bloque que baja por un plano con roce y comprime un resorte', mezcla: ['Trabajo y energía', 'Dinámica'],
+    titulo: 'Bloque que baja por un plano con roce y comprime un resorte', dcl: ['peso','normal','roce','resorte'], mezcla: ['Trabajo y energía', 'Dinámica'],
     generar: function (rnd) {
       var g = K.G;
       var m = K.rango(rnd, 2, 5, 0.5), th = K.rango(rnd, 25, 40, 1), mu = K.rango(rnd, 0.10, 0.30, 0.05);
@@ -9431,7 +9431,7 @@ LAB.register({
   /* ── 3 · Péndulo soltado desde un ángulo (U8) ──────────────────────────────────────── */
   B.push({
     id: 'ene-pendulo', tema: 'Trabajo y energía', unidad: 'U8', nivel: 2,
-    titulo: 'Péndulo soltado desde un ángulo: rapidez y tensión', mezcla: ['Trabajo y energía', 'Movimiento circular'],
+    titulo: 'Péndulo soltado desde un ángulo: rapidez y tensión', dcl: ['peso','normal','roce','resorte'], mezcla: ['Trabajo y energía', 'Movimiento circular'],
     generar: function (rnd) {
       var g = K.G;
       var L = K.rango(rnd, 0.8, 2.0, 0.1), m = K.rango(rnd, 0.2, 1.5, 0.1);
@@ -9510,7 +9510,7 @@ LAB.register({
   /* ── 1 · Pelota que rebota en una pared ── */
   B.push({
     id: 'mom-impulso-rebote', tema: 'Momentum y choques', unidad: 'U9', sala: 'colisiones', nivel: 2,
-    titulo: 'Pelota que rebota en una pared',
+    titulo: 'Pelota que rebota en una pared', dcl: ['peso','impulso_externo','normal_impulso'],
     generar: function (rnd) {
       var m = K.rango(rnd, 0.10, 0.60, 0.05), v1 = K.rango(rnd, 6, 25, 1);
       var e = K.rango(rnd, 0.40, 0.85, 0.05), v2 = Math.round(e * v1 * 10) / 10;   // rebota más lenta: v2 < v1
@@ -9560,7 +9560,7 @@ LAB.register({
   /* ── 2 · Pasajero con y sin airbag ── */
   B.push({
     id: 'mom-airbag', tema: 'Momentum y choques', unidad: 'U9', nivel: 1,
-    titulo: 'Pasajero con y sin airbag',
+    titulo: 'Pasajero con y sin airbag', dcl: ['peso','impulso_externo','normal_impulso'],
     generar: function (rnd) {
       var m = K.rango(rnd, 55, 95, 5), vk = K.rango(rnd, 36, 72, 3);
       var t1 = K.rango(rnd, 0.15, 0.40, 0.05), t2ms = K.rango(rnd, 6, 20, 1), t2 = t2ms / 1000;
@@ -9604,7 +9604,7 @@ LAB.register({
   /* ── 3 · Bate y pelota: curva F–t triangular ── */
   B.push({
     id: 'mom-bate-triangular', tema: 'Momentum y choques', unidad: 'U9', nivel: 2,
-    titulo: 'Bate y pelota: curva fuerza–tiempo triangular',
+    titulo: 'Bate y pelota: curva fuerza–tiempo triangular', dcl: ['peso','impulso_externo','normal_impulso'],
     generar: function (rnd) {
       var m = K.rango(rnd, 0.10, 0.25, 0.005), v1 = K.rango(rnd, 10, 35, 1), vt = K.rango(rnd, 20, 45, 1);
       var dtms = K.rango(rnd, 1.0, 3.0, 0.1), dt = dtms / 1000;
@@ -9648,7 +9648,7 @@ LAB.register({
   /* ── 4 · Choque plástico y deslizamiento con roce ── */
   B.push({
     id: 'mom-choque-plastico-roce', tema: 'Momentum y choques', unidad: 'U10', sala: 'colisiones', nivel: 3,
-    titulo: 'Choque plástico y deslizamiento con roce', mezcla: ['Momentum y choques', 'Trabajo y energía'],
+    titulo: 'Choque plástico y deslizamiento con roce', dcl: ['peso','impulso_externo','normal_impulso'], mezcla: ['Momentum y choques', 'Trabajo y energía'],
     generar: function (rnd) {
       var g = K.G, m1, m2, v1, mu, vp, d, ok = false;
       for (var t = 0; t < 80 && !ok; t++) {                         // masas comparables y recorrido razonable (0,5 a 8 m)
@@ -9701,7 +9701,7 @@ LAB.register({
   /* ── 5 · Péndulo balístico ── */
   B.push({
     id: 'mom-pendulo-balistico', tema: 'Momentum y choques', unidad: 'U10', sala: 'balistica', nivel: 2,
-    titulo: 'Péndulo balístico', mezcla: ['Momentum y choques', 'Trabajo y energía'],
+    titulo: 'Péndulo balístico', dcl: ['peso','impulso_externo','normal_impulso'], mezcla: ['Momentum y choques', 'Trabajo y energía'],
     generar: function (rnd) {
       var g = K.G, mg, v, M, m, V, ok = false;
       for (var t = 0; t < 200 && !ok; t++) {                        // la subida debe ser medible: V entre 0,8 y 2,8 m/s
@@ -9751,7 +9751,7 @@ LAB.register({
   /* ── 6 · Choque elástico frontal ── */
   B.push({
     id: 'mom-choque-elastico', tema: 'Momentum y choques', unidad: 'U10', sala: 'colisiones', nivel: 2,
-    titulo: 'Choque elástico frontal entre dos carros',
+    titulo: 'Choque elástico frontal entre dos carros', dcl: ['peso','impulso_externo','normal_impulso'],
     generar: function (rnd) {
       var tipo = K.elegir(rnd, [0, 1, 2]);   // 0: m2 en reposo · 1: m2 viene de frente · 2: m2 va adelante, más lento
       var m1, m2, v1, v2, u1, u2, ok = false;
@@ -9832,7 +9832,7 @@ LAB.register({
      ─────────────────────────────────────────────────────────────── */
   B.push({
     id: 'rot-cinematica-angular', tema: 'Rotación', unidad: 'U11', sala: 'angular', nivel: 1,
-    titulo: 'Disco que acelera de una rapidez angular a otra',
+    titulo: 'Disco que acelera de una rapidez angular a otra', dcl: ['peso','tension','normal','roce'],
     generar: function (rnd) {
       var n0 = K.rango(rnd, 30, 90, 10), n1 = n0 + K.rango(rnd, 90, 210, 10);        // rpm
       var t = K.rango(rnd, 4, 12, 0.5), R = K.rango(rnd, 0.10, 0.40, 0.05);
@@ -9883,7 +9883,7 @@ LAB.register({
      ─────────────────────────────────────────────────────────────── */
   B.push({
     id: 'rot-freno', tema: 'Rotación', unidad: 'U11', sala: 'angular', nivel: 2,
-    titulo: 'Disco macizo frenado por una zapata con roce',
+    titulo: 'Disco macizo frenado por una zapata con roce', dcl: ['peso','tension','normal','roce'],
     generar: function (rnd) {
       var M = K.rango(rnd, 6, 20, 2), R = K.rango(rnd, 0.15, 0.35, 0.05);
       var n0 = K.rango(rnd, 300, 900, 50), mu = K.rango(rnd, 0.25, 0.50, 0.05), tObj = K.rango(rnd, 3, 10, 0.5);
@@ -9930,7 +9930,7 @@ LAB.register({
      ─────────────────────────────────────────────────────────────── */
   B.push({
     id: 'rot-polea-masiva', tema: 'Rotación', unidad: 'U11', sala: 'rotor', nivel: 2,
-    titulo: 'Bloque que cae tirando de un disco macizo',
+    titulo: 'Bloque que cae tirando de un disco macizo', dcl: ['peso','tension','normal','roce'],
     mezcla: ['Rotación', 'Dinámica'],
     generar: function (rnd) {
       var g = K.G;
@@ -9980,7 +9980,7 @@ LAB.register({
      ─────────────────────────────────────────────────────────────── */
   B.push({
     id: 'rot-atwood-masiva', tema: 'Rotación', unidad: 'U11', nivel: 3,
-    titulo: 'Máquina de Atwood con polea de masa no despreciable',
+    titulo: 'Máquina de Atwood con polea de masa no despreciable', dcl: ['peso','tension','normal','roce'],
     mezcla: ['Rotación', 'Dinámica'],
     generar: function (rnd) {
       var g = K.G;
@@ -10036,7 +10036,7 @@ LAB.register({
 
   B.push({
     id: 'rot-rodadura-plano', tema: 'Rotación', unidad: 'U11', sala: 'rodadura', nivel: 2,
-    titulo: 'Cuerpo que rueda sin deslizar por un plano inclinado',
+    titulo: 'Cuerpo que rueda sin deslizar por un plano inclinado', dcl: ['peso','tension','normal','roce'],
     mezcla: ['Rotación', 'Trabajo y energía'],
     generar: function (rnd) {
       var g = K.G, f = K.elegir(rnd, FORMAS), k = f.k;
@@ -10244,6 +10244,8 @@ LAB.register({
   /* ---------- estado de la vista ---------- */
   var S = { root: null, tab: 'practicar', tema: 'mezcla', prob: null, sim: null, timer: null, prevHash: '' };
 
+  var DCL_NOMBRES = { peso: 'peso (m·g, hacia abajo)', normal: 'normal (perpendicular a la superficie)', roce: 'roce (paralelo, opuesto al movimiento)', tension: 'tensión (a lo largo de la cuerda)', aplicada: 'fuerza aplicada (dada por el enunciado)', resorte: 'fuerza del resorte (a lo largo del resorte)', impulso_externo: 'impulso externo durante el choque', normal_impulso: 'normal durante el choque' };
+
   function nuevoProblema(filtro) {
     var B = banco();
     if (!B.length) return null;
@@ -10260,7 +10262,7 @@ LAB.register({
     var seed = semillaNueva();
     var gen = item.generar(K.rng(seed));
     return {
-      item: item, seed: seed, gen: gen, pistas: 0, terminado: false,
+      item: item, seed: seed, gen: gen, pistas: 0, terminado: false, dclOK: false, dclMarcadas: {},
       partes: gen.partes.map(function () { return { intentos: 0, estado: null, revelada: false, primera: null }; })
     };
   }
@@ -10373,8 +10375,13 @@ LAB.register({
     card.appendChild(h('h3', { class: 'tl-ptit', text: t(it.titulo) }));
     card.appendChild(h('p', { class: 'tl-enun', text: t(g.enunciado) }));
     var lista = h('ol', { class: 'tl-partes' });
+    card.appendChild(bloqueDCL(pr));
     g.partes.forEach(function (parte, i) { lista.appendChild(filaParte(pr, parte, i)); });
     card.appendChild(lista);
+    if (!pr.dclOK) {
+      card.appendChild(h('p', { class: 'tl-dcl-bloq', text: 'Registra el diagrama de cuerpo libre arriba para desbloquear respuestas y pistas.' }));
+      return card;
+    }
     card.appendChild(bloquePistas(pr));
     var pie = h('div', { class: 'tl-pie' });
     if (it.sala && typeof LAB !== 'undefined' && LAB.go) {
@@ -10385,6 +10392,89 @@ LAB.register({
     if (pr.terminado) card.appendChild(cierre(pr));
     return card;
   }
+
+  /* ---------- DCL obligatorio (paso 0 de todo problema) ---------- */
+  function bloqueDCL(pr) {
+    var gen = pr.gen, dcl = gen.dcl || [], box = h('div', { class: 'tl-dcl' });
+    var tit = h('p', { class: 'tl-dcl-tit' }, ['PASO 0 · Diagrama de cuerpo libre (obligatorio)']);
+    box.appendChild(tit);
+    var preg = dcl.length
+      ? 'Antes de calcular nada: marca en tu hoja las fuerzas que actúan sobre el cuerpo y elige aquí las que identificaste.'
+      : 'Cinemática pura: define el sistema que estudias y la variable que pide el enunciado antes de calcular. Confírmalo para continuar.';
+    box.appendChild(h('p', { class: 'tl-dcl-preg', text: preg }));
+    var checks = h('div', { class: 'tl-dcl-checks' });
+    dcl.forEach(function (f) {
+      var id = 'dcl_' + pr.seed + '_' + f;
+      var lb = h('label', { class: 'tl-dcl-chk' });
+      var cb = h('input', { type: 'checkbox' });
+      cb.checked = !!pr.dclMarcadas[f];
+      cb.addEventListener('change', function () { pr.dclMarcadas[f] = cb.checked; });
+      lb.appendChild(cb); lb.appendChild(document.createTextNode(DCL_NOMBRES[f] || f));
+      checks.appendChild(lb);
+    });
+    if (!dcl.length) {
+      var inp = h('input', { class: 'tl-in', type: 'text', placeholder: 'sistema y variable (ej: bloque en x, distancia d)', value: pr.dclMarcadas._sistema || '' });
+      inp.addEventListener('input', function () { pr.dclMarcadas._sistema = inp.value; });
+      checks.appendChild(inp);
+    }
+    box.appendChild(checks);
+    var ok = h('button', { type: 'button', class: 'tl-btn sm', text: 'confirmar DCL' });
+    ok.addEventListener('click', function () {
+      if (dcl.length && dcl.some(function (f) { return !pr.dclMarcadas[f]; })) {
+        box.appendChild(h('p', { class: 'tl-dcl-falta', text: 'Faltan fuerzas por marcar — revisa: cada interacción (contacto o a distancia) es una flecha.' }));
+        return;
+      }
+      if (!dcl.length && !(pr.dclMarcadas._sistema || '').trim()) return;
+      pr.dclOK = true;
+      box.classList.add('ok');
+      ok.disabled = true; ok.textContent = '✓ DCL registrado';
+      var falt = box.querySelector('.tl-dcl-falta'); if (falt) falt.remove();
+      dibujarDCL(box, pr);
+      box.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    });
+    box.appendChild(ok);
+    if (pr.dclOK) { ok.disabled = true; ok.textContent = '✓ DCL registrado'; dibujarDCL(box, pr); box.classList.add('ok'); }
+    return box;
+  }
+
+  function dibujarDCL(box, pr) {
+    var dcl = pr.gen.dcl || [];
+    var cv = document.createElement('canvas');
+    cv.width = 260; cv.height = 170; cv.className = 'tl-dcl-cv';
+    var ctx = cv.getContext('2d');
+    var cx = 130, cy = 85, L = 58;
+    ctx.fillStyle = '#0B1220'; ctx.fillRect(0, 0, 260, 170);
+    ctx.strokeStyle = '#2A3648'; ctx.strokeRect(0.5, 0.5, 259, 169);
+    // bloque central
+    ctx.fillStyle = '#CFE0F7'; ctx.strokeStyle = '#34D3C0'; ctx.lineWidth = 2;
+    ctx.fillRect(cx - 22, cy - 16, 44, 32); ctx.strokeRect(cx - 22, cy - 16, 44, 32);
+    ctx.fillStyle = '#04060C'; ctx.font = 'bold 11px Inter,sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText('m', cx, cy + 4);
+    function flecha(ox, oy, dx, dy, color, lbl) {
+      var x1 = cx + ox, y1 = cy + oy, x2 = x1 + dx, y2 = y1 + dy;
+      ctx.strokeStyle = color; ctx.fillStyle = color; ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+      var a = Math.atan2(dy, dx), r = 7;
+      ctx.beginPath(); ctx.moveTo(x2, y2);
+      ctx.lineTo(x2 - r * Math.cos(a - 0.45), y2 - r * Math.sin(a - 0.45));
+      ctx.lineTo(x2 - r * Math.cos(a + 0.45), y2 - r * Math.sin(a + 0.45));
+      ctx.closePath(); ctx.fill();
+      if (lbl) { ctx.font = '600 10px JetBrains Mono,monospace'; ctx.fillText(lbl, x2 + dx * 0.12, y2 + dy * 0.12 - 4); }
+    }
+    var mapa = {
+      peso:      [0, 14, 0, L, '#FF6B6B', 'mg'],
+      normal:    [0, -14, 0, -L, '#5AA9FF', 'N'],
+      roce:      [24, 0, L * 0.9, 0, '#B48CFF', 'f'],
+      tension:   [-24, 0, -L * 0.9, 0, '#F0C060', 'T'],
+      aplicada:  [22, -4, L, 0, '#35D08F', 'F'],
+      resorte:   [-24, 0, -L * 0.8, 0, '#FF9A8B', 'Fk'],
+      impulso_externo: [24, 6, L * 0.9, 0, '#F0C060', 'J'],
+      normal_impulso:  [0, -14, 0, -L, '#5AA9FF', 'N']
+    };
+    dcl.forEach(function (f) { var m = mapa[f]; if (m) flecha.apply(null, m); });
+    box.appendChild(cv);
+  }
+
   function filaParte(pr, parte, i) {
     var st = pr.partes[i];
     var li = h('li', { class: 'tl-parte' + (st.estado === 'ok' ? ' ok' : st.revelada ? ' vista' : '') });
