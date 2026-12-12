@@ -301,7 +301,11 @@ input[type=range]::-moz-range-thumb { width: 15px; height: 15px; border: 0; bord
      absolute con scroll interno: su canvas está en absolute y necesita contenedor fijo. */
   #sala.on { position: relative; inset: auto; height: auto; min-height: 100dvh; overflow: visible; grid-template-rows: auto auto; }
   #sala:not(.on) { display: none; }
-  #quiz, #logbook { position: fixed; }
+  #quiz, #logbook, .toasts { position: fixed; }
+  /* Los avisos flotantes también pasan a `fixed`: como `absolute` se anclaban contra el
+     bloque de contención inicial, que INCLUYE la barra de scroll. Con `right:14px` y una
+     barra de 18 px el toast asomaba 4 px del área útil (arnés: «sin desborde horizontal»
+     772 vs 768 en angular/tablet). `fixed` se ancla al viewport sin barra y eso lo cierra. */
   /* Los cajones lateral (quiz) y cuaderno viven escondidos con `transform: translateX(100%)`,
      es decir APILADOS afuera del borde derecho: con la app clavada al viewport y el body
      con `overflow:hidden` no se notaba; al desclavar, el documento medía 757 px de ancho en
@@ -429,6 +433,46 @@ input[type=range]::-moz-range-thumb { width: 15px; height: 15px; border: 0; bord
 .qz-fail b { font: 600 10px/1 var(--mono); letter-spacing: .12em; text-transform: uppercase; color: #ff9c9c; }
 .qz-fail span { font: 400 12px/1.4 var(--sans); color: var(--dim); }
 .qz-foot { display: flex; gap: 9px; }
+
+/* =========================================================
+   Motor pedagógico (12-dic): etapa A congelada, candado de
+   herramientas por etapa, razones en juego, revoto y fading.
+   ========================================================= */
+.rail-sec[hidden] { display: none !important; }   /* el candado por etapa gana al layout */
+
+/* Etapa A: el HUD congelado debe LEERSE como "acá todavía no hay dato", no como bug */
+#hud.frozen .kv b { color: var(--faint); }
+.frozen-note {
+  font: 500 9.5px/1.3 var(--mono); letter-spacing: .08em; color: var(--faint);
+  align-self: center; text-transform: uppercase;
+}
+
+/* Las razones que están en juego (sustituto honesto de la discusión entre pares) */
+.proto ul.why { margin: 0 0 12px; padding: 0; list-style: none; display: grid; gap: 7px; }
+.proto ul.why li {
+  padding: 9px 11px; border: 1px solid var(--line); border-left: 2px solid var(--faint);
+  background: rgba(255, 255, 255, .02); font: 400 12.5px/1.5 var(--sans); color: var(--dim);
+}
+.proto ul.why li b { font: 700 11px/1 var(--mono); color: var(--accent); margin-right: 6px; }
+.proto ul.why li.mine { border-left-color: var(--accent); background: rgba(53, 208, 186, .07); color: var(--ink); }
+.tag1 {
+  font: 600 9px/1 var(--mono); letter-spacing: .1em; text-transform: uppercase;
+  color: var(--accent); text-decoration: none; border: 1px solid var(--accent);
+  padding: 2px 5px; border-radius: 999px; margin-left: 6px; white-space: nowrap;
+}
+.opt .tag1 { vertical-align: 2px; }
+
+/* Fading: la cuenta la hacés vos antes de pedir el andamio */
+.fade { padding: 11px 12px; border: 1px dashed var(--accent); background: rgba(53, 208, 186, .05); }
+.fade p { margin: 0 0 9px; }
+.fade .ask { margin-bottom: 0; }
+
+/* Cuaderno: perfil de intuición (voto 1 vs voto 2, con tus datos reales) */
+.lb-pred { display: grid; gap: 3px; padding: 9px 11px; border: 1px solid var(--line); background: rgba(255,255,255,.02); }
+.lb-pred b { font: 600 10px/1 var(--mono); letter-spacing: .12em; text-transform: uppercase; color: var(--accent); }
+.lb-pred span { font: 400 12px/1.45 var(--sans); color: var(--dim); }
+.lb-pred span.rev { color: var(--ink); }
+.lb-pred span.exp { color: var(--faint); font-style: italic; }
 
 </style>
 </head>
@@ -588,10 +632,12 @@ function grid(ctx, w, h, { step = 40, color = "rgba(80,110,170,.10)", axis = nul
 function text(ctx, s, x, y, { size = 12, color = C.dim, bold = false, align = "left", mono = true, alpha = 1, keep = false } = {}) {
   const cv0 = ctx.canvas, W0 = cv0.__lw || cv0.width, H0 = cv0.__lh || cv0.height;
   if (lodOf(W0, H0) === 0) {
-    // En teléfono: piso de 12 px (los 9-10 px del diseño de desktop son ilegibles a 30 cm)
-    // y presupuesto de 8 rótulos; `keep:true` es el rótulo que la etapa necesita sí o sí.
+    // En teléfono el piso es de TINTA, no de píxeles declarados: un mono de 12 px pinta
+    // ~8,4 px de tinta y eso al borde de la ilegibilidad a 30 cm (medido 11-dic). Con 13 px
+    // se llega a ~9,1 y con 14 a ~9,8. Los rótulos `keep` (los que la etapa necesita leer)
+    // van a 14; el resto a 13 para no desarmar el encuadre de las salas.
     if (!keep) { cv0.__tlab = (cv0.__tlab || 0) + 1; if (cv0.__tlab > 8) return; }
-    if (size < 12) size = 12;
+    if (size < (keep ? 14 : 13)) size = keep ? 14 : 13;
   } else if (size < 11) size = 11;
   ctx.save();
   ctx.globalAlpha = alpha;
@@ -659,7 +705,7 @@ function text(ctx, s, x, y, { size = 12, color = C.dim, bold = false, align = "l
 // (medido en balistica y rotor). Una sala dimensiona su tarjeta midiendo antes de dibujar.
 function labelW(ctx, s, size = 12, bold = false, mono = true) {
   const cv0 = ctx.canvas;
-  if (lodOf(cv0.__lw || cv0.width, cv0.__lh || cv0.height) === 0) { if (size < 12) size = 12; }
+  if (lodOf(cv0.__lw || cv0.width, cv0.__lh || cv0.height) === 0) { if (size < 14) size = 14; }
   else if (size < 11) size = 11;
   ctx.save();
   ctx.font = `${bold ? "600 " : ""}${size}px ${mono ? "ui-monospace, SFMono-Regular, Menlo, monospace" : "system-ui, sans-serif"}`;
@@ -1629,7 +1675,7 @@ const LABSTATE = {
       salas: {},            // id → {etapas:{A..E}, intentos, mejor, predicho, resultado, tiempo}
       logros: {},           // id → ts
       pts: 0,
-      stats: { preds: 0, aciertos: 0, toques: 0, misiones: 0, sims: 0, ms: 0 },
+      stats: { preds: 0, aciertos: 0, toques: 0, misiones: 0, sims: 0, ms: 0, revotos: 0, revotos_corrige: 0 },
       prefs: { motion: !window.matchMedia?.("(prefers-reduced-motion: reduce)").matches, vectores: true, trayectoria: true, valores: true },
       diario: [],           // {ts, txt}
     };
@@ -1643,8 +1689,12 @@ const LABSTATE = {
   save() { try { localStorage.setItem(this.KEY, JSON.stringify(this.data)); } catch (e) {} },
   reset() { this.data = this.blank(); this.save(); },
   sala(id) {
-    if (!this.data.salas[id]) this.data.salas[id] = { etapas: {}, intentos: 0, mejor: null, predicho: null, resultado: null, tiempo: 0, intentosM: 0 };
-    return this.data.salas[id];
+    if (!this.data.salas[id]) this.data.salas[id] = { etapas: {}, intentos: 0, mejor: null, predicho: null, resultado: null, tiempo: 0, intentosM: 0,
+      revoto: null, exp: null, regla: null, fadeOk: false };
+    const s = this.data.salas[id];
+    // salas creadas antes del motor Mazur: sin estos campos el revoto nunca se dispara
+    if (!("revoto" in s)) s.revoto = null;
+    return s;
   },
   etapa(id, k) { const s = this.sala(id); if (!s.etapas[k]) { s.etapas[k] = Date.now(); this.save(); } return Object.keys(s.etapas).length; },
   done(id) { return Object.keys(this.sala(id).etapas).length; },
@@ -1664,6 +1714,7 @@ const LOGROS = {
   primera_vez: { t: "Badge de acceso", d: "Entraste al laboratorio por primera vez." },
   predice: { t: "Intuición física", d: "Registraste tu primera predicción antes de experimentar." },
   certero: { t: "Tiro de precisión", d: "Aciertas una predicción numérica dentro del margen." },
+  revoto: { t: "Cambio con evidencia", d: "Votaste mal, viste el experimento y corregiste vos: eso es aprender física." },
   racha3: { t: "Racha de 3", d: "Tres predicciones correctas seguidas." },
   manipula: { t: "Manos a la obra", d: "25 manipulaciones directas sobre cuerpos o vectores." },
   loop: { t: "Domador del lazo", d: "Completas el lazo de la montaña rusa sin perder contacto." },
@@ -1759,6 +1810,9 @@ const MANIP = {
       const p = pt(e);
       const v = this.velocity();
       a.h.onEnd && a.h.onEnd(p, v, { moved: a.moved });
+      // Un arrastre real cuenta como manipulación: hasta ahora solo sumaban los sliders
+      // del riel, así que el umaneo de la etapa C no se podía cumplir arrastrando en la escena.
+      if (a.moved > 3 && this.room && this.room.ui && this.room.ui.markManip) this.room.ui.markManip();
       this.active = null;
       this.cv.style.cursor = this.hover ? "grab" : "default";
     };
@@ -1768,6 +1822,7 @@ const MANIP = {
       if (!h || !h.nudge) return;
       e.preventDefault();
       h.nudge.onKey(e.deltaY < 0 ? 1 : -1);
+      if (this.room && this.room.ui && this.room.ui.markManip) this.room.ui.markManip();
     };
     this._leave = () => { this.hover = null; if (this.cv) this.cv.style.cursor = "default"; };
     cv.addEventListener("pointerdown", this._down);
@@ -2062,10 +2117,15 @@ const LAB = {
     $("#room_title").textContent = r.titulo;
     $("#room_sub").textContent = "Sesión " + r.n + " · unidad " + (r.unidad || "—") + " · " + (r.fenom || "");
     $("#hud").innerHTML = ""; $("#proto").innerHTML = ""; $("#plots").innerHTML = "";
+    const st0 = LABSTATE.sala(id);
     this.rt = {
-      playing: true, timeScale: 1, slow: false, stage: "A", manip: 0, observed: 0,
+      // En A el laboratorio está CONGELADO: si el péndulo ya oscila y el HUD ya
+      // muestra números, la predicción es un ritual (el fénomeno te entrega la
+      // respuesta antes de que apuestes). Se arranca al pulsar play o al pasar a B.
+      playing: LABSTATE.done(id) >= 1, timeScale: 1, slow: false, stage: "A", manip: 0, observed: 0,
       plotEls: {}, hudEls: {}, nums: {}, stageFrom: LABSTATE.done(id), hints: 0,
       speed: 1, showV: true, showT: true, autoSlow: 1, lastReal: null,
+      manipC: 0, fadeTry: null, revotePending: st0.predicho != null && st0.revoto == null,
     };
     // transporte
     $("#rail_transport").innerHTML =
@@ -2098,10 +2158,37 @@ const LAB = {
     MANIP.detach();
     this.cur = null; this.rt = null;
   },
+  /* Candado pedagógico por etapa: «nada sin valor conceptual» (evidencia PhET: con
+     todo a la vez, el estudiante no mira el fenómeno ni lee el protocolo; manipula).
+     Tope: 3 grupos de herramientas visibles por etapa. */
+  stageTools(k) {
+    return {
+      A: { transport: false, controls: false, nudge: false, vista: false },   // solo la pregunta
+      B: { transport: true, controls: true, nudge: true, vista: false },      // experimentar
+      C: { transport: true, controls: false, nudge: true, vista: true },      // observar + grafos
+      D: { transport: true, controls: false, nudge: false, vista: false },    // la cuenta
+      E: { transport: true, controls: true, nudge: true, vista: false },      // la misión exige medir
+    }[k] || { transport: true, controls: true, nudge: true, vista: true };
+  },
+  applyStageChrome(k) {
+    const on = this.stageTools(k);
+    $("#rail_transport").closest(".rail-sec").hidden = !on.transport;
+    ["controls", "vista", "nudge"].forEach((g) => {
+      const el = $("#rail_controls").querySelector(`[data-group="${g}"]`);
+      if (el) el.hidden = !on[g];
+    });
+    // Orden estricto movimiento → grafo → fórmula: el grafo no existe en A ni en B
+    // (primero se mueve el cuerpo), la fórmula sigue cerrada hasta D.
+    $("#plots").classList.toggle("locked", k === "A" || k === "B");
+    $("#formula").classList.toggle("locked", k !== "D" && k !== "E");
+    $("#hud").classList.toggle("frozen", k === "A");
+    const lv = $("#frozen_note");
+    if (lv) lv.textContent = k === "A" ? "congelado · el número llega cuando lo mide el laboratorio" : "";
+  },
   renderRailControls(r) {
     let html = "";
     if (r.controls && r.controls.length) {
-      html += '<div class="rail-sec"><h4>Instrumentos</h4>';
+      html += '<div class="rail-sec" data-group="controls"><h4>Instrumentos</h4>';
       r.controls.forEach((c) => {
         if (c.kind === "slider") {
           html += `<div class="slider-row"><label for="c_${c.id}">${c.label}</label><output id="c_${c.id}_v">${fmt(c.val, c.d ?? 0)} ${c.unit || ""}</output>
@@ -2113,9 +2200,9 @@ const LAB = {
       });
       html += "</div>";
     }
-    html += '<div class="rail-sec"><h4>Vista</h4><div class="chips">' +
+    html += '<div class="rail-sec" data-group="vista"><h4>Vista</h4><div class="chips">' +
       `<button class="chip act" id="tg_v">vectores</button><button class="chip act" id="tg_t">trayectoria</button><button class="chip act" id="tg_n">mediciones</button></div></div>`;
-    html += '<div class="rail-sec rail-scroll"><h4>Precisión · teclado y ±</h4><div id="nudge"></div></div>';
+    html += '<div class="rail-sec rail-scroll" data-group="nudge"><h4>Precisión · teclado y ±</h4><div id="nudge"></div></div>';
     $("#rail_controls").innerHTML = html;
     (r.controls || []).forEach((c) => {
       if (c.kind === "slider") {
@@ -2153,7 +2240,8 @@ const LAB = {
   },
   renderHUD(r) {
     $("#hud").innerHTML = (r.hud || []).map((k) => `<div class="kv${k.hi ? " hi" : ""}"><u>${k.l}</u><b id="hud_${k.k}">—<em>${k.u || ""}</em></b></div>`).join("") +
-      '<div class="badge-live" id="live"><i></i><span id=lbl_live>en vivo</span></div>';
+      '<div class="badge-live" id="live"><i></i><span id=lbl_live>en vivo</span></div>' +
+      '<span class="frozen-note" id="frozen_note"></span>';
   },
   renderPlots(r) {
     const box = $("#plots");
@@ -2204,10 +2292,12 @@ const LAB = {
     rt.stage = k;
     $("#stages").querySelectorAll(".pill").forEach((b) => b.classList.toggle("act", b.dataset.k === k));
     const P = $("#proto");
-    $("#formula").classList.toggle("locked", k !== "D" && k !== "E");
-    $("#plots").classList.toggle("locked", k === "A");
+    this.applyStageChrome(k);   // ≤3 grupos de herramientas + candados de grafo/fórmula/HUD
     const S = r.stages[k];
     if (!S) { P.innerHTML = ""; return; }
+    if (k === "B") rt.playing = true;   // recién acá se suelta el fenómeno
+    // D tiene su propia puerta: primero el revoto (Mazur) y después el fading.
+    if (k === "D") { this.renderStageD(); return; }
     const head = { A: "Etapa A · Predicí antes de tocar", B: "Etapa B · Experimentá", C: "Etapa C · Observá el fenómeno", D: "Etapa D · Comprende: la cuenta de lo que viste", E: "Etapa E · Dominá: desafío" }[k];
     let html = '<h5 style="color:' + r.acento + '">' + head + "</h5>";
     if (k === "A") {
@@ -2224,10 +2314,10 @@ const LAB = {
         '<button class="go alt" id="b_done">ya probé lo suficiente → observar</button>';
     } else if (k === "C") {
       html += "<p>" + S.hint + "</p>" + (S.tips ? "<ul>" + S.tips.map((s) => "<li>" + s + "</li>").join("") + "</ul>" : "") +
-        '<button class="go alt" id="c_done">lo observé → entenderlo</button>';
-    } else if (k === "D") {
-      html += (typeof S === "function" ? S(r.state()) : S.html) + this.predReveal();
-      html += '<button class="go" id="d_done" style="margin-top:10px">poneme a prueba</button>';
+        // Autoexplicación (Chi): sin decirlo con sus palabras, el fenómeno se mira y se olvida.
+        '<p style="color:var(--faint);margin:10px 0 4px">Con tus palabras, mínimo 5 palabras:</p>' +
+        '<div class="ask"><input type="text" id="selfexp" placeholder="qué pasó y por qué" aria-label="explicá qué pasó"></div>' +
+        '<button class="go alt" id="c_done" style="margin-top:8px">lo observé → entenderlo</button>';
     } else if (k === "E") {
       html += '<div class="mission"><h6>🎯 ' + S.title + "</h6><p style='margin:0'>" + S.obj + "</p></div>" +
         '<div class="chips"><button class="go" id="e_check">verificar con el laboratorio</button><button class="go alt" id="e_hint">pista</button>' +
@@ -2249,13 +2339,26 @@ const LAB = {
         LABSTATE.data.stats.preds++; LABSTATE.save();
         unlock("predice");
         this.markStage("A");
-        this.toast("Predicción registrada", S.kind === "choice" ? "La guardamos. La confrontamos en la etapa D." : "Apostaste " + st.predicho + " " + (S.unit || ""));
-        setTimeout(() => this.setStage("B"), 500);
+        this.toast("Predicción registrada", S.kind === "choice" ? "La guardamos. Nadie te dice si es la buena: eso lo decide tu experimento." : "Apostaste " + st.predicho + " " + (S.unit || ""));
+        // Mazur sin profesor: en vez de la corrección, se muestran las RAZONES de todas
+        // las opciones (el sustituto honesto de la discusión entre pares) y se vota otra vez.
+        setTimeout(() => this.showReasons(), 450);
       };
     }
     if (k === "B") $("#b_done").onclick = () => { this.markStage("B"); this.setStage("C"); };
-    if (k === "C") $("#c_done").onclick = () => { this.markStage("C"); this.setStage("D"); };
-    if (k === "D") $("#d_done").onclick = () => { this.markStage("D"); this.setStage("E"); };
+    if (k === "C") $("#c_done").onclick = () => {
+      if (rt.manipC < 1) {
+        this.toast("Mové algo con el grafo a la vista", "Cambiá una variable ahora y mirá qué le pasa a la curva: esa comparación ES la etapa C.");
+        return;
+      }
+      const exp = (($("#selfexp") && $("#selfexp").value) || "").trim();
+      if (exp.split(/\s+/).length < 5) {
+        this.toast("Una línea, con tus palabras", "Escribí qué pasó y por qué (mínimo 5 palabras). La vas a necesitar en el revoto.");
+        return;
+      }
+      const st = LABSTATE.sala(r.id); st.exp = exp; LABSTATE.save();
+      this.markStage("C"); this.setStage("D");
+    };
     if (k === "E") {
       $("#e_check").onclick = () => this.checkMission();
       $("#e_hint").onclick = () => {
@@ -2265,6 +2368,92 @@ const LAB = {
       };
       if (S.sol) $("#e_sol").onclick = () => { const fb = $("#e_fb"); fb.className = "fb"; fb.textContent = S.sol; };
     }
+  },
+  /* Mazur adaptado a una sola persona: tras el voto 1 se exponen las razones de TODAS
+     las opciones (incluida la descartada) sin decir cuál es la correcta. Es el
+     sustituto honesto de la discusión entre pares: no simulamos compañeros ni
+     inventamos porcentajes de voto, porque localStorage es de un solo navegador. */
+  showReasons() {
+    const r = this.cur, A = r.stages.A, st = LABSTATE.sala(r.id), P = $("#proto");
+    const why = (A && A.opts ? A.opts : []).map((o) => o && o.why).filter(Boolean);
+    if (!A || A.kind !== "choice" || why.length < 2) { this.setStage("B"); return; }
+    P.innerHTML = '<h5 style="color:' + r.acento + '">Las razones que están en juego</h5>' +
+      "<p>Votaste. Estas son las razones que da quien elige cada opción — <b>sin decir cuál es la buena</b>: eso lo decide tu experimento.</p>" +
+      '<ul class="why">' + A.opts.map((o, i) =>
+        `<li class="${i === st.predicho ? "mine" : ""}"><b>${"ABCD"[i]}</b> ${(o && o.why) || "quien elige esto no suele dar una razón"}${i === st.predicho ? ' <u class="tag1">la tuya</u>' : ""}</li>`).join("") +
+      "</ul>" +
+      '<button class="go" id="go_b">llevarlas al laboratorio →</button>';
+    $("#go_b").onclick = () => this.setStage("B");
+  },
+  mastered() { return this.rooms.filter((r) => LABSTATE.done(r.id) >= 5).length; },
+  // Fading (Sweller/Kalyuga, expertise reversal): con salas dominadas la cuenta guiada
+  // pasa de andamio a estorbo, así que primero la intentás solo y la guía se pide.
+  fadingLevel() { const m = this.mastered(); return m >= 6 ? 2 : m >= 3 ? 1 : 0; },
+  renderStageD() {
+    const r = this.cur, rt = this.rt, P = $("#proto"), S = r.stages.D, st = LABSTATE.sala(r.id);
+    const A = r.stages.A;
+    const head = '<h5 style="color:' + r.acento + '">Etapa D · Comprende: la cuenta de lo que viste</h5>';
+    const real = A && A.correct ? A.correct(r.state()) : null;
+    /* Puerta 1 · el revoto: después de ver el fenómeno, antes de ver la respuesta. */
+    if (A && A.kind === "choice" && st.predicho != null && st.revoto == null) {
+      P.innerHTML = head +
+        "<p>Antes de la cuenta, <b>tu segundo voto</b>. Ya viste lo que hace el laboratorio: ¿seguís con tu primera idea?</p>" +
+        (st.exp ? '<p style="color:var(--faint)">Lo que escribiste al observar: “' + st.exp + '”</p>' : "") +
+        '<div class="opts">' + A.opts.map((o, i) =>
+          `<button class="opt${i === st.predicho ? " pick" : ""}" data-i="${i}">${o.t}${i === st.predicho ? ' <u class="tag1">tu voto 1</u>' : ""}</button>`).join("") + "</div>" +
+        '<p style="color:var(--faint)">Cambiá solo si el experimento te convenció. Nadie te dice la respuesta todavía.</p>';
+      P.querySelectorAll(".opt").forEach((b) => (b.onclick = () => {
+        const i = +b.dataset.i;
+        st.revoto = i;
+        const stats = LABSTATE.data.stats;
+        stats.revotos = (stats.revotos || 0) + 1;
+        if (real != null) {
+          const wasOk = st.predicho === real, nowOk = i === real;
+          if (!wasOk && nowOk) { stats.revotos_corrige = (stats.revotos_corrige || 0) + 1; unlock("revoto"); }
+        }
+        if (i !== st.predicho) { LABSTATE.log("cambió de idea en " + r.titulo + " tras observar"); this.toast("Anotado el cambio", "Cambiar con evidencia es el ejercicio, no una derrota."); }
+        LABSTATE.save();
+        this.renderStageD();
+      }));
+      return;
+    }
+    /* Puerta 2 · fading: la última cuenta la hacés vos antes de ver la guía. */
+    const fade = r.dFade;
+    if (fade && this.fadingLevel() >= 1 && rt.fadeTry !== "ok") {
+      const lvl = this.fadingLevel();
+      P.innerHTML = head +
+        '<div class="fade"><p><b>Sin mirarla.</b> ' + fade.q + "</p>" +
+        '<div class="ask"><input type="text" id="fade_val" inputmode="decimal" placeholder="?" aria-label="tu número"><span>' + (fade.unit || "") + '</span><button class="go" id="fade_go">la hice yo</button></div>' +
+        (lvl >= 2 ? "<p style=\"color:var(--faint)\">Dominás " + this.mastered() + " salas: la guía quedó escondida a propósito.</p>" : "") +
+        '<button class="go alt" id="fade_scaffold" style="margin-top:8px">mostrame la cuenta guiada</button></div>';
+      $("#fade_go").onclick = () => {
+        const v = parseFloat((($("#fade_val") && $("#fade_val").value) || "").replace(",", "."));
+        const target = fade.get(r.state());
+        if (!isFinite(v)) { this.toast("Falta tu número", "Escribí el resultado que te sale (coma o punto)."); return; }
+        const tol = fade.tol != null ? fade.tol : Math.abs(target) * 0.05;
+        if (Math.abs(v - target) <= Math.max(tol, 1e-9)) {
+          rt.fadeTry = "ok"; st.fadeOk = true; LABSTATE.save(); LABSTATE.pts(60);
+          this.toast("La cuenta es tuya", "Sin guía: " + fmt(target, fade.d ?? 2) + " " + (fade.unit || "") + ". +60 pts");
+        } else {
+          rt.fadeTry = "fail";
+          this.toast("No cierra con tu escena", "Revisá los números que usaste. Si querés, pedí la guía y la hacemos juntos.");
+        }
+        this.renderStageD();
+      };
+      $("#fade_scaffold").onclick = () => { rt.fadeTry = "scaffold"; this.renderStageD(); };
+      return;
+    }
+    let html = head + (typeof S === "function" ? S(r.state()) : S.html) + this.predReveal();
+    if (rt.fadeTry === "ok") html += '<div class="fb ok">Cuenta hecha sin guía ✔</div>';
+    html += '<p style="color:var(--faint);margin:10px 0 4px">Opcional, pero es lo que se recuerda: tu regla en una línea.</p>' +
+      '<div class="ask"><input type="text" id="regla" placeholder="ej: a depende del ángulo, no de la masa" aria-label="tu regla en una línea"></div>' +
+      '<button class="go" id="d_done" style="margin-top:8px">poneme a prueba</button>';
+    P.innerHTML = html;
+    $("#d_done").onclick = () => {
+      const g = (($("#regla") && $("#regla").value) || "").trim();
+      if (g) { st.regla = g; LABSTATE.save(); }
+      this.markStage("D"); this.setStage("E");
+    };
   },
   predReveal() {
     const r = this.cur, st = LABSTATE.sala(r.id);
@@ -2323,10 +2512,12 @@ const LAB = {
       (r.handles ? r.handles() : []).forEach((hd) => MANIP.affordance(ctx, hd, this.t));
       MANIP.drawFX(ctx, dt);
     } catch (e) { this.crash(e); return; }
-    // HUD
+    // HUD. En la etapa A se congela: un número en pantalla antes de apostar
+    // convierte la predicción en lectura de pantalla (hallazgo 2 de la investigación).
     const s = r.state();
     (r.hud || []).forEach((k) => {
       const el = $("#hud_" + k.k); if (!el) return;
+      if (rt.stage === "A") { el.innerHTML = "—<em>" + (k.u || "") + "</em>"; return; }
       const v = s[k.k];
       el.innerHTML = (k.f ? k.f(v, s) : fmt(v, k.d ?? 2)) + "<em>" + (k.u || "") + "</em>";
     });
@@ -2354,7 +2545,7 @@ const LAB = {
       if (!$("#plots").classList.contains("locked")) po.plot.draw();
     });
     $("#live").classList.toggle("paused", !rt.playing);
-    $("#lbl_live").textContent = rt.playing ? (rt.slow ? "slow-mo" : "en vivo") : "pausa";
+    $("#lbl_live").textContent = rt.stage === "A" ? "congelado" : rt.playing ? (rt.slow ? "slow-mo" : "en vivo") : "pausa";
     $("#lbl_play").textContent = rt.playing ? "pausa" : "seguir";
     $("#t_play").classList.toggle("act", rt.playing);
     // manipulación → desbloquea B
@@ -2371,7 +2562,7 @@ const LAB = {
   cycleSpeed() { this.rt.speed = this.rt.speed === 1 ? 2 : this.rt.speed === 2 ? 4 : this.rt.speed === 4 ? 0.5 : 1; $("#lbl_speed").textContent = "×" + String(this.rt.speed).replace(".", ","); },
   stepFrame() { this.rt.playing = false; try { this.cur.update(1 / 60); } catch (e) { this.crash(e); } },
   resetSim() { try { this.cur.reset(); } catch (e) { this.crash(e); } (this.rt.plotObjs || []).forEach((p) => p.plot.reset()); this.rt.nums = {}; },
-  markManip() { this.rt.manip++; if (LABSTATE.data.stats.toques >= 25) unlock("manipula"); },
+  markManip() { this.rt.manip++; if (this.rt.stage === "C") this.rt.manipC++; if (LABSTATE.data.stats.toques >= 25) unlock("manipula"); },
 
   /* ------------------------ helpers ------------------------ */
   toast(t, d) {
@@ -2399,11 +2590,26 @@ const LAB = {
   },
   renderLogbook() {
     const d = LABSTATE.data;
+    const perfil = this.rooms.filter((r) => { const s = d.salas[r.id]; return s && (s.predicho != null || s.exp || s.regla); });
     $("#lb_body").innerHTML =
       '<div class="lb-stats">' +
       stat("pts", d.pts) + stat("predicciones", d.stats.preds + " (" + LABSTATE.pctPred() + "%)") +
       stat("manipulaciones", d.stats.toques) + stat("misiones", d.stats.misiones) +
-      "</div><h4 style='margin-top:6px'>Medallas</h4><div class='lb-list' style='margin-bottom:14px'>" +
+      stat("revotos", (d.stats.revotos || 0) + (d.stats.revotos_corrige ? " (" + d.stats.revotos_corrige + " corregidos)" : "")) +
+      "</div>" +
+      /* Tu perfil, con tus datos reales de este navegador: voto 1 vs voto 2 tras el
+         experimento. No simulamos votos de compañeros: serían inventados. */
+      (perfil.length ? "<h4 style='margin-top:6px'>Tu perfil de intuición</h4><div class='lb-list' style='margin-bottom:14px'>" +
+        perfil.map((r) => {
+          const s = d.salas[r.id], A = r.stages && r.stages.A;
+          const lbl = (i) => (i == null || !A || !A.opts || !A.opts[i] ? "—" : "“" + String(A.opts[i].t).slice(0, 54) + (String(A.opts[i].t).length > 54 ? "…" : "") + "”");
+          return "<div class='lb-pred'><b>" + r.titulo.replace(/^Sala de /, "") + "</b>" +
+            "<span>voto 1 · " + lbl(s.predicho) + "</span>" +
+            (s.revoto != null ? "<span class='rev'>voto 2 · " + lbl(s.revoto) + (s.predicho !== s.revoto ? " ↻ cambiaste" : " · sin cambio") + "</span>" : "<span class='rev'>sin segundo voto todavía</span>") +
+            (s.exp ? "<span class='exp'>observaste: “" + s.exp + "”</span>" : "") +
+            (s.regla ? "<span class='exp'>tu regla: “" + s.regla + "”</span>" : "") + "</div>";
+        }).join("") + "</div>" : "") +
+      "<h4 style='margin-top:6px'>Medallas</h4><div class='lb-list' style='margin-bottom:14px'>" +
       this.medallas().map((k) => {
         const on = !!d.logros[k.id];
         return `<div class="medal${on ? "" : " locked"}">${ICON.medal}<div><b>${k.t}</b><span>${k.d}</span></div></div>`;
@@ -2836,19 +3042,23 @@ LAB.register({
   stages: {
     A: { q: "Dos fuerzas de módulos 50 y 40 aplicadas en el mismo punto: ¿puede la resultante medir 100?",
          kind: "choice",
-         opts: [{ t: "No: el máximo es 90, y solo si van exactamente en la misma dirección" },
-                { t: "Sí: las resultantes siempre suman los módulos, 50 + 40 = 90 y más si hay ángulo" },
-                { t: "Sí: si forman 90° la resultante es la suma de los módulos" },
-                { t: "No: la resultante nunca pasa del módulo mayor, o sea 50" }],
+         opts: [{ t: "No: el máximo es 90, y solo si van exactamente en la misma dirección",
+                  why: "cada fuerza aporta como mucho su propio módulo en la dirección común: juntas no pueden pasar de 90" },
+                { t: "Sí: los módulos se suman siempre, y con ángulo la resultante sale todavía más grande",
+                  why: "las dos están tirando a la vez, entonces las dos cuentan enteras y encima el ángulo suma" },
+                { t: "Sí: si forman 90° la resultante es la suma de los módulos",
+                  why: "a 90° cada una trabaja por su lado, sobre su propio eje, y ninguna le quita fuerza a la otra" },
+                { t: "No: la resultante nunca pasa del módulo mayor, o sea 50",
+                  why: "una flecha no puede ir más lejos que la más larga: la chica se gasta en corregir la dirección" }],
          correct: () => 0 },
-    B: { hint: "Encendé la lámpara y agarrá las PUNTAS de las flechas: la sombra sobre cada eje es la componente de ese vector.",
-         hints2: ["arrastrá la punta ámbar y la rosa: módulo y ángulo cambian a la vez",
-                  "la banda violeta de abajo gira los dos juntos: mirá qué hace el módulo de R",
-                  "el punto violeta punteado es la suma cola-cabeza"] },
+    B: { hint: "Encendé la lámpara: la sombra que cada flecha tira sobre cada eje es su componente. Ahí se ve lo que cada una aporta.",
+         hints2: ["arrastrá la punta ámbar o la rosa: módulo y ángulo cambian a la vez",
+                  "la banda violeta gira los dos juntos: mirá si cambia el módulo de R",
+                  "el trazado punteado es la suma cola-cabeza: sale del extremo de A"] },
     C: { hint: "Poné los dos vectores en la misma dirección y leé R. Después separalos 90° y volvé a leer.",
          tips: ["¿R vale lo mismo en las dos posiciones?",
                 "con 90°, compará R contra 50 y contra 90: ¿en qué intervalo cae?",
-                "el arco violeta es la dirección de R:θ = atan2(Rᵧ, Rₓ)"] },
+                "el arco violeta es la dirección de R: θ = atan2(Rᵧ, Rₓ)"] },
     D: (s) => `<p>Con tus números sobre la mesa:</p>
       <p class="calc">A = (${fmt(s.A, 0)}; α = ${fmt(s.tA, 1)}°) → Aₓ = ${fmt(s.Ax, 2)} · Aᵧ = ${fmt(s.Ay, 2)}<br>
       B = (${fmt(s.B, 0)}; γ = ${fmt(s.tB, 1)}°) → Bₓ = ${fmt(s.Bx, 2)} · Bᵧ = ${fmt(s.By, 2)}<br>
@@ -2865,6 +3075,16 @@ LAB.register({
                   "hay infinitas parejas que sirven: buscá una con la calculadora mental de sombras"],
          sol: "Objetivo Rₓ = 64,03·cos 68,66° = 23,30 y Rᵧ = 64,03·sen 68,66° = 59,64.\nCon A = 50 a 30°: Aₓ = 43,30, Aᵧ = 25,00.\nEntonces B debe aportar Bₓ = 23,30 − 43,30 = −20,00 y Bᵧ = 59,64 − 25,00 = 34,64.\n|B| = √(20² + 34,64²) = 40,00 y γ = atan2(34,64; −20,00) = 120,00° (segundo cuadrante).\nComprobación con el modelo: R = 64,0312 y θ = 68,6598°.",
          pts: 300, logro: "mission_vectores" },
+  },
+
+  /* Fading (D sin andamio): |R| con las dos flechas como están. Se pide descomponer y
+     rearmar, que es exactamente el número con el que cierra la cuenta guiada (|R| en negrita).
+     R puede achicarse hasta casi cero (flechas opuestas iguales), tol absoluto. */
+  dFade: {
+    q: "Con las dos flechas como están: ¿cuánto mide |R|? Descomponé cada una y volvé a armar.",
+    unit: "unidades", d: 2, tol: 0.5,
+    get: (s) => Math.hypot(s.A * Math.cos(rad(s.tA)) + s.B * Math.cos(rad(s.tB)),
+                           s.A * Math.sin(rad(s.tA)) + s.B * Math.sin(rad(s.tB))),
   },
 });
 
@@ -3124,28 +3344,35 @@ límite de cada cuerda: <i class="num" data-k="Tm">${fmt(s.Tm, 1)}</i> / 220 <sp
     ctx.restore();
   },
 
+  dFade: { q: "Con los ángulos que dejaste en el techo, ¿cuánto tira la cuerda más cargada?", unit: "N", d: 1, tol: 3, get: (s) => s.Tm },
   stages: {
     A: {
       q: "El letero está quieto colgado de dos cuerdas. Corrés los dos anclajes del techo para que las cuerdas queden <b>más horizontales</b>. ¿Qué le pasa a la tensión?",
       kind: "choice",
       opts: [
-        { t: "Sube: cada vez inclinan menos, y entre las dos igual tienen que sostener todo el peso." },
-        { t: "Baja: al haber más cuerda y más separación, el peso se reparte más." },
-        { t: "No cambia: la tensión vale W/2 en cada cuerda mientras el letero esté quieto." },
-        { t: "Baja: una cuerda se afloja y la otra se queda con W." },
+        { t: "Sube: cada vez inclinan menos, y entre las dos igual tienen que sostener todo el peso.",
+          why: "Al aplanarse, la parte vertical de cada cuerda es una fracción menor: sostener W entre dos exige más tensión." },
+        { t: "Baja: al haber más cuerda y más separación, el peso se reparte más.",
+          why: "Más separación reparte el peso entre más cuerda: a cada anclaje le toca una fracción menor que antes." },
+        { t: "No cambia: la tensión vale W/2 en cada cuerda mientras el letero esté quieto.",
+          why: "Quietos los tres, cada cuerda carga la mitad del peso, y esa mitad no cambia con la forma de colgar." },
+        { t: "Baja: una cuerda se afloja y la otra se queda con W.",
+          why: "Al correr un anclaje el peso migra a una cuerda y la otra queda floja: una se queda con W y la otra no carga." },
       ],
       correct: () => 0,
     },
     B: {
       need: 4,
       hint: "Agarrá los <b>dos anclajes naranjos del techo</b> y corrélos: uno hacia afuera, otro hacia adentro. Mirá el <b>grosor y el color</b> de cada cuerda: eso ES la tensión.",
-      hints2: ["Con la rueda sobre un anclaje subís o bajás su ángulo de a 1°.", "Arrastrá el <b>letero</b> en vertical para cambiar el peso W.", "Pasá α y β a 80° y después a 15°: compará los dos números.", "Dejá una cuerda casi horizontal y mirá el cartel de sobrecarga."],
+      hints2: ["Con la rueda sobre un anclaje cambiás su ángulo de a 1°: probá 80° y después 15°.",
+               "Arrastrá el <b>letero</b> en vertical para cambiar W y mirá si se mueve el reparto.",
+               "Dejá una cuerda casi horizontal: el cartel de sobrecarga pasa a rojo antes de lo que creés."],
     },
     C: {
-      hint: "Mirá el HUD: la cuerda con el <b>ángulo más chico</b> (más tirada al techo) es la que más aguanta. El grafo de T₁ y T₂ sube o baja solo cuando tocás un anclaje: el nudo no se mueve porque ΣF ya es cero.",
+      hint: "En el HUD, la cuerda con el <b>ángulo más chico</b> (más tirada al techo) es la que más aguanta. El grafo de T₁ y T₂ se mueve solo cuando tocás un anclaje: el nudo no se mueve, ΣF es cero.",
       tips: [
-        "La sombra del nudo muestra ΣF = (fx, fy): siempre (0,0). Equilibrio no es inmovilidad, es suma nula.",
-        "Con cuerdas casi horizontales la tensión se dispara: el cartel pasa a rojo antes de lo que creés.",
+        "La sombra del nudo marca ΣF = cero: equilibrio no es inmovilidad, es suma nula.",
+        "Cuerdas casi horizontales disparan la tensión: buscá el ángulo donde el cartel se pone rojo.",
         "Tocá los dos anclajes a la vez y buscá la posición donde las dos cuerdas carguen IGUAL.",
       ],
       nota: "Acá no hay movimiento que medir: se mide el REPARTO.",
@@ -3368,19 +3595,23 @@ LAB.register({
   stages: {
     A: { q: "Un adulto de 60 kg y un niño de 30 kg en un balancín con el apoyo al medio. ¿Puede el niño equilibrarlo?",
          kind: "choice",
-         opts: [{ t: "No: hace falta el doble de peso, el niño pesa la mitad" },
-                { t: "Sí: sentándose al doble de distancia del apoyo que el adulto" },
-                { t: "Sí, pero solo si el adulto se sube encima del apoyo" },
-                { t: "No: en un balancín no se puede equilibrar, solo inclinar" }],
+         opts: [{ t: "No: hace falta el doble de peso, el niño pesa la mitad",
+                  why: "la balanza la gana el que pesa más, y 30 contra 60 no hay forma de igualarlo" },
+                { t: "Sí: sentándose al doble de distancia del apoyo que el adulto",
+                  why: "no manda el peso solo, manda peso por distancia: con el brazo duplicado los dos momentos miden lo mismo" },
+                { t: "Sí, pero solo si el adulto se sube encima del apoyo",
+                  why: "sentado sobre el apoyo el adulto tiene brazo casi cero y deja de aportar momento: ahí el niño alcanza" },
+                { t: "No: en un balancín no se puede equilibrar, solo inclinar",
+                  why: "dos personas sobre una tabla nunca quedan perfectamente horizontales: siempre terminan de un lado" }],
          correct: () => 1 },
-    B: { hint: "Corré al niño (verde) y al adulto (azul) sobre la tabla. Los rectángulos de abajo son los momentos: si las ÁREAS son iguales, la tabla se horizontaliza.",
-         hints2: ["el rectángulo de cada lado mide peso × brazo: mirá las áreas, no los pesos",
-                  "la columna de la derecha cambia la masa del niño",
-                  "ponele 30 kg al niño y buscá el punto exacto"] },
-    C: { hint: "Poné al adulto en 1,50 m y al niño con 30 kg. Mové al niño despacio hasta que Στ pase a valer casi cero.",
-         tips: ["¿a qué brazo se achica el rectángulo del niño hasta igualar al del adulto?",
-                "compará las dos áreas: equilibrio es áreas iguales, no pesos iguales",
-                "fijate en el grafo de Στ: cruza por cero en un punto preciso"] },
+    B: { hint: "Corré al niño (verde) y al adulto (azul) sobre la tabla; la columna de la derecha cambia la masa del niño. Mirá qué hace la tabla.",
+         hints2: ["cada rectángulo es peso × brazo: compará áreas, no pesos",
+                  "la tabla se horizontaliza cuando Στ pasa a valer casi cero",
+                  "el adulto pesa el doble: le toca la mitad de brazo que al niño para empatar"] },
+    C: { hint: "Dejá al adulto en 1,50 m y al niño con 30 kg. Corré al niño despacio y leé el HUD: Στ tiene que pasar por cero.",
+         tips: ["¿a qué brazo del niño su rectángulo queda igualando al del adulto?",
+                "duplicale la masa al niño y buscó de nuevo: el brazo de equilibrio ahora es la mitad",
+                "en el grafo Στ cambia de signo al pasar ese punto: ahí la tabla voltea de lado"] },
     D: (s) => `<p>Con lo que armaste:</p>
       <p class="calc">adulto: W₁ = m₁g = ${fmt(s.m1, 0)}·9,80 = ${fmt(s.W1, 0)} N a d₁ = ${fmt(s.d1, 2)} m → τ₁ = −${fmt(s.area1, 1)} N·m<br>
       niño: W₂ = m₂g = ${fmt(s.m2, 0)}·9,80 = ${fmt(s.W2, 0)} N a d₂ = ${fmt(s.d2, 2)} m → τ₂ = +${fmt(s.area2, 1)} N·m<br>
@@ -3396,6 +3627,16 @@ LAB.register({
                   "d₂ = m₁·d₁ / m₂ = 60·1,5 / 30"],
          sol: "Στ = 0 → W₁·d₁ = W₂·d₂ (y g cancela):\n60·1,5 = 30·d₂ → d₂ = 90/30 = 3,00 m.\nCon d₂ = 3,00 m: τ₁ = −60·9,80·1,5 = −882,0 N·m y τ₂ = +30·9,80·3,0 = +882,0 N·m → Στ = 0,00.\nComprobación con el modelo: eq = true (|Στ| < 0,5) y needD2 = m₁d₁/m₂ = 3,00 m.",
          pts: 300, logro: "mission_torque" },
+  },
+
+  /* Fading (D sin andamio): el número con el que cierra la cuenta guiada es el brazo de
+     equilibrio d₂ = W₁·d₁ / W₂ para el niño de 30 kg de la consigna (y de la misión E).
+     Es una comparación booleana (eq = |Στ| < 0,5), así que se pide la magnitud que la
+     decide. Se escribe con los pesos en newton, que es como la arma D, y g cancela. */
+  dFade: {
+    q: "Con el adulto que tenés en la tabla: ¿a qué brazo se sienta un niño de 30 kg para equilibrarla?",
+    unit: "m", d: 2, tol: 0.06,
+    get: (s) => (s.W1 * s.d1) / (30 * G),
   },
 });
 
@@ -3623,13 +3864,18 @@ LAB.register({
     ctx.fillStyle = C.amber; ctx.fillRect(x0 + p * (x1 - x0) - 5, h * 0.88, 12, 7);
   },
 
+  dFade: { q: "Con tu recta v(t): ¿qué área acumuló el carro a los 10 s, o sea qué posición marcó?", unit: "m", d: 2, tol: 1, get: (s) => s.v0 * 10 + 0.5 * s.a * 100 },
   stages: {
     A: { q: "Un auto mantiene 20 m/s durante 10 s. ¿Cuál es su aceleración?",
          kind: "choice",
-         opts: [{ t: "0 m/s²: si la velocidad no cambia, no hay aceleración" },
-                { t: "2 m/s²: se calcula 20 dividido 10" },
-                { t: "20 m/s²: la velocidad que lleva es la aceleración" },
-                { t: "9,8 m/s²: todo lo que se mueve cae con g" }],
+         opts: [{ t: "0 m/s²: si la velocidad no cambia, no hay aceleración",
+                  why: "La aceleración es el cambio de velocidad en el tiempo: si a los 10 s lleva la misma v, el cambio es cero" },
+                { t: "2 m/s²: se calcula 20 dividido 10",
+                  why: "Algo de número tiene que salir: si fueron 20 m/s en 10 s, lo natural es dividirlos y queda 2" },
+                { t: "20 m/s²: la velocidad que lleva es la aceleración",
+                  why: "La aceleración es cuánto movimiento traés: el auto trae 20, y esa lectura del tacómetro es la respuesta" },
+                { t: "9,8 m/s²: todo lo que se mueve cae con g",
+                  why: "Todo lo que se mueve sobre la Tierra cae: en la ruta también hay un 9,8 escondido, aunque no se note" }],
          correct: () => 0 },
     B: { hint: "Arrastrá la PUNTA de la recta v(t): inclinarla es cambiar la aceleración. Mirá cómo se pinta el área y cuánto avanza el carro abajo.",
          hints2: ["recta plana = velocidad constante = aceleración cero, y el carro igual se mueve",
@@ -3946,15 +4192,21 @@ LAB.register({
     ctx.fillStyle = C.ice; ctx.fillRect(rx + 6, by - 10, 12, 8);
   },
 
+  dFade: { q: "Ajustando tus puntos de a contra sen θ, ¿cuánto te sale la pendiente, o sea tu g?", unit: "m/s²", d: 3, tol: 0.15,
+           get: (s) => (s.n ? s.g : s.aTerico / Math.max(1e-6, s.sin)) },
   stages: {
     A: { q: "Bajás un carro por un plano inclinado sin fricción a 30° y a 60°. ¿Qué se espera?",
          kind: "choice",
-         opts: [{ t: "a = g·sen θ: 4,90 m/s² a 30° y 8,49 m/s² a 60°, y con la misma masa en ambos casos" },
-                { t: "La misma aceleración: los dos bajan con g" },
-                { t: "a = g·cos θ: 8,49 a 30° y 4,90 a 60°" },
-                { t: "Doble aceleración en el doble de ángulo: 4,90 y 9,80" }],
+         opts: [{ t: "a = g·sen θ: 4,90 m/s² a 30° y 8,49 m/s² a 60°, y con la misma masa en ambos casos",
+                  why: "Sobre el plano solo empuja el peso proyectado en la pendiente: m·a = m·g·sen θ y la masa se va de la cuenta." },
+                { t: "La misma aceleración: los dos bajan con g",
+                  why: "Galileo: todos los cuerpos caen con g; el plano solo cambia el camino, no cuánto acelera el carrito." },
+                { t: "a = g·cos θ: 8,49 a 30° y 4,90 a 60°",
+                  why: "El coseno es el lado pegado al plano: a 30° da 8,49 y a 60° se achica, y eso es lo que marca el cronómetro." },
+                { t: "Doble aceleración en el doble de ángulo: 4,90 y 9,80",
+                  why: "La pendiente se lee en grados: si el ángulo se duplica, el efecto también, y 60° es el doble de 30°." }],
          correct: () => 0 },
-    B: { hint: "La sala ya tiró 3 bajadas de muestra (con su ruido). Arrastrá el carro cuesta abajo para soltarlo y sumar las tuyas: cada bajada deja un punto. Levantá la punta del plano y repetí en ángulos bien separados.",
+    B: { hint: "La sala ya tiró 3 bajadas de muestra, con su ruido. Arrastrá el carro cuesta abajo: cada bajada deja un punto. Levantá la punta y repetí en ángulos bien separados.",
          hints2: ["un punto aislado no sirve: la recta se ajusta con varios",
                   "los puntos no caen exactos sobre la línea: eso es ruido, no un error tuyo",
                   "la banda roja agrega fricción; la azul, masa" ] },
@@ -4281,32 +4533,37 @@ H = v0²·sen²θ/(2g) = ${fmt(s.v0, 1)}²·sen²(${fmt(s.th, 1)}°)/19,6 = <i c
     ctx.beginPath(); ctx.arc(bx, by, 4.5, 0, TAU); ctx.fill(); ctx.stroke();
   },
 
+  dFade: { q: "Con el ángulo que cargaste, ¿a qué altura cruzás la vertical del muro, en x = 16,35 m?", unit: "m", d: 2, tol: 0.3,
+           get: (s) => (s.Ra > 0.05 ? s.wallX * Math.tan(rad(s.th)) * (1 - s.wallX / s.Ra) : 0) },
   stages: {
     A: {
       q: "Con la honda cargada a <b>v0 = 20 m/s</b> hay <b>dos ángulos</b> que alcanzan el blanco a <b>32,7 m</b>. Justo a mitad de camino (x = 16,35 m) hay un <b>muro de 8,0 m</b>. ¿Cuál de los dos tiros lo pasa?",
       kind: "choice",
       opts: [
-        { t: "El ángulo bajo (~27°), porque va más rápido hacia el blanco y cruza antes." },
-        { t: "El ángulo alto (~63°): con el mismo alcance, es el que pasa más alto a mitad de camino." },
-        { t: "Cualquiera: misma rapidez y mismo alcance implican la misma trayectoria." },
-        { t: "Ninguno: para pasar un muro hay que cargar la honda con más rapidez." },
+        { t: "El ángulo bajo (~27°), porque va más rápido hacia el blanco y cruza antes.",
+          why: "Va más derecho y cruza la mitad del camino antes de caer: pasa bajo, pero ya pasó, y con eso alcanza." },
+        { t: "El ángulo alto (~63°): con el mismo alcance, es el que pasa más alto a mitad de camino.",
+          why: "Mismo alcance y mismo sen 2θ: lo único que cambia es el techo v0²·sen²θ/2g, y el ángulo alto lo sube." },
+        { t: "Cualquiera: misma rapidez y mismo alcance implican la misma trayectoria.",
+          why: "Con la misma rapidez y el mismo alcance la cuenta da la misma parábola: los dos tiros serían el mismo viaje." },
+        { t: "Ninguno: para pasar un muro hay que cargar la honda con más rapidez.",
+          why: "El muro pide altura, y la altura sale de la rapidez: con 20 m/s ninguno se levanta lo suficiente." },
       ],
       correct: () => 1,
     },
     B: {
       hint: "Agarrá la esfera y <b>retrocedela como con una honda</b>: lejos = más rapidez, dirección = ángulo. Soltá para disparar. Con la franja ámbar de abajo subís o bajás el muro.",
       hints2: [
-        "La línea punteada rosada es tu predicción antes de soltar: mirala y recién después aflojá el dedo.",
+        "La punteada rosada es tu predicción: mirala antes de soltar y recién ahí aflojá el dedo.",
         "Probá ~27° y después ~63° con la misma carga: mismo blanco posible, distinto destino.",
         "Bajá a 0,25× para ver el instante exacto en que el tiro bajo muere contra el muro.",
       ],
     },
     C: {
-      hint: "Seguí el grafo <b>y(t)</b>: la cumbre es H = v0²·sen²θ/(2g). En x = 16,35 m (justo la cumbre del tiro bajo) el ángulo de ~27° pasa a <b>4,10 m</b> y el de ~63° a <b>16,31 m</b>. El muro de 8 m decide.",
+      hint: "Seguí el grafo <b>y(t)</b>: la cumbre es H = v0²·sen²θ/(2g). Los dos ángulos del mismo alcance cruzan x = 16,35 m (la cumbre del tiro bajo) a alturas muy distintas: el muro de 8 m decide.",
       tips: [
-        "Los ángulos complementarios suman 90° y dan el mismo R: lo único que cambia es el techo.",
-        "El HUD 'alcance final' solo se completa cuando la esfera cae.",
-        "Bajá el muro con la franja y mirá cómo revive el tiro bajo — y por qué igual no sirve para la misión.",
+        "Ángulos complementarios suman 90° y dan el mismo R: lo único que cambia es el techo.",
+        "Bajá el muro con la franja y mirá cómo revive el tiro bajo: y por qué igual no sirve.",
       ],
     },
     D: (s) => {
@@ -4586,15 +4843,19 @@ LAB.register({
   stages: {
     A: { q: "La corriente corre a 3 m/s y tu bote hace 2 m/s en el agua. ¿Podés atracar exactamente enfrente de donde saliste?",
          kind: "choice",
-         opts: [{ t: "No: ningún ángulo alcanza, la corriente es más rápida que vos" },
-                { t: "Sí: apuntando bien aguas arriba se cancela todo" },
-                { t: "Sí: acelerando el motor y cruzando rápido" },
-                { t: "No: porque el bote siempre deriva a 90° de la proa" }],
+         opts: [{ t: "No: ningún ángulo alcanza, la corriente es más rápida que vos",
+                  why: "para no derivar hay que dedicar parte de tu velocidad a remontar, y con 2 m/s contra 3 no alcanza" },
+                { t: "Sí: apuntando bien aguas arriba se cancela todo",
+                  why: "el agua te empuja para un lado y vos remás para el otro: dos velocidades opuestas se borran siempre" },
+                { t: "Sí: acelerando el motor y cruzando rápido",
+                  why: "cruzando rápido la corriente tiene menos tiempo de empujarte y te desvía menos de la línea" },
+                { t: "No: la deriva es la misma apuntés hacia donde apuntes la proa",
+                  why: "el agua te arrastra parejo mires para donde mires: girar la proa no cambia cuánto te lleva" }],
          correct: () => 0 },
     B: { hint: "Girá la PROA ámbar hacia aguas arriba hasta que la deriva se achique. Después cambiá de cámara y mirá el mismo cruce desde el bote.",
          hints2: ["la banda azul cambia la corriente; la ámbar de la izquierda, tu bote",
-                  "el punto violeta punteado es tu velocidad vista desde la orilla",
-                  "llevá la corriente a 3 m/s y el bote a 2: vas a ver el caso imposible" ] },
+                  "el vector violeta punteado es tu velocidad vista desde la orilla",
+                  "llevá la corriente a 3 m/s y el bote a 2: ahí el cruce derecho se cae"] },
     C: { hint: "Poné corriente 1,0 y bote 2,0 (ancho 120 m). Buscá el ángulo de proa que te deja llegar al muelle sin derivar.",
          tips: ["¿qué ángulo hace que vn·sen θ cancele exactamente a vc?",
                 "el grafo de la deriva: ¿en qué ángulo la curva se aplana en cero?",
@@ -4618,6 +4879,16 @@ LAB.register({
                   "el ángulo se mide hacia aguas arriba: tu proa debe quedar en −30°"],
          sol: "Cruce sin deriva: vn·sen θ + vc = 0 → sen θ = −vc/vn = −1/2 → θ = −30° (aguas arriba).\nAvance útil: vn·cos 30° = 2·0,8660 = 1,7321 m/s.\nt = d/(vn·cos θ) = 120/1,7321 = 69,28 s.\nDeriva: (vn·sen(−30°) + vc)·t = (−1 + 1)·69,28 = 0,00 m → atracás enfrente.\nVerificado con el modelo: al cruzar, drift = 7,7·10⁻¹⁵ m y t = 69,28 s.",
          pts: 300, logro: "mission_velrel" },
+  },
+
+  /* Fading (D sin andamio): la D cierra con una comparación booleana (el cruce derecho
+     existe o no existe), así que se pide la magnitud que la decide: vc/vn, o sea el sen θ
+     necesario. Está en las dos ramas de D (con solución y «no tiene solución»), es finito
+     siempre (vn ≥ 0,4) y no cambia al girar la proa: solo al tocar corriente o bote. */
+  dFade: {
+    q: "Tu río: ¿cuánto vale vc/vn, el sen θ que haría falta para anular la deriva?",
+    unit: "sin unidad", d: 3, tol: 0.02,
+    get: (s) => s.vc / s.vn,
   },
 });
 
@@ -4910,26 +5181,31 @@ a = (F − f)/m = <i class="num" data-k="a">${fmt(s.a, 2)}</i> <span class="u">m
     arrow(ctx, x - 14 - 26, y - 12, 26, 0, { color: C.green, lw: 3, head: 8 });
   },
 
+  dFade: { q: "Tu F contra tu piso rugoso: ¿cuánto vale la aceleración del carro mientras desliza?", unit: "m/s²", d: 2, tol: 0.06, get: (s) => s.a },
   stages: {
     A: {
       q: "El carro tiene <b>m = 20 kg</b>, el piso está en <b>μs = 0,30 / μk = 0,25</b> y vos empujás con <b>F = 60 N</b>. ¿Qué pasa cuando sueltes el freno?",
       kind: "choice",
       opts: [
-        { t: "No se mueve: la fricción siempre gana en un piso rugoso." },
-        { t: "Se mueve con a ≈ 0,55 m/s² (la fricción cinética es menor que tu empuje)." },
-        { t: "Se mueve con a ≈ 3,0 m/s² (F/m, la fricción no importa acá)." },
-        { t: "Se mueve, pero a velocidad constante desde el primer instante." },
+        { t: "No se mueve: la fricción siempre gana en un piso rugoso.",
+          why: "Redondeás g a 10: μs·m·g te da 60 justo, y un empate contra un piso rugoso lo gana siempre el piso" },
+        { t: "Se mueve con a ≈ 0,55 m/s² (la fricción cinética es menor que tu empuje).",
+          why: "Una vez que desliza el piso devuelve 0,25·20·9,8 ≈ 49 N: los 11 N que sobran son los que aceleran el carro" },
+        { t: "Se mueve con a ≈ 3,0 m/s² (F/m, la fricción no importa acá).",
+          why: "F = m·a: con 60 N sobre 20 kg la cuenta da 3, y la fricción parece chica como para torcerla" },
+        { t: "Se mueve, pero a velocidad constante desde el primer instante.",
+          why: "Empuje y fricción se ajustan para quedar iguales: dos fuerzas que se anulan dejan la velocidad sin crecer" },
       ],
       correct: () => 1,
     },
     B: {
       need: 4,
-      hint: "Cuatro cosas para tocar: <b>estirá la flecha verde</b> (fuerza), <b>arrastrá las pesas</b> naranjas sobre el carro (masa), <b>arrastrá la barra de abajo</b> hacia la izquierda para pulir el piso (fricción) y <b>mové el arco</b> violeta.",
+      hint: "Cuatro cosas para tocar: <b>la flecha verde</b> (fuerza), <b>las pesas</b> sobre el carro (masa), <b>la barra de abajo</b> a la izquierda pule el piso (fricción) y el <b>arco</b> violeta.",
       hints2: ["Subí F despacio: vas a encontrar el número exacto en el que el carro se suelta.", "Cargá 20 kg más sin cambiar F: mirá qué le pasa a <b>a</b>.", "Fijate en el cartelito ámbar: dice cuándo la fricción todavía aguanta."],
     },
     C: {
-      hint: "Pulsá <b>0,25×</b> y empujá el carro justo al borde del despegue: vas a ver el instante en que la fricción estática se rinde y <b>f</b> salta de −F a μk·N. El grafo de <b>a</b> da un escalón, no una rampa.",
-      tips: ["El carro parte del reposo: v crece desde 0 y la pendiente del grafo v-t <b>es</b> tu aceleración.", "Pasá por el arco: te guarda la velocidad de ese instante.", "Si F < μs·N el grafo v-t es una línea plana: el reposo también es una respuesta."],
+      hint: "Pulsá <b>0,25×</b> y empujá el carro justo al borde del despegue: vas a ver el instante en que la fricción estática se rinde y <b>f</b> salta de −F a μk·N. El grafo de <b>a</b> da un escalón.",
+      tips: ["El carro parte del reposo: v crece desde 0 y la pendiente del grafo v-t es tu aceleración", "Pasá por el arco: te guarda la velocidad de ese instante.", "Si F < μs·N el grafo v-t es una línea plana: el reposo también es una respuesta."],
     },
     D: (s) => `<p>Vos empujaste con <b>${fmt(s.F, 1)} N</b> y la fricción respondió con <b>${fmt(Math.abs(s.f), 1)} N</b>. Sobre ${fmt(s.m, 0)} kg eso deja:</p>
       <p style="font:600 14px/1.8 var(--mono);color:var(--ink)">a = (F − f)/m = (${fmt(s.F, 1)} − ${fmt(Math.abs(s.f), 1)}) / ${fmt(s.m, 0)} = <b style="color:var(--amber)">${fmt(s.a, 2)} m/s²</b></p>
@@ -5208,19 +5484,23 @@ LAB.register({
   stages: {
     A: { q: "Empujás un bloque con 40 N durante 2 m y después lo sueltas. ¿Cuánto trabajo hiciste?",
          kind: "choice",
-         opts: [{ t: "80 J: 40 N × 2 m, y después de soltar no se suma nada" },
-                { t: "0 J: el bloque terminó frenando, así que no quedó energía" },
-                { t: "40 J: la mitad, porque ibas frenando al final" },
-                { t: "784 J: hay que multiplicar también por g" }],
+         opts: [{ t: "80 J: 40 N × 2 m, y después de soltar no se suma nada",
+                  why: "la fuerza estuvo aplicada durante esos 2 m: fuerza por desplazamiento mientras empujás, y soltar no agrega" },
+                { t: "0 J: el bloque terminó frenando, así que no quedó energía",
+                  why: "si el bloque vuelve a pararse esa energía se disipó: lo que no queda guardado no se puede contar" },
+                { t: "40 J: la mitad, porque ibas frenando al final",
+                  why: "en los últimos metros venías aflojando, así que en promedio empujaste con la mitad de fuerza" },
+                { t: "784 J: hay que multiplicar también por g",
+                  why: "en energía el peso siempre entra con g arriba: 40·2·9,8 es lo que realmente se gastó acá" }],
          correct: () => 0 },
-    B: { hint: "Arrastrá la PUNTA ámbar de la curva y el final violeta. Mirá cómo se pinta el área mientras el bloque avanza: eso que se pinta ES lo que vos estás gastando.",
-         hints2: ["cambiá a modo resorte: la fuerza ya no es plana, es una rampa",
-                  "con la rampa, el área es un triángulo, no un rectángulo",
-                  "la banda verde de abajo cambia la masa: cambia la velocidad final, no el área"] },
+    B: { hint: "Arrastrá la PUNTA ámbar de la curva (la fuerza) y el final violeta (el tramo). El área que se pinta mientras el bloque avanza es lo que estás gastando.",
+         hints2: ["probá el modo resorte: la curva se vuelve rampa y el área, un triángulo",
+                  "la banda verde cambia la masa: se mueve la velocidad final, el área no",
+                  "estirá y encogé el final violeta: el área lo sigue al instante"] },
     C: { hint: "En modo RESORTE con k = 200 N/m, anotá el trabajo final para d = 0,50 m, 1,00 m y 1,50 m. ¿Cómo crece?",
-         tips: ["compará las tres áreas: si d se duplica, ¿el trabajo se duplica o se cuadruplica?",
+         tips: ["si d se duplica, ¿el trabajo se duplica o se cuadruplica?",
                 "el triángulo tiene base d y altura k·d: multiplicalas y partí por dos",
-                "fijate en el grafo de K: en el resorte casi no sube, porque la mano va a velocidad constante"] },
+                "el grafo de K casi no sube: la mano va a velocidad constante y la energía queda guardada"] },
     D: (s) => `<p>Tu ensayo, con tus números:</p>
       <p class="calc">${s.mode === "const"
         ? `F = ${fmt(s.F0, 0)} N constante en todo el tramo d = ${fmt(s.d, 2)} m → W = F·d = <b>${fmt(s.anal, 1)} J</b>`
@@ -5239,6 +5519,15 @@ LAB.register({
                   "d = √(2W/k) = √(200/200)"],
          sol: "W = ½kd² = 100 J → d² = 2W/k = 2·100/200 = 1,0000 m² → d = 1,00 m.\nComprobación: F final = k·d = 200·1,00 = 200 N; área = ½·1,00·200 = 100,0 J.\nLa sala integrando ∫F dx con d = 1,00 m da 100,0 J (error < 0,1 %). Ojo con la trampa: F=kd no vale en el tramo completo, así que F_promedio·d = 100·1 = 100 J coincide solo porque la rampa es lineal.",
          pts: 300, logro: "mission_trabajo" },
+  },
+
+  /* Fading (D sin andamio): el número de la cuenta es el área bajo F(x) hasta d, o sea la
+     fórmula cerrada que D muestra en negrita (F·d en el tramo plano, ½kd² en la rampa).
+     Puede dar 0 (fuerza abajo del todo), por eso el tol es absoluto. */
+  dFade: {
+    q: "Tu curva y tu tramo: ¿cuánto vale el área bajo F(x) de 0 hasta d, o sea el trabajo?",
+    unit: "J", d: 2, tol: 0.06,
+    get: (s) => (s.mode === "const" ? s.F0 * s.d : 0.5 * s.k * s.d * s.d),
   },
 });
 
@@ -5573,15 +5862,20 @@ E total contabilizada = <i class="num" data-k="eBar">${fmt(s.eBar, 2)}</i> <span
     ctx.restore();
   },
 
+  dFade: { q: "Con la Δh dibujada en la sala: ¿con qué rapidez pasa el cuerpo por la bandeja? (g = 9,80)", unit: "m/s", d: 3, tol: 0.05, get: (s) => s.vTeorTray },
   stages: {
     A: {
       q: "Soltás desde <b>h₀ = 5,00 m</b> el cuerpo de <b>2 kg</b> y la bandeja está en <b>y = 1,20 m</b>. Duplicás la masa a <b>4 kg</b> sin tocar ninguna altura. ¿Qué le pasa a la rapidez con la que el cuerpo pasa por la bandeja?",
       kind: "choice",
       opts: [
-        { t: "Sube: un cuerpo más pesado cae más rápido." },
-        { t: "Sube √2 ≈ 1,41 veces: la energía cinética es ½mv²." },
-        { t: "Baja: con más masa la energía se reparte en más cuerpo." },
-        { t: "No cambia: la masa se cancela en m·g·Δh = ½m·v²." },
+        { t: "Sube: un cuerpo más pesado cae más rápido.",
+          why: "La experiencia de todos los días: la bolsa de 4 kg baja decidida y una pluma se cuelga; más peso, más apuro" },
+        { t: "Sube √2 ≈ 1,41 veces: la energía cinética es ½mv².",
+          why: "Al duplicar m duplicás la energía de la caída; para que entre en ½mv², la v tiene que crecer un √2" },
+        { t: "Baja: con más masa la energía se reparte en más cuerpo.",
+          why: "La misma caída hace el mismo trabajo; repartido en el doble de cuerpo toca menos rapidez para cada uno" },
+        { t: "No cambia: la masa se cancela en m·g·Δh = ½m·v².",
+          why: "La masa multiplica los dos lados del balance de energía: se va de la cuenta y no queda más que la caída" },
       ],
       correct: () => 3,
     },
@@ -5593,7 +5887,7 @@ E total contabilizada = <i class="num" data-k="eBar">${fmt(s.eBar, 2)}</i> <span
     C: {
       hint: "Mientras el cuerpo cae, mirá los dos vasos: el de <b>U</b> baja exactamente lo que sube el de <b>K</b>, vaso a vaso. Abajo está el listón de <b>E total</b>: nunca se mueve de su marca.",
       tips: [
-        "El grafo <b>E total</b> es una línea plana: esa es la contabilidad completa, no hay fuga.",
+        "Cargá el disco de 6 kg: los vasos se llenan más alto y llegan a la misma marca de rapidez.",
         "La bandeja te deja grabado el v con el que pasó el cuerpo: compáralo con el teórico del HUD.",
         "Fijate en Δh, la cota que dibuja la sala: es la única medida que mueve la rapidez.",
       ],
@@ -5878,13 +6172,18 @@ LAB.register({
     ctx.beginPath(); ctx.arc(ox + R * 0.1 + Math.cos(th) * R, oy - R - Math.sin(th) * R, 5, 0, TAU); ctx.fill(); ctx.stroke();
   },
 
+  dFade: { q: "Con tu h₀ y tu radio: ¿cuánto aire te queda contra la altura mínima, o cuánto te falta?", unit: "m", d: 2, tol: 0.06, get: (s) => s.sobra },
   stages: {
     A: { q: "Para pasar el lazo vertical sin caerse en la cima, ¿de qué depende la altura mínima de partida?",
          kind: "choice",
-         opts: [{ t: "De 2,5 veces el radio: ni de la masa ni de la forma de la rampa" },
-                { t: "De la masa: un carrito pesado no se cae" },
-                { t: "De la velocidad de llegada, que es lo único que importa" },
-                { t: "De la pendiente de la rampa de acceso" }],
+         opts: [{ t: "De 2,5 veces el radio: ni de la masa ni de la forma de la rampa",
+                  why: "El límite de la cima es mg = mv²/R, y la energía de la bajada fija v: en las dos cuentas la masa se cancela." },
+                { t: "De la masa: un carrito pesado no se cae",
+                  why: "Con más kilos la inercia es mayor y el carrito se mantiene pegado al riel: el peso lo aplasta contra la vía." },
+                { t: "De la velocidad de llegada, que es lo único que importa",
+                  why: "En la cima manda la velocidad: si llega rápido la trayectoria se curva sola, y el resto da lo mismo." },
+                { t: "De la pendiente de la rampa de acceso",
+                  why: "Una rampa más inclinada llega con más fuerza a la base del lazo: la pendiente es la que decide si corona." }],
          correct: () => 0 },
     B: { hint: "Subí el punto ámbar (h₀) y estirá el lazo (radio). Si no le alcanza, el carrito corona tarde y se despega: mirá la N en el medidor.",
          hints2: ["bajá la masa al mínimo y subí al máximo: ¿cambia el resultado? no debería",
@@ -6175,21 +6474,26 @@ LAB.register({
     if (a + 22 > b - 4) { ctx.fillStyle = hexA(C.amber, 0.6); ctx.beginPath(); ctx.arc(b - 2, gy - 8, 9, 0, TAU); ctx.fill(); }
   },
 
+  dFade: { q: "Si el tope fuera pegote (e = 0), sin tocar masas ni velocidades: ¿a qué velocidad salen los dos carros?", unit: "m/s", d: 2, tol: 0.06, get: (s) => s.p0 / (s.m1 + s.m2) },
   stages: {
     A: { q: "Un carro de 2 kg a 6 m/s choca contra otro de 4 kg quieto y quedan pegados. ¿Con qué velocidad salen juntos?",
          kind: "choice",
-         opts: [{ t: "2 m/s: el momento de 12 kg·m/s ahora tiene que repartirse en 6 kg" },
-                { t: "3 m/s: el promedio de 6 y 0" },
-                { t: "4 m/s: se conserva la velocidad del que llegaba" },
-                { t: "6 m/s: el momento empuja y nada se pierde" }],
+         opts: [{ t: "2 m/s: el momento de 12 kg·m/s ahora tiene que repartirse en 6 kg",
+                  why: "El momento de 12 kg·m/s no se pierde al pegar: ahora lo cargan 6 kg juntos, así que se divide" },
+                { t: "3 m/s: el promedio de 6 y 0",
+                  why: "Cuando quedan juntos cada uno cede lo que le sobra: el punto de encuentro es el promedio entre 6 y 0" },
+                { t: "3,5 m/s: la energía tampoco se pierde: 36 J en 6 kg dan esa salida",
+                  why: "Si nada se pierde, los 36 J de entrada repartidos en 6 kg dan 3,5 m/s: lo razonable es conservar las dos" },
+                { t: "6 m/s: el momento empuja y nada se pierde",
+                  why: "Conservar el momento suena a conservar la velocidad: si no se perdió nada, el 6 con el que llegó sigue" }],
          correct: () => 0 },
     B: { hint: "Arrastrá las flechas de velocidad y corré la elasticidad del tope: de pegote (quedan juntos) a goma (rebotan). Mirá los dos grafos durante el choque.",
          hints2: ["bajá e a 0 y fijate qué hace la K: cae de golpe y no vuelve",
                   "subí e a 1: la K vuelve a su valor anterior",
                   "el grafo de p no se inmuta con ninguno de los dos topes" ] },
-    C: { hint: "Dejá m₁ = 2 kg a 6,0 m/s y m₂ = 4 kg quieto. Medí p y K justo antes y justo después del impacto con e = 1, y después con e = 0.",
-         tips: ["¿cuánto vale p antes y después en cada caso? ¿cambia algo?",
-                "con e = 1 compará K antes y K después: ¿cuántos joules se van?",
+    C: { hint: "Dejá m₁ = 2 kg a 6,0 m/s y m₂ = 4 kg quieto. Corré el choque dos veces, con e = 1 primero y con e = 0 después, sin tocar las flechas.",
+         tips: ["compará p antes y después en los dos choques: ¿se mueve algo?",
+                "con e = 0, la K que se va no desaparece: ¿en qué se convirtió en el pegote?",
                 "con e = 0 los dos carros salen a la misma velocidad: ¿cuánto vale y de dónde sale?"] },
     D: (s) => `<p>Lo que pasó en tu riel:</p>
       <p class="calc">antes: p = ${fmt(s.m1, 1)}·${fmt(s.v1, 2)} + ${fmt(s.m2, 1)}·${fmt(s.v2, 2)} = <b>${fmt(s.p0, 2)} kg·m/s</b> · K = ½·${fmt(s.m1, 1)}·${fmt(s.v1, 2)}² = <b>${fmt(s.K0, 2)} J</b><br>
@@ -6520,29 +6824,34 @@ K: ${fmt(s.Ki, 0)} J → ${fmt(s.Kb, 2)} J  ·  perdida = <i class="num" data-k=
     ctx.beginPath(); ctx.moveTo(4, by + 22); ctx.lineTo(w - 4, by + 22); ctx.stroke(); ctx.setLineDash([]);
   },
 
+  dFade: { q: "Con tu bala y tu bloque, antes de disparar: ¿a qué altura va a subir el péndulo? (g = 9,80)", unit: "m", d: 4, tol: 0.002, get: (s) => s.hTeor },
   stages: {
     A: {
       q: "Tu bala de 10 g llega a <b>v₀ = 300 m/s</b> al bloque de 1,49 kg colgado: el péndulo sube y marca <b>0,204 m</b>. Si <b>duplicás v₀</b> (300 → 600 m/s), ¿qué marca la altura máxima?",
       kind: "choice",
       opts: [
-        { t: "0,82 m: se cuadruplica, porque h crece con el cuadrado de la velocidad." },
-        { t: "0,41 m: se duplica, la altura va de la mano de la velocidad." },
-        { t: "0,82 m… solo si el bloque pesa la mitad; la altura depende de las masas, no de v₀." },
-        { t: "Cerca de 0,20 m igual: en el choque se pierde casi todo y duplicar no cambia nada." },
+        { t: "0,82 m: se cuadruplica, porque h crece con el cuadrado de la velocidad.",
+          why: "El momentum da una v proporcional a v₀ y la altura eleva esa v al cuadrado: el 2 entra al cuadrado" },
+        { t: "0,41 m: se duplica, la altura va de la mano de la velocidad.",
+          why: "Duplicada v₀, duplicada la v del choque: lo que sube el péndulo acompaña, doble de entrada doble de marca" },
+        { t: "0,82 m… solo si el bloque pesa la mitad; la altura depende de las masas, no de v₀.",
+          why: "El bloque manda en la altura: v₀ solo compensa si cambiás el peso, y acá nadie tocó las masas" },
+        { t: "Cerca de 0,20 m igual: en el choque se pierde casi todo y duplicar no cambia nada.",
+          why: "En el choque se pierde una barbaridad: duplicar la entrada casi no suma al resto mínimo que logra subir" },
       ],
       correct: () => 0,
     },
     B: {
       need: 3,
-      hint: "Agarrá la <b>bala ámbar</b>, retrocedela como si tensaras una honda y <b>soltala</b>: el gesto dispara. Después arrastrá la <b>franja del hilo</b> para cambiar L. Usá <b>0,25×</b> para ver el instante del choque.",
-      hints2: ["Con <b>±</b> (o la rueda) ajustás v₀ de a 1 m/s cerca del blanco.", "Soltá la bala sin empujar: el retroceso ya fijó v₀.", "Cambiar L rearmá el péndulo: la marca de h se borra."],
+      hint: "Agarrá la <b>bala ámbar</b>, retrocedela y <b>soltala</b>: el gesto dispara. Después arrastrá la <b>franja del hilo</b> para cambiar L. Usá <b>0,25×</b> para ver el instante del choque.",
+      hints2: ["Con <b>±</b> (o la rueda) ajustás v₀ de a 1 m/s cerca del blanco.", "Cambiar L rearmá el péndulo: la marca de h se borra.", "El hilo cambia el balanceo: para la altura vale solo la v del choque."],
     },
     C: {
-      hint: "Mirá el <b>h máx</b> verde: queda marcado aunque el péndulo vuelva a bajar. Comparalo con <b>hTeor</b> del HUD (deberían casar al milímetro) y con <b>v Choque = 2,00 m/s</b> y <b>perdida = 99,33 %</b> de la bala de calibre 300 m/s.",
+      hint: "Mirá el <b>h máx</b> verde: queda marcado aunque el péndulo vuelva a bajar. Anotalo junto con <b>v Choque</b> y <b>perdida</b> del HUD.",
       tips: [
-        "Con el calibre de referencia: v = 0,01·300/1,50 = 2,00 m/s → h = 2,00²/(2·9,80) = 0,2041 m. Chequeá que el lienzo diga eso.",
-        "Ki = 450 J contra Kb = 3,00 J: el bloque heredó el 0,67 % de la energía. Aun así sube 20 cm.",
-        "En el grafo h-t la curva es una colina; en ω-t, una sinusoides. El período depende de L, no de v₀.",
+        "Calibre 300: v = 0,01·300/1,50 = 2,00 m/s → h = 2²/19,6 = 0,2041 m en el lienzo.",
+        "Ki = 450 J contra Kb = 3,00 J: el bloque sube 20 cm con el 0,67 % de la energía de la bala.",
+        "En el grafo h-t la curva es una colina; el período depende de L, no de v₀.",
       ],
       nota: "La altura que marca el péndulo es una balanza: pesa la bala sin verla pasar.",
     },
@@ -6841,21 +7150,25 @@ LAB.register({
       q: "Un <b>aro</b> y un <b>disco</b> tienen <b>la misma masa y el mismo radio</b>. Les aplicás <b>el mismo torque</b> durante 3 s. ¿Aceleran angularmente igual?",
       kind: "choice",
       opts: [
-        { t: "No: el disco acelera el doble. La masa concentrada cerca del eje paga menos I (½MR² contra MR²)." },
-        { t: "Sí: el torque es el mismo, así que aceleran igual." },
-        { t: "No: el aro acelera el doble. Su masa está toda afuera y empuja más." },
-        { t: "Depende de con qué fuerza cuelgues la pesa: con pesas iguales, sí aceleran igual." },
+        { t: "No: el disco acelera el doble. La masa concentrada cerca del eje paga menos I (½MR² contra MR²).",
+          why: "con la misma masa más cerca del eje, I vale la mitad: con ese torque la aceleración angular sale el doble" },
+        { t: "Sí: el torque es el mismo, así que aceleran igual.",
+          why: "el torque es la causa del giro y acá es idéntico: misma causa, mismo arranque" },
+        { t: "No: el aro acelera el doble. Toda su masa está afuera y hace más palanca.",
+          why: "la masa lejos del eje tiene más brazo, y con más brazo el mismo torque la pone girando más rápido" },
+        { t: "Depende de con qué fuerza cuelgues la pesa: con pesas iguales, sí aceleran igual.",
+          why: "la pesa que tira es la misma en los dos casos: el torque lo fija esa fuerza y no hay nada más que mirar" },
       ],
       correct: () => 0,
     },
     B: {
       need: 4,
-      hint: "Cuatro cosas para tocar: <b>agarrá la manivela ámbar</b> en el borde y <b>gírala alrededor del eje</b> (eso es tu torque), arrastrá las <b>bandas</b> de masa y radio, y cambiá <b>aro / disco / varilla</b> en la choice. Después play.",
-      hints2: ["Cambiá de aro a disco <b>sin tocar M ni R</b>: mirá α. No es sutil: se duplica.", "El radio entra al cuadrado: R más chico baja I muchísimo.", "Poné la fricción del eje en 0 para ver la física limpia."],
+      hint: "Cuatro cosas: <b>girá la manivela ámbar</b> alrededor del eje (eso es tu torque), arrastrá las <b>bandas</b> de masa y radio, cambiá <b>aro / disco / varilla</b> y dale play.",
+      hints2: ["pasá de aro a disco <b>sin tocar M ni R</b> y mirá α: se duplica", "el radio entra al cuadrado: bajar R achica I mucho más que bajar M", "subí la fricción del eje: el torque que acelera es τ menos esa fricción"],
     },
     C: {
-      hint: "Pulsá <b>0,25×</b> y dejá correr hasta el corte de los 3,00 s. En el grafo <b>ω–t</b> la pendiente ES α: aro y disco de la misma M y R dan dos rectas con pendientes 1 y 2. La marca roja del borde es tu evidencia de que gira distinto.",
-      tips: ["El θ en vueltas también se separa: con el mismo torque, el disco da el doble de vueltas en el mismo tiempo.", "El HUD nunca te deja ciegos: I y α están siempre a la vista.", "Subí la masa manteniendo I (disco, M=1, R=1): pesa el doble y acelera igual. La inercia rotacional no es la masa."],
+      hint: "Dejá correr hasta el corte de los 3,00 s y mirá el grafo <b>ω–t</b>: su pendiente ES α. Aro y disco con la misma M y R dan dos rectas de pendiente 1 y 2.",
+      tips: ["en el mismo tiempo el disco da el doble de vueltas que el aro", "subí M en el disco: pesa el doble y la recta ω–t no se mueve; la inercia no es masa", "el cartel del corte te da ω medida: comparala con α·3,00"],
     },
     D: (s) => `<p>Tu cuerpo es un <b>${s.geo}</b> con M = ${fmt(s.M, 1)} kg y R = ${fmt(s.R, 2)} m:</p>
       <p style="font:600 14px/1.8 var(--mono);color:var(--ink)">I = ${s.geo === "aro" ? "M·R²" : s.geo === "disco" ? "½·M·R²" : "M·L²/12, L = 2R"} = <b style="color:var(--violet)">${fmt(s.I, 2)} kg·m²</b><br>
@@ -6881,6 +7194,16 @@ LAB.register({
       sol: "1) Partís del reposo con α constante → α = ω/t = 60,0/3,0 = 20,0 rad/s².\n2) Segunda ley rotacional: I = τ/α = 10/20 = 0,50 kg·m².\n3) Geometrías que dan 0,50: aro M·R² → M=0,5 kg, R=1,0 m. disco ½MR² → M=1,0, R=1,0. varilla (1/3)MR² → M=1,5, R=1,0.\nVerificación: α = 10/0,50 = 20,0 rad/s²; ω(3,0 s) = 20·3 = 60,00 rad/s ✓\nY el remate: un ARO de M=1,0 y R=1,0 tiene I = 1,00 → α = 10 → ω(3 s) = 30, la mitad. Misma masa, mismo radio, mismo torque: el doble de masa lejos del eje cuesta el doble de aceleración.",
       pts: 300, logro: "mission_rotor",
     },
+  },
+
+  /* Fading (etapa D sin andamio): el número de la cuenta es α = τ_neto/I, el mismo que
+     cierra la cuenta guiada de D (α = τ/I) en ESTA escena. Depende de geometría, M, R,
+     τ y fricción, así que sirve con cualquier configuración; puede valer 0 (τ = 0 o
+     τ = fricción), por eso el tol es absoluto. */
+  dFade: {
+    q: "Con la geometría, la masa, el radio y el torque que ves en pantalla: ¿cuánto vale α?",
+    unit: "rad/s²", d: 2, tol: 0.06,
+    get: (s) => (s.tau - s.ftau) / s.I,
   },
 });
 
@@ -7156,13 +7479,18 @@ LAB.register({
     ctx.fillStyle = hexA(C.ice, 0.35); ctx.fillRect(ox + (tx - ox) * Math.min(1, p + 0.14) - 6, y - (by - ty) * 0.14 - 14, 14, 9);
   },
 
+  dFade: { q: "Con la forma y la pendiente que dejaste: ¿con qué velocidad llega al final de la pista?", unit: "m/s", d: 3, tol: 0.08, get: (s) => s.vFin },
   stages: {
     A: { q: "Soltás desde la misma altura una esfera maciza y un aro del mismo radio y masa. ¿Quién llega primero abajo?",
          kind: "choice",
-         opts: [{ t: "La esfera: reparte menos energía en girar, le queda más para avanzar" },
-                { t: "El aro: tiene la masa afuera y eso lo hace más rápido" },
-                { t: "Empatan: la altura es la misma y g no distingue formas" },
-                { t: "Depende solo del radio: el más grande gana" }],
+         opts: [{ t: "La esfera: reparte menos energía en girar, le queda más para avanzar",
+                  why: "mgh se reparte entre ½mv² y el giro k·½mv²: la esfera tiene el k más chico y se queda con la mayor parte." },
+                { t: "El aro: tiene la masa afuera y eso lo hace más rápido",
+                  why: "Masa lejos del eje es más palanca para girar: el aro agarra velocidad de giro antes y sale puntero." },
+                { t: "Empatan: la altura es la misma y g no distingue formas",
+                  why: "Galileo otra vez: caen la misma altura y g no elige cuerpos; si no hay pérdida, llegan juntos." },
+                { t: "Depende solo del radio: el más grande gana",
+                  why: "Radio más grande recorre más arco por vuelta: cada vuelta avanza más y baja en menos tiempo." }],
          correct: () => 0 },
     B: { hint: "Levantá la punta de la pista y cambiá el objeto. Corré contra el fantasma gris: ese desliza sin rodar y siempre te saca ventaja.",
          hints2: ["probá el modo DESLIZA SIN FRICCIÓN: ahí el k vale 0 y le igualás al fantasma",
@@ -7457,22 +7785,27 @@ LAB.register({
     ctx.restore();
   },
 
+  dFade: { q: "Con el ω₀ y el freno que pusiste: ¿en cuántos segundos se detiene el disco?", unit: "s", d: 2, tol: 0.1, get: (s) => s.tStop },
   stages: {
     A: { q: "Un disco gira y frena parejo hasta pararse. ¿La aceleración angular α es constante… y la aceleración del punto del borde?",
          kind: "choice",
-         opts: [{ t: "α constante, pero la aceleración total del punto cambia: la centrípeta Rω² se achica con ω" },
-                { t: "Ambas constantes: si α no cambia, nada cambia" },
-                { t: "α cambia y la centrípeta queda fija" },
-                { t: "Ninguna: si el disco se para, nunca hubo aceleración" }],
+         opts: [{ t: "α constante, pero la aceleración total del punto cambia: la centrípeta Rω² se achica con ω",
+                  why: "El frenado parejo da una α fija, y en el borde vive además la centrípeta Rω², que se achica al caer ω" },
+                { t: "Ambas constantes: si α no cambia, nada cambia",
+                  why: "Si el frenado es parejo nada está cambiando: la aceleración es lo que mete el freno y esa queda fija" },
+                { t: "α cambia y la centrípeta queda fija",
+                  why: "Cerca de parar se frena más duro, y lo que tira al centro vale igual a cualquier velocidad" },
+                { t: "Ninguna: un disco que frena solo no tiene aceleración, se le va acabando la vuelta",
+                  why: "Acelerar es algo que alguien empuja; si nadie lo toca, el giro se gasta solo y no hay cuenta que hacer" }],
          correct: () => 0 },
     B: { hint: "Estirá el golpe verde (ω₀), subí el freno rojo (α) y mirá el tacómetro. El punto ámbar lleva dos flechas: una que lo frena y una que lo tira al centro.",
          hints2: ["bajá α a 0: el disco gira para siempre y a_t vale cero, pero a_r no",
                   "el radio cambia v, a_t y a_r sin cambiar las vueltas totales",
                   "cuando ω pasa a 10, la centrípeta no cae a la mitad: cae a la cuarta parte" ] },
     C: { hint: "Dejá ω₀ = 20 rad/s. Probá α = −1, −2 y −4 rad/s² y anotá el tiempo de parada y las vueltas totales.",
-         tips: ["¿cuánto tiempo tardás en parar con cada freno? ¿es proporcional o inversa?",
-                "con α = −4 frenás en la mitad de tiempo, ¿cuántas vueltas diste?",
-                "compará: θ = ω₀²/(2|α|) explica por qué las vueltas caen de a cuatro"] },
+         tips: ["con cada freno anotá el tiempo de parada: ¿al cuadruplicar α se divide por 2 o por 4?",
+                "las vueltas totales de las tres frenadas caen de cuatro en cuatro, no de dos en dos",
+                "el tacómetro baja parejo: la pendiente del grafo ω-t es α y no cambia nunca"] },
     D: (s) => `<p>Tu frenado, con tus números:</p>
       <p class="calc">ω₀ = ${fmt(s.w0, 2)} rad/s con α = ${fmt(s.alpha, 2)} rad/s² → parada en t = −ω₀/α = <b>${s.tStop === null ? "nunca (α ≥ 0)" : fmt(s.tStop, 2) + " s"}</b><br>
       vueltas: θ = ω₀²/(2|α|) = ${fmt(s.w0 * s.w0, 1)}/${fmt(2 * Math.abs(s.alpha), 1)} = ${s.thetaCierre === null ? "—" : fmt(s.thetaCierre, 1) + " rad = " + fmt(s.vueltasTot, 2) + " vueltas"}<br>
