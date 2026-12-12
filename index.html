@@ -101,7 +101,13 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 .campus-tip b { color: var(--ink); font: 600 12px/1 var(--mono); display: block; margin-bottom: 4px; letter-spacing: .08em; }
 
 /* ---------- SALA ---------- */
-#sala { display: grid; grid-template-rows: auto 1fr; }
+#sala { display: grid; grid-template-rows: auto 1fr; grid-template-columns: minmax(0, 1fr); min-width: 0; }
+/* Backstop anti-blowout (11-dic, medido dos veces): un <canvas> dentro de un grid o
+   flex aporta su ANCHOINTRÍNSECO (el búfer, p.ej. 678 px) como min-content y revienta la
+   columna; el desborde queda RECORTADO por el body, así que la escena se ve cortada por
+   la derecha sin barra de scroll. Se corta el ciclo en cada eslabón. */
+.plotbox, .rail, .rail-sec, .transport, .opts, .stages, .room-id, #plots { min-width: 0; }
+canvas { max-width: 100%; }
 .top {
   display: flex; align-items: center; gap: 12px; padding: 10px 14px;
   border-bottom: 1px solid var(--line); background: rgba(4, 6, 12, .8); backdrop-filter: blur(8px); z-index: 5;
@@ -122,26 +128,37 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 .pill.ok { color: var(--green); border-color: rgba(74, 222, 128, .4); }
 .hud-pts { font: 600 12px/1 var(--mono); color: var(--amber); margin-left: 10px; }
 
-.sala-body { display: grid; grid-template-columns: 1fr 340px; min-height: 0; }
-.stage-wrap { position: relative; min-width: 0; display: grid; grid-template-rows: minmax(300px, 1fr) auto; min-height: 0; }
+.sala-body { display: grid; grid-template-columns: minmax(0, 1fr) 340px; grid-template-rows: minmax(0, 1fr) auto; min-height: 0; }
+/* min-width:0 en TODOS los hijos: sin esto, un texto mono largo en el panel derecho
+   fuerza su min-content y estira la columna (medido 11-dic: 452 px en un viewport de
+   390 → el lienzo salía 62 px fuera de la pantalla y se cortaba la derecha). */
+.sala-body > *, .rail, .stage-wrap, .cvwrap, .proto, .formula { min-width: 0; }
+.rail-sec, .proto, .formula, .kv { overflow-wrap: anywhere; }
+.stage-wrap { grid-column: 1; grid-row: 1; display: grid; grid-template-rows: auto minmax(0, 1fr); min-height: 0; }
+.cvwrap { position: relative; min-height: 0; }
 #stage { width: 100%; height: 100%; }
+/* La banda de lecturas es una barra EN FLUJO, no un vidrio encima de la escena.
+   Como overlay medía 101 px sobre un lienzo de 300 en el teléfono y tapaba el techo
+   de Estática (con sus manillas de arrastre dentro). */
 .hud {
-  position: absolute; left: 14px; top: 12px; display: flex; flex-wrap: wrap; gap: 10px 18px; pointer-events: none; max-width: 70%;
+  display: flex; flex-wrap: wrap; align-items: flex-end; gap: 6px 16px;
+  padding: 7px 14px; border-bottom: 1px solid var(--line); background: rgba(4, 6, 12, .62);
+  min-width: 0;
 }
-.kv { display: flex; flex-direction: column; gap: 2px; }
-.kv u { font: 500 9px/1 var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--faint); text-decoration: none; }
+.kv { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.kv u { font: 500 9px/1.25 var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--faint); text-decoration: none; }
 .kv b { font: 700 19px/1 var(--mono); color: var(--ink); letter-spacing: -.02em; }
 .kv b em { font-style: normal; font-size: 10px; color: var(--dim); margin-left: 3px; }
 .kv.hi b { color: var(--accent); }
 .badge-live {
-  position: absolute; right: 14px; top: 12px; display: flex; align-items: center; gap: 7px;
+  display: flex; align-items: center; gap: 7px; margin-left: auto; align-self: center;
   font: 600 9px/1 var(--mono); letter-spacing: .16em; text-transform: uppercase; color: var(--dim);
 }
 .badge-live i { width: 6px; height: 6px; border-radius: 50%; background: var(--red); animation: blip 1.6s infinite; }
 .badge-live.paused i { background: var(--faint); animation: none; }
 @keyframes blip { 50% { opacity: .25; } }
 
-.stage-foot { display: grid; grid-template-columns: 1fr 300px; gap: 10px; padding: 10px 14px 14px; height: 204px; min-height: 204px; }
+.stage-foot { grid-column: 1; grid-row: 2; display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 10px; padding: 10px 14px 14px; height: 204px; min-height: 204px; }
 .formula {
   padding: 12px 14px; background: var(--panel); border: 1px solid var(--line); overflow: auto;
   font: 500 13px/1.9 var(--mono); color: var(--dim); min-width: 0; min-height: 0; height: 100%;
@@ -160,11 +177,11 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 .formula.locked::after { content: "la ecuación llega en la etapa D\Acon los números que vos moviste"; white-space: pre-wrap; }
 .plotbox.locked::after { content: "los grafos se dibujan\Acuando el fenómeno corre"; white-space: pre-wrap; }
 .go.alt.ready { border-color: var(--accent); color: var(--ink); background: rgba(53, 208, 186, .1); }
-.plotbox { background: var(--panel); border: 1px solid var(--line); position: relative; height: 100%; min-height: 0; display: grid; grid-auto-rows: 1fr; gap: 6px; padding: 6px; }
-.plotbox canvas { width: 100%; height: 100%; min-height: 0; display: block; }
+.plotbox { background: var(--panel); border: 1px solid var(--line); position: relative; height: 100%; min-height: 0; min-width: 0; display: grid; grid-auto-rows: 1fr; gap: 6px; padding: 6px; }
+.plotbox canvas { width: 100%; height: 100%; min-height: 0; min-width: 0; display: block; }
 
 /* rail de instrumentos */
-.rail { border-left: 1px solid var(--line); background: rgba(6, 9, 18, .7); display: grid; grid-template-rows: auto 1fr auto; min-height: 0; }
+.rail { grid-column: 2; grid-row: 1 / span 2; border-left: 1px solid var(--line); background: rgba(6, 9, 18, .7); display: grid; grid-template-rows: auto 1fr auto; min-height: 0; }
 .rail-sec { padding: 12px 14px; border-bottom: 1px solid var(--line); }
 .rail-sec h4 { margin: 0 0 10px; font: 600 9px/1 var(--mono); letter-spacing: .18em; text-transform: uppercase; color: var(--faint); }
 .transport { display: flex; gap: 6px; flex-wrap: wrap; }
@@ -228,7 +245,10 @@ input[type=range]::-moz-range-thumb { width: 15px; height: 15px; border: 0; bord
 }
 .toast b { font: 700 11px/1.2 var(--mono); letter-spacing: .06em; display: block; }
 .toast span { font: 400 11px/1.4 var(--sans); color: var(--dim); }
-@keyframes in { from { opacity: 0; transform: translateX(20px); } }
+/* Entrada subiendo, no deslizando desde la derecha: con `right:14px` y un arranque en
+   translateX(20px) el toast asomaba 4-6 px del viewport durante sus primeros 0,3 s, y en el
+   teléfono eso era scroll horizontal transitorio (lo cazó el auditor en vectores/móvil). */
+@keyframes in { from { opacity: 0; transform: translateY(10px); } }
 
 /* drawer del cuaderno */
 #logbook {
@@ -256,19 +276,113 @@ input[type=range]::-moz-range-thumb { width: 15px; height: 15px; border: 0; bord
 @keyframes wipe { 0% { opacity: 0; } 40% { opacity: 1; } 100% { opacity: 0; } }
 
 /* ---------- responsive ---------- */
+/* Principio rector: en pantalla chica MANDA la escena. El lienzo se queda con el
+   mayor bloque útil, la banda de lecturas va arriba (en flujo), la consigna justo
+   debajo de la escena y los grafos/al formula al final, que es lo consultable. */
 @media (max-width: 1080px) {
-  .sala-body { grid-template-columns: 1fr 300px; }
+  .sala-body { grid-template-columns: minmax(0, 1fr) 300px; }
   .stage-foot { grid-template-columns: 1fr 240px; }
 }
 @media (max-width: 860px) {
-  body { overflow: auto; }
-  .sala-body { grid-template-columns: 1fr; grid-template-rows: minmax(52vh, 1fr) auto; }
-  .rail { border-left: 0; border-top: 1px solid var(--line); }
-  .stage-foot { grid-template-columns: 1fr; min-height: 0; height: auto; }
-  .plotbox { height: 210px; min-height: 210px; }
+  /* ── SCROLL NATURAL DE PÁGINA ───────────────────────────────────────────────
+     La app estaba clavada al viewport con `#app{position:fixed;inset:0}`. Con eso el
+     documento nunca scrollea (medido: body.scrollHeight = 844 = innerHeight) y cada
+     sección terminaba en su propia mini-ventana: el bloque de controles medía 50 px de
+     alto con 136 px de contenido, y el enunciado de la etapa A quedaba enterrado con una
+     pista de 150 px y cero señal de scroll. Tres scrolles anidados para apretar un botón.
+     En el teléfono se desclava y scrollea la página; los overlays pasan a `fixed` para
+     seguir pegados a la pantalla ahora que #app ya no es el bloque posicionado. */
+  #app { position: static; min-height: 100%; }
+  /* .view es `absolute;inset:0`, calzado para una app fija al viewport. Con #app en flujo,
+     la sala seguiría teniendo caja de 844 px y derramando por debajo (costura visual y
+     sticky raro). En el teléfono la sala activa pasa a RELATIVA con alto automático: el
+     documento crece con su contenido y la página scrollea. Las salas inactivas se sacan
+     del flujo (si fueran estáticas ocuparían espacio apilado). El campus conserva su
+     absolute con scroll interno: su canvas está en absolute y necesita contenedor fijo. */
+  #sala.on { position: relative; inset: auto; height: auto; min-height: 100dvh; overflow: visible; grid-template-rows: auto auto; }
+  #sala:not(.on) { display: none; }
+  #quiz, #logbook { position: fixed; }
+  /* Los cajones lateral (quiz) y cuaderno viven escondidos con `transform: translateX(100%)`,
+     es decir APILADOS afuera del borde derecho: con la app clavada al viewport y el body
+     con `overflow:hidden` no se notaba; al desclavar, el documento medía 757 px de ancho en
+     una pantalla de 390 (arnés: «sin desborde horizontal» en FAIL las 16 salas). Ninguna
+     variante de overflow-x en html/body lo recorta de la medición: solo salir del flujo.
+     `@starting-style` + `transition-behavior: allow-discrete` devuelven la animación de
+     entrada en los navegadores que lo soportan; donde no, el cajón aparece directo (sigue
+     funcionando, solo pierde el deslizamiento). */
+  #quiz:not(.on), #logbook:not(.on) { display: none; }
+  #quiz, #logbook { transition-property: transform, opacity, display; transition-behavior: allow-discrete; }
+  @starting-style { #quiz.on, #logbook.on { transform: translateX(100%); opacity: 0; } }
+  /* #rail_controls nace con style="overflow:auto" desde ui.js (inline: gana a cualquier
+     regla). Y como item flex de .rail se comprimía a 50 px. El !important es a propósito. */
+  .rail-scroll { overflow: visible !important; flex-shrink: 0; }
+  .sala-body { min-height: 0; }
+  body { overflow-y: auto; overflow-x: hidden; }
+  /* El canvas del campus se dibuja con ancho propio (757 px para las 16 salas) y antes
+     estaba oculto por el `overflow:hidden` del body. Al desclavar la app ese ancho pasó a
+     agrandar el documento (prueba de arnés: scrollWidth 757 vs 390). Se lo encuadra dentro
+     de su propia vista: el campus scrollea por dentro, la página no crece de costado. */
+  #campus { overflow: auto; }
+  #sala.on { overscroll-behavior: contain; }
+  /* iPhone con notch / barra gesture: sin esto la fila de etapas queda bajo la barra
+     del sistema (§3.2 de la spec móvil). En headless env() vale 0, no altera medidas. */
+  .top { padding-top: max(7px, env(safe-area-inset-top)); }
+  .sala-body { padding-bottom: max(14px, env(safe-area-inset-bottom)); }
+  /* cabecera compacta y pegada: medido 173 px de barra superior en un teléfono de 844 */
+  .top { position: sticky; top: 0; z-index: 8; padding: 7px 10px; gap: 8px; }
+  .room-id h3 { font-size: 13px; }
+  #room_sub { display: none; }
+  .hud-pts { display: none; }
+  .back { padding: 10px 12px; }                      /* target táctil ≥ 40 px */
+  /* Plano del complejo: la barra de progreso medía 406 px en un viewport de 390 y
+     empujaba «evaluación», «cuaderno» y los puntos fuera de la pantalla. */
+  .campus-hd { flex-wrap: wrap; gap: 8px 10px; padding: 10px 12px; }
+  .hd-prog { margin-left: 0; width: 100%; flex-wrap: wrap; gap: 8px 10px; }
+  .hd-prog .bar { flex: 1 1 60px; width: auto; min-width: 40px; }
+  .ghost-btn { padding: 10px 12px; }
+  .campus-tip { left: 12px; right: 12px; bottom: 12px; max-width: none; }
+  .stages { order: 5; width: 100%; margin-left: 0; overflow: visible; flex-wrap: wrap; row-gap: 4px; }
+  .pill { padding: 8px 10px; flex: 0 0 auto; }   /* las 5 etapas se ven ENTERAS: dos filas,
+                                                    en vez de esconder «dominá» tras un scroll */
+
+  .sala-body { display: flex; flex-direction: column; grid-template-columns: none; grid-template-rows: none; }
+  .stage-wrap { order: 1; grid-template-rows: auto auto; }
+  /* presupuesto de alto del lienzo: nunca menos de 320 px, nunca más de 520 */
+  .cvwrap { height: clamp(320px, 44svh, 520px); }
+  .hud { padding: 6px 10px; gap: 5px 12px; display: grid; grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); }
+  /* el badge «en vivo/pausa» se ve en los botones de transporte; en el teléfono cada
+     fila de la banda cuesta 30 px de escena (medido: 115 px de lecturas sobre 371) */
+  .badge-live { display: none; }
+  .kv u { font-size: 10px; }
   .kv b { font-size: 16px; }
-  .stages { order: 5; width: 100%; margin-left: 0; overflow-x: auto; }
-  .top { flex-wrap: wrap; }
+
+  .rail { order: 2; display: flex; flex-direction: column; border-left: 0; border-top: 1px solid var(--line); }
+  .rail-scroll { overflow: visible; }
+  .rail > .rail-sec:first-of-type { order: 0; }
+  #proto { order: 1; }                               /* la consigna, pegada a la escena */
+  #rail_controls { order: 2; }
+  .tbtn { padding: 11px 13px; }
+  .opts button { padding: 12px 13px; font-size: 14px; }
+
+  .stage-foot { order: 3; grid-template-columns: 1fr; min-height: 0; height: auto; }
+  .plotbox { height: 190px; min-height: 190px; }
+  .formula { max-height: none; }
+}
+/* teléfono apaisado (844x390): DOS columnas. Con una sola, el lienzo de 240 px dejaba
+   la consigna y los controles debajo del borde inferior de la pantalla. */
+@media (max-width: 900px) and (max-height: 560px) {
+  .top { position: static; padding: 4px 10px; }
+  .stages { order: 0; width: auto; }
+  .sala-body { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; }
+  .stage-wrap { grid-column: 1; grid-row: 1; }
+  .rail { grid-column: 2; grid-row: 1 / span 2; border-left: 1px solid var(--line); border-top: 0; }
+  .stage-foot { grid-column: 1; grid-row: 2; }
+  .hud { flex-wrap: nowrap; overflow-x: auto; display: flex; scrollbar-width: none; }
+  .kv { flex: 0 0 auto; }
+  .badge-live { display: flex; }
+  .cvwrap { height: clamp(200px, 56svh, 330px); }
+  .rail-scroll { overflow: auto; }
+  .plotbox { height: 120px; min-height: 120px; }
 }
 @media (prefers-reduced-motion: reduce) {
   * { animation-duration: .01ms !important; transition-duration: .06s !important; }
@@ -397,7 +511,36 @@ function fit(cv) {
   return { ctx, w, h };
 }
 
+/* LOD (level of detail) del lienzo: 0 = teléfono, 1 = tablet/apaisado, 2 = desktop.
+   Medido 11-dic: con la sala entera en 390×371 px, una sala con 19 rótulos llega a
+   densidad 13 rótulos/100k px² (ilegible) y las manillas se pisan. El detalle decorativo
+   se cae acá, en el motor, para no reescribir las 16 salas. */
+function lodOf(w, h) { return (w < 470 || h < 360) ? 0 : (w < 820 || h < 520) ? 1 : 2; }
+
+/* Encuadre por CAJA DE MUNDO en unidades físicas, ajustando en los DOS ejes.
+   El patrón viejo (escalar por el ancho y derivar el origen de `h - 52`) desbordaba el
+   alto en cuanto el lienzo se achicaba. `box` puede venir con los máximos alcanzables por
+   los sliders de la sala, así la trayectoria no «crece» fuera del cuadro a mitad del tiro. */
+function fitView(w, h, box, opts = {}) {
+  const lod = lodOf(w, h);
+  const m = Math.max(10, Math.round(Math.min(w, h) * 0.045));
+  const pad = Object.assign({ t: m + (lod === 0 ? 12 : 30), r: m, b: m + 18, l: m + 26 }, opts.pad || {});
+  const availW = Math.max(40, w - pad.l - pad.r);
+  const availH = Math.max(40, h - pad.t - pad.b);
+  const bw = Math.max(1e-6, box.x1 - box.x0), bh = Math.max(1e-6, box.y1 - box.y0);
+  const scale = Math.min(availW / bw, availH / bh);            // NUNCA un solo eje
+  const ox = pad.l + (availW - bw * scale) / 2 - box.x0 * scale;
+  const oy = pad.t + (availH - bh * scale) / 2 + box.y1 * scale;
+  return {
+    scale, ox, oy, lod, box: { x: pad.l, y: pad.t, w: availW, h: availH },
+    x: (xm) => ox + xm * scale,
+    y: (ym) => oy - ym * scale,
+    font: (base = 1) => Math.max(11, Math.round(Math.min(h / 26, w / 30) * base * 0.9)),
+  };
+}
+
 function bgScene(ctx, w, h, accent = C.teal) {
+  ctx.canvas.__tlab = 0;                       // presupuesto de rótulos: arranca el frame
   ctx.clearRect(0, 0, w, h);
   const g = ctx.createRadialGradient(w * 0.5, h * 0.1, 0, w * 0.5, h * 0.1, Math.max(w, h) * 1.1);
   g.addColorStop(0, "#0a1224");
@@ -418,6 +561,7 @@ function hexA(hex, a = 1) {
 }
 
 function grid(ctx, w, h, { step = 40, color = "rgba(80,110,170,.10)", axis = null } = {}) {
+  if (lodOf(w, h) === 0) step *= 2;            // en el teléfono la grilla densa es ruido
   ctx.save();
   ctx.strokeStyle = color;
   ctx.lineWidth = 1;
@@ -441,7 +585,14 @@ function grid(ctx, w, h, { step = 40, color = "rgba(80,110,170,.10)", axis = nul
 // esfera, el letero) el desplazamiento se calcula EN PANTALLA y se baja al
 // espacio local con la matriz inversa: comparar coordenadas locales contra el
 // ancho del lienzo las dejaba igual cortadas — y peor, centradas movidas.
-function text(ctx, s, x, y, { size = 12, color = C.dim, bold = false, align = "left", mono = true, alpha = 1 } = {}) {
+function text(ctx, s, x, y, { size = 12, color = C.dim, bold = false, align = "left", mono = true, alpha = 1, keep = false } = {}) {
+  const cv0 = ctx.canvas, W0 = cv0.__lw || cv0.width, H0 = cv0.__lh || cv0.height;
+  if (lodOf(W0, H0) === 0) {
+    // En teléfono: piso de 12 px (los 9-10 px del diseño de desktop son ilegibles a 30 cm)
+    // y presupuesto de 8 rótulos; `keep:true` es el rótulo que la etapa necesita sí o sí.
+    if (!keep) { cv0.__tlab = (cv0.__tlab || 0) + 1; if (cv0.__tlab > 8) return; }
+    if (size < 12) size = 12;
+  } else if (size < 11) size = 11;
   ctx.save();
   ctx.globalAlpha = alpha;
   ctx.fillStyle = color;
@@ -500,6 +651,21 @@ function text(ctx, s, x, y, { size = 12, color = C.dim, bold = false, align = "l
   ctx.fillText(str, x, y);
   if (window.__labHook) window.__labHook(ctx, str, bb[0], bb[1], bb[2], bb[3]);
   ctx.restore();
+}
+
+// Ancho REAL de un rótulo con las mismas reglas de `text()` (incluido el piso de 12 px
+// del LOD 0). Existe porque las tarjetas de las salas venían con ancho fijo en píxeles:
+// al subir la letra para el teléfono, el texto crecía y cruzaba el borde de su tarjeta
+// (medido en balistica y rotor). Una sala dimensiona su tarjeta midiendo antes de dibujar.
+function labelW(ctx, s, size = 12, bold = false, mono = true) {
+  const cv0 = ctx.canvas;
+  if (lodOf(cv0.__lw || cv0.width, cv0.__lh || cv0.height) === 0) { if (size < 12) size = 12; }
+  else if (size < 11) size = 11;
+  ctx.save();
+  ctx.font = `${bold ? "600 " : ""}${size}px ${mono ? "ui-monospace, SFMono-Regular, Menlo, monospace" : "system-ui, sans-serif"}`;
+  const w = ctx.measureText(String(s)).width;
+  ctx.restore();
+  return w;
 }
 
 // El auditor visual necesita la caja en coordenadas de pantalla (ve transform()).
@@ -750,6 +916,7 @@ class Trail {
 class Dust {
   constructor(n = 46) { this.p = []; for (let i = 0; i < n; i++) this.p.push({ x: Math.random(), y: Math.random(), r: 0.4 + Math.random() * 1.6, v: 0.02 + Math.random() * 0.06, a: 0.1 + Math.random() * 0.35, ph: Math.random() * TAU }); }
   draw(ctx, w, h, t, { color = "#9fc3ff" } = {}) {
+    if (lodOf(w, h) === 0) return;             // el polvo decorativo no paga su costo en el teléfono
     ctx.save();
     for (const d of this.p) {
       const x = ((d.x + t * d.v * 0.08) % 1) * w;
@@ -761,7 +928,7 @@ class Dust {
   }
 }
 
-window.LABCORE = { G, TAU, fmt, clamp, lerp, sgn, rad, deg, C, hexA, fit, bgScene, grid, text, cutRect, body, ball, arrow, rope, groundLine, dial, ringProgress, meter, Plot, Trail, Dust, mulberry32, setParams };
+window.LABCORE = { G, TAU, fmt, clamp, lerp, sgn, rad, deg, C, hexA, fit, fitView, lodOf, labelW, bgScene, grid, text, cutRect, body, ball, arrow, rope, groundLine, dial, ringProgress, meter, Plot, Trail, Dust, mulberry32, setParams };
 
 </script>
 <script>
@@ -1542,7 +1709,10 @@ const MANIP = {
     this.detach();
     this.cv = cv; this.room = room;
     cv.setAttribute("tabindex", "0");
-    cv.style.touchAction = "none";
+    // pan-y, no «none»: con none el teléfono no puede scrollear la página arrastrando
+    // sobre el lienzo, y en el móvil el lienzo ocupa 44 svh. Mientras se agarra una
+    // manilla se pasa a none (abajo, en _down) y se restaura al soltar. (§3.4 de la spec)
+    cv.style.touchAction = "pan-y";
     const pt = (e) => {
       const r = cv.getBoundingClientRect();
       return { x: e.clientX - r.left, y: e.clientY - r.top, id: e.pointerId };
@@ -1552,7 +1722,11 @@ const MANIP = {
       const p = pt(e);
       const h = this.hit(p);
       if (!h) return;
-      cv.setPointerCapture?.(e.pointerId);
+      cv.style.touchAction = "none";              // el gesto es de la manilla, no de la página
+      // setPointerCapture LANZA si el puntero ya no existe (p. ej. un pointerup perdido,
+      // o eventos sintéticos de prueba). Sin el try/catch el error cortaba _down ANTES de
+      // `this.active = …` y la manilla quedaba muerta sin ningún aviso en consola.
+      try { cv.setPointerCapture?.(e.pointerId); } catch (err) { /* sin captura: el drag sigue con los listeners de window */ }
       e.preventDefault();
       this.active = { h, last: p, t0: performance.now(), moved: 0 };
       this.hist = [{ ...p, t: performance.now() }];
@@ -1580,6 +1754,7 @@ const MANIP = {
     };
     this._up = (e) => {
       const a = this.active;
+      if (this.cv) this.cv.style.touchAction = "pan-y";
       if (!a) return;
       const p = pt(e);
       const v = this.velocity();
@@ -2285,11 +2460,12 @@ function salaHTML() {
     </header>
     <div class="sala-body">
       <div class="stage-wrap">
-        <div style="position:relative;min-height:0"><canvas id="stage"></canvas><div class="hud" id="hud"></div></div>
-        <div class="stage-foot">
-          <div class="formula" id="formula"></div>
-          <div class="plotbox" id="plots"></div>
-        </div>
+        <div class="hud" id="hud"></div>
+        <div class="cvwrap"><canvas id="stage"></canvas></div>
+      </div>
+      <div class="stage-foot">
+        <div class="formula" id="formula"></div>
+        <div class="plotbox" id="plots"></div>
       </div>
       <aside class="rail">
         <div class="rail-sec"><h4>Control de tiempo</h4><div class="transport" id="rail_transport"></div></div>
@@ -2829,8 +3005,19 @@ LAB.register({
     ctx.beginPath(); ctx.arc(kx, ky, 6, 0, TAU); ctx.fill(); ctx.stroke();
     ctx.restore();
     ctx.save();
-    cutRect(ctx, kx - 62, floorY + 6, 124, 18, 4, { fill: "rgba(8,14,26,.9)", stroke: hexA(C.green, 0.5), lw: 1 });
-    text(ctx, "ΣF = (" + fmt(s.fx, 1) + " , " + fmt(s.fy, 1) + ") N", kx, floorY + 15, { size: 10, color: C.green, align: "center" });
+    // La caja de ΣF era de 124 px fijos. En el teléfono el piso de 12 px del core agranda
+    // la cadena a ~174 px y salía por el borde de su propia tarjeta en las 5 etapas. Se
+    // dimensiona midiendo el texto efectivo y se la empuja dentro del lienzo.
+    const sfTxt = "ΣF = (" + fmt(s.fx, 1) + " , " + fmt(s.fy, 1) + ") N";
+    const sfW = Math.min(w - 16, labelW(ctx, sfTxt, 10) + 16);
+    // …y además no puede caer sobre el veredicto estructural, que vive abajo a la derecha
+    // (w−180, h−40, 168×26) por la misma franja: en las 5 etapas se montaba sobre él.
+    const mismaFranja = floorY + 6 + 20 >= h - 40;
+    const topeIzqVeredicto = w - 168 - 12 - 8;
+    const sfX = clamp(kx - sfW / 2, 8,
+      Math.max(8, mismaFranja ? Math.min(w - 8 - sfW, topeIzqVeredicto - sfW) : w - 8 - sfW));
+    cutRect(ctx, sfX, floorY + 6, sfW, 20, 4, { fill: "rgba(8,14,26,.9)", stroke: hexA(C.green, 0.5), lw: 1 });
+    text(ctx, sfTxt, sfX + sfW / 2, floorY + 15, { size: 10, color: C.green, align: "center" });
     ctx.restore();
 
     // anclajes (asas del experimento)
@@ -3561,18 +3748,26 @@ LAB.register({
   },
 
   /* ------------------------ dibujo ------------------------ */
+  /* Caja de mundo (R2/R3): plano de L=8 m con el tope de ángulo (70° → altura
+     7,5 m) más aire. El encuadre NO depende del ángulo actual: la escala es
+     constante y la punta nunca se sale al levantar el plano. En teléfono el
+     panel del gráfico se cae (R7: su información vive en el HUD — n, a medida,
+     g ± s_g — y en los grafos del sheet); la rampa usa todo el lienzo. */
+  worldBox() { return { x0: -0.7, y0: -0.45, x1: 8.7, y1: 8.2 }; },
+
   draw(ctx, w, h, t) {
     const s = this.state();
     bgScene(ctx, w, h, "#a3e635");
     grid(ctx, w, h, { step: 44 });
 
-    const gw = Math.max(230, Math.min(330, w * 0.34));    // panel del gráfico
-    const rx = 60, baseY = h - 70;
+    const lod = lodOf(w, h);
+    const gw = lod === 0 ? 0 : Math.max(230, Math.min(330, w * 0.34));    // panel del gráfico
+    const v = fitView(w, h, this.worldBox(), { pad: { r: gw + 40 } });
+    const F = Math.min(13, v.font());
     const th = rad(s.theta);
-    const Lpx = Math.min(w - gw - 150, 520);
-    const esc = Lpx / this.L;
-    const topX = rx + this.L * Math.cos(th) * esc, topY = baseY - this.L * Math.sin(th) * esc;
-    this.g = { w, h, rx, baseY, esc, th, topX, topY, gw, gx: w - gw + 18, gy: 62 };
+    const baseY = v.y(0), rx = v.x(0), esc = v.scale;
+    const topX = v.x(this.L * Math.cos(th)), topY = v.y(this.L * Math.sin(th));
+    this.g = { w, h, rx, baseY, esc: v.scale, th, topX, topY, gw, gx: w - gw + 18, gy: 62 };
 
     // plano
     ctx.save();
@@ -3580,9 +3775,14 @@ LAB.register({
     ctx.beginPath(); ctx.moveTo(rx, baseY); ctx.lineTo(topX, topY); ctx.lineTo(topX, baseY); ctx.closePath();
     ctx.fill(); ctx.stroke();
     ctx.restore();
-    groundLine(ctx, 24, w - gw - 40, baseY, { accent: hexA(C.faint, 0.9) });
-    text(ctx, "θ = " + fmt(s.theta, 1) + "°   sen θ = " + fmt(Math.sin(th), 4), w - gw - 16, baseY - 12, { size: 11, color: "#a3e635", mono: true, align: "right" });
-    text(ctx, "L = " + this.L + " m", (rx + topX) / 2 - 30, (baseY + topY) / 2 - 14, { size: 10, color: C.faint, mono: true });
+    groundLine(ctx, v.box.x, v.box.x + v.box.w, baseY, { accent: hexA(C.faint, 0.9) });
+    // En el teléfono esta franja se cae: «pendiente θ» y «sen θ» ya están en el HUD, con la
+    // misma precisión (d:1 y d:4), y dibujada sobre el lienzo queda SOBRE la trayectoria del
+    // carro — que siempre termina al pie de la rampa, justo acá (medido: solape 78 % en B y
+    // 90 % en D con la flecha «v»). En desktop se queda porque etiqueta el ángulo del dibujo.
+    if (lod > 0)
+      text(ctx, "θ = " + fmt(s.theta, 1) + "°   sen θ = " + fmt(Math.sin(th), 4), clamp(topX - 14, 44, w - 14), baseY - 12, { size: F, color: "#a3e635", mono: true, align: "right", keep: true });
+    if (lod > 0) text(ctx, "L = " + this.L + " m", (rx + topX) / 2 - 30, (baseY + topY) / 2 - 14, { size: 11, color: C.dim, mono: true });
 
     // carro sobre el plano. Como en rodadura: `x` es recorrido DESDE LA CIMA, así
     // que lo que falta al pie es L − x. Dibujar posOn(x) hacía que el carro
@@ -3595,23 +3795,37 @@ LAB.register({
     body(ctx, -CW / 2, -18, CW, 22, { fill: s.muk > 0 ? "#d9b48a" : "#cfe0f7", stroke: hexA("#a3e635", 0.9), lw: 2, r: 4, glow: s.midiendo ? 12 : 6 });
     text(ctx, fmt(s.m, 1) + " kg", 0, -6, { size: 11, color: "#08111f", bold: true, align: "center" });
     ctx.restore();
-    if (s.muk > 0) text(ctx, "con fricción μk = " + fmt(s.muk, 2), P.x - 40, P.y - 46, { size: 10, color: C.red });
-    if (this.suelta) arrow(ctx, P.x, P.y - 34, Math.cos(th) * clamp(s.v * 9, 8, 60), Math.sin(th) * clamp(s.v * 9, 8, 60), { color: C.green, lw: 2.6, label: "v " + fmt(s.v, 1), labelSize: 10 });
+    if (s.muk > 0 && lod > 0) text(ctx, "con fricción μk = " + fmt(s.muk, 2), P.x - 40, P.y - 46, { size: 11, color: C.red });
+    if (this.suelta) arrow(ctx, P.x, P.y - 34, Math.cos(th) * clamp(s.v * 9, 8, 60), Math.sin(th) * clamp(s.v * 9, 8, 60), { color: C.green, lw: 2.6, label: "v " + fmt(s.v, 1), labelSize: F });
 
     // manijas geométricas
-    this.g.tipAngle = { x: clamp(topX, rx + 30, w - gw - 40), y: clamp(topY, 44, baseY - 12) };
-    this.g.tipCart = { x: clamp(topX, rx + 30, w - gw - 40), y: clamp(topY - 22, 30, baseY) };
+    this.g.tipAngle = { x: clamp(topX, rx + 30, w - gw - 40 || w - 30), y: clamp(topY, v.box.y + 10, baseY - 12) };
+    // la manija del carro se apoya EN EL CARRO, corrida perpendicular a la hypotenusa:
+    // así nunca se enciman con la del ángulo (están a ~44 px, requisito ≥28) y
+    // sigue siendo agarrable en teléfono.
+    const nx0 = -Math.sin(th), ny0 = -Math.cos(th);          // normal a la rampa, hacia arriba
+    this.g.tipCart = { x: clamp(P.x + nx0 * 30, 26, w - 26), y: clamp(P.y - 12 + ny0 * 30, v.box.y + 10, baseY - 14) };
 
-    // ── panel: gráfico a vs sen θ con la recta ajustada ──
+    // ── panel: gráfico a vs sen θ con la recta ajustada — SOLO desktop/tablet.
+    // En teléfono (lod 0) se omite entero: n, «a medida» y g ± s_g ya están en la
+    // banda de lecturas, y dibujarlo dejaba la rampa a 10 px de ancho.
+    if (lod === 0) {
+      // resultado grande — el dato que la sala está pidiendo medir
+      const gTxt = s.n ? "g experimental = " + fmt(s.g, 3) + " ± " + fmt(s.s_g, 3) + " m/s²" : "g experimental = —";
+      cutRect(ctx, 22, 22, w - 44, 40, 10, { fill: C.panel, stroke: hexA(s.n >= 5 && s.errPct < 3 ? C.green : C.amber, 0.8) });
+      text(ctx, gTxt, 36, 48, { size: 12, color: s.n >= 5 && s.errPct < 3 ? C.green : C.amber, bold: true, keep: true });
+      this.drawBands(ctx, w, h, s, v, false);
+      return;
+    }
     const gx = this.g.gx, gy = this.g.gy, gwp = gw - 40, ghp = Math.max(150, h * 0.42);
     cutRect(ctx, gx - 26, gy - 34, gwp + 50, ghp + 116, 12, { fill: C.panel, stroke: hexA("#a3e635", 0.45) });
     text(ctx, "a (m/s²) vs sen θ", gx, gy - 16, { size: 11, color: C.faint });
-    const axX = (v) => gx + clamp(v, 0, 1) * gwp;
-    const axY = (v) => gy + ghp - clamp(v, 0, 11) / 11 * ghp;
+    const axX = (vv) => gx + clamp(vv, 0, 1) * gwp;
+    const axY = (vv) => gy + ghp - clamp(vv, 0, 11) / 11 * ghp;
     ctx.save();
     ctx.strokeStyle = hexA(C.faint, 0.35); ctx.lineWidth = 1;
-    for (let v = 0; v <= 1.001; v += 0.25) { ctx.beginPath(); ctx.moveTo(axX(v), gy); ctx.lineTo(axX(v), gy + ghp); ctx.stroke(); }
-    for (let v = 0; v <= 11; v += 2) { ctx.beginPath(); ctx.moveTo(gx, axY(v)); ctx.lineTo(gx + gwp, axY(v)); ctx.stroke(); }
+    for (let v2 = 0; v2 <= 1.001; v2 += 0.25) { ctx.beginPath(); ctx.moveTo(axX(v2), gy); ctx.lineTo(axX(v2), gy + ghp); ctx.stroke(); }
+    for (let v2 = 0; v2 <= 11; v2 += 2) { ctx.beginPath(); ctx.moveTo(gx, axY(v2)); ctx.lineTo(gx + gwp, axY(v2)); ctx.stroke(); }
     ctx.strokeStyle = hexA(C.faint, 0.8);
     ctx.beginPath(); ctx.moveTo(gx, gy + ghp); ctx.lineTo(gx + gwp, gy + ghp); ctx.stroke();
     ctx.beginPath(); ctx.moveTo(gx, gy); ctx.lineTo(gx, gy + ghp); ctx.stroke();
@@ -3619,7 +3833,7 @@ LAB.register({
     text(ctx, "0", gx - 8, gy + ghp + 12, { size: 9, color: C.faint, align: "right" });
     text(ctx, "1", gx + gwp, gy + ghp + 12, { size: 9, color: C.faint, align: "center" });
     text(ctx, "sen θ", gx + gwp - 4, gy + ghp + 26, { size: 10, color: C.faint, align: "right" });
-    for (let v = 0; v <= 10; v += 5) text(ctx, String(v), gx - 8, axY(v) + 4, { size: 9, color: C.faint, align: "right", mono: true });
+    for (let v2 = 0; v2 <= 10; v2 += 5) text(ctx, String(v2), gx - 8, axY(v2) + 4, { size: 10, color: C.dim, align: "right", mono: true });
 
     // recta teórica 9,80 (referencia) y recta ajustada
     ctx.save();
@@ -3653,23 +3867,30 @@ LAB.register({
     vis.forEach((r, i) => text(ctx, fmt(r.theta, 0) + "° → " + fmt(r.a, 3) + " (" + fmt(r.err, 1) + " %)",
       gx - 16 + 10 + (i % 2) * ((gwp + 30) / 2), ny + 18 + Math.floor(i / 2) * 15, { size: 10, color: C.dim, mono: true }));
 
-    // resultado grande
+    // resultado grande (desktop: lleva además el subtítulo)
     cutRect(ctx, 22, 22, Math.min(w - gw - 60, 360), 56, 10, { fill: C.panel, stroke: hexA(s.n >= 5 && s.errPct < 3 ? C.green : C.amber, 0.8) });
-    text(ctx, s.n ? "g experimental = " + fmt(s.g, 3) + " ± " + fmt(s.s_g, 3) + " m/s²" : "g experimental = —", 36, 44, { size: 15, color: s.n >= 5 && s.errPct < 3 ? C.green : C.amber, bold: true });
-    text(ctx, s.n ? s.n + " puntos · desvío " + fmt(s.errPct, 2) + " % respecto de 9,80" : "soltá el carro para medir", 36, 64, { size: 10, color: C.faint });
-    if (s.autoRun) text(ctx, "las primeras 3 bajadas son automáticas, de muestra: las tuyas valen igual", 22, 92, { size: 10, color: C.amber });
+    text(ctx, s.n ? "g experimental = " + fmt(s.g, 3) + " ± " + fmt(s.s_g, 3) + " m/s²" : "g experimental = —", 36, 44, { size: 14, color: s.n >= 5 && s.errPct < 3 ? C.green : C.amber, bold: true });
+    text(ctx, s.n ? s.n + " puntos · desvío " + fmt(s.errPct, 2) + " % respecto de 9,80" : "soltá el carro para medir", 36, 64, { size: 11, color: C.dim });
+    if (s.autoRun) text(ctx, "las primeras 3 bajadas son automáticas, de muestra: las tuyas valen igual", 22, 92, { size: 11, color: C.amber });
+    this.drawBands(ctx, w, h, s, v, true);
+  },
 
-    // bandas: masa y fricción
+  // bandas de masa y fricción (manillas de eje único): comparten código para que
+  // el teléfono y el desktop usen el mismo mapeo arrastre→valor.
+  drawBands(ctx, w, h, s, v, full) {
     const by = h - 26;
-    this.g.bandM = { x0: 60, x1: (w - gw) * 0.52, y: by };
-    this.g.bandF = { x0: (w - gw) * 0.56, x1: w - gw - 40, y: by };
+    const span = full ? w - Math.max(230, Math.min(330, w * 0.34)) : w;
+    this.g.bandM = { x0: 40, x1: 40 + (span - 80) * 0.45, y: by };
+    this.g.bandF = { x0: 40 + (span - 80) * 0.60, x1: span - 40, y: by };
     ctx.save();
     ctx.lineCap = "round"; ctx.lineWidth = 6;
     ctx.strokeStyle = hexA(C.blue, 0.32); ctx.beginPath(); ctx.moveTo(this.g.bandM.x0, by); ctx.lineTo(this.g.bandM.x1, by); ctx.stroke();
     ctx.strokeStyle = hexA(C.red, 0.32); ctx.beginPath(); ctx.moveTo(this.g.bandF.x0, by); ctx.lineTo(this.g.bandF.x1, by); ctx.stroke();
     ctx.restore();
-    text(ctx, "masa del carro", this.g.bandM.x0 + 4, by - 14, { size: 10, color: C.faint });
-    text(ctx, "fricción μk", this.g.bandF.x0 + 4, by - 14, { size: 10, color: C.faint });
+    if (full) {
+      text(ctx, "masa del carro", this.g.bandM.x0 + 4, by - 14, { size: 11, color: C.dim });
+      text(ctx, "fricción μk", this.g.bandF.x0 + 4, by - 14, { size: 11, color: C.dim });
+    }
     this.g.mx = this.g.bandM.x0 + (clamp(s.m, 1, 12) - 1) / 11 * (this.g.bandM.x1 - this.g.bandM.x0);
     this.g.fx = this.g.bandF.x0 + clamp(s.muk, 0, 0.25) / 0.25 * (this.g.bandF.x1 - this.g.bandF.x0);
   },
@@ -3852,25 +4073,35 @@ LAB.register({
   },
 
   /* ------------------------ dibujo ------------------------ */
+  /* Caja de mundo (R2/R3): cubre el ALCANCE Y ALTURA MÁXIMOS que permiten los
+     sliders de la sala — v0 tope 26 m/s → Rmax = 26²/9,80 = 69 m; θ tope 89° →
+     Hmax ≈ 34,5 m — con ±2 m de aire, NO el tiro actual. Así un tiro nunca se
+     sale del cuadro a mitad del vuelo (fitView encuadra esta caja en ambos ejes). */
+  worldBox() { return { x0: -14, y0: -1.2, x1: 71, y1: 36.5 }; },
+
   draw(ctx, w, h, t) {
     const s = this.sim.state();
-    const gy = h - 52;
-    const ox = Math.round(w * 0.30);                                  // honda, a 1/3: queda cuarto para retroceder
-    const scale = Math.min((w - ox - 26) / 43, (gy - 34) / 34.5);     // px/m, igual en x e y
-    const px = (xm) => ox + xm * scale;
-    const py = (ym) => gy - ym * scale;
-    const ax = ox, ay = gy - 46;                                      // ancla de la honda (horqueta)
-    const pullK = clamp(Math.hypot(ax - 10, h - ay - 8) / 22, 4, 14); // px por m/s de carga
+    const v = fitView(w, h, this.worldBox());
+    const lod = v.lod, F = Math.min(13, v.font());   // en desktop font() sale grande; los carteles chicos no lo aguantan
+    const px = (xm) => v.x(xm);
+    const py = (ym) => v.y(ym);
+    const gy = py(0);
+    const ox = px(0);
+    const ax = ox;                                                      // honda en x=0
+    const ay = gy - Math.max(16, Math.min(46, v.scale * 1.6));          // ancla de la horqueta
+    // px por m/s de carga: con el retroceso máximo (hasta el canto del área de
+    // mundo) la honda llega justo al tope del slider, 26 m/s, en todo tamaño.
+    const pullK = clamp((ax - v.box.x) / 26, 1.4, 14);
     const band = { x0: 30, x1: w - 30, y: h - 14 };
-    this.g = { w, h, gy, scale, ox, px, py, ax, ay, pullK, band };
+    this.g = { w, h, gy, scale: v.scale, ox, px, py, ax, ay, pullK, band };
 
-    // suelo + regla de distancias
-    groundLine(ctx, 12, w - 12, gy, { accent: hexA(C.faint, 0.9) });
-    for (let m = 0; m <= 45; m += 5) {
+    // suelo + regla de distancias (los NÚMEROS de la regla son decorativos: solo desktop)
+    groundLine(ctx, v.box.x, v.box.x + v.box.w, gy, { accent: hexA(C.faint, 0.9) });
+    for (let m = 0; m <= 70; m += 5) {
       const gx = px(m); if (gx > w - 14) break; if (gx < 14) continue;
       ctx.strokeStyle = hexA(C.faint, 0.5); ctx.lineWidth = 1;
       ctx.beginPath(); ctx.moveTo(gx, gy + 3); ctx.lineTo(gx, gy + 8); ctx.stroke();
-      if (m % 10 === 0) text(ctx, m + " m", gx, gy + 18, { size: 9, color: C.faint, align: "center" });
+      if (m % 10 === 0 && lod > 0) text(ctx, m + " m", gx, gy + 18, { size: 11, color: C.dim, align: "center" });
     }
 
     // muro (se dibuja: es el juez de la misión)
@@ -3881,8 +4112,12 @@ LAB.register({
       ctx.strokeStyle = hexA(C.amber, 0.65); ctx.lineWidth = 1.5;
       ctx.fillRect(wx - 7, wy, 14, gy - wy); ctx.strokeRect(wx - 7, wy, 14, gy - wy);
       for (let yy = wy + 8; yy < gy - 2; yy += 9) { ctx.strokeStyle = hexA(C.faint, 0.35); ctx.beginPath(); ctx.moveTo(wx - 6, yy); ctx.lineTo(wx + 6, yy); ctx.stroke(); }
-      text(ctx, "muro " + fmt(this.wallH, 1) + " m", wx, wy - 10, { size: 10, color: C.amber, align: "center" });
-      text(ctx, "x = " + fmt(this.wallX, 2) + " m", wx, gy + 30, { size: 9, color: C.faint, align: "center" });
+      // en teléfono el valor del muro lo da la etiqueta de su manilla (abajo);
+      // acá se calla para no duplicar ni chocar con la regla.
+      if (lod > 0) {
+        text(ctx, "muro " + fmt(this.wallH, 1) + " m", wx, wy - 10, { size: 12, color: C.amber, align: "center" });
+        text(ctx, "x = " + fmt(this.wallX, 2) + " m", wx, gy + 30, { size: 11, color: C.dim, align: "center" });
+      }
       ctx.restore();
     }
 
@@ -3894,7 +4129,7 @@ LAB.register({
     ctx.fillRect(tx - 11, gy - 40, 22, 40); ctx.strokeRect(tx - 11, gy - 40, 22, 40);
     ctx.strokeStyle = hexA("#0a1424", 0.5);
     ctx.strokeRect(tx - 5, gy - 32, 10, 24);
-    text(ctx, fmt(this.sim.target, 1) + " m", tx, gy - 50, { size: 10, color: s.hit ? C.green : this.acento, bold: true, align: "center" });
+    text(ctx, fmt(this.sim.target, 1) + " m", tx, gy - 50, { size: F, color: s.hit ? C.green : this.acento, bold: true, align: "center", keep: true });
     if (this.hitPulse > 0) { ctx.globalAlpha = this.hitPulse; ctx.strokeStyle = C.green; ctx.lineWidth = 3; ctx.strokeRect(tx - 15, gy - 44, 30, 48); ctx.restore(); }
     else ctx.restore();
 
@@ -3929,18 +4164,23 @@ LAB.register({
     if (this.aiming) {
       const thv = rad(this.sim.th);
       const len = this.sim.v0 * this.g.pullK;
-      arrow(ctx, ax, ay, Math.cos(thv) * len, -Math.sin(thv) * len, { color: C.green, lw: 3, label: "v0 = " + fmt(this.sim.v0, 1) + " m/s · θ = " + fmt(this.sim.th, 1) + "°" });
+      arrow(ctx, ax, ay, Math.cos(thv) * len, -Math.sin(thv) * len, { color: C.green, lw: 3, labelSize: F, label: "v0 = " + fmt(this.sim.v0, 1) + " m/s · θ = " + fmt(this.sim.th, 1) + "°" });
     }
 
     // banners de resultado
     if (this.flash > 0) {
+      const msg = "¡CHOCÓ! pasaba a " + fmt(this.blockAt, 2) + " m";
+      const bwid = Math.min(w - 20, msg.length * (lod === 0 ? 8.2 : 7) + 24);   // tarjeta ancho texto: sin cruces
       ctx.save(); ctx.globalAlpha = this.flash;
-      cutRect(ctx, px(this.wallX) - 84, py(this.wallH) - 34, 168, 26, 6, { fill: "rgba(8,14,26,.92)", stroke: C.red, lw: 1.5, glow: 16 });
-      text(ctx, "¡CHOCÓ! pasaba a " + fmt(this.blockAt, 2) + " m", px(this.wallX), py(this.wallH) - 17, { size: 11, color: "#ffd7d7", bold: true, align: "center" });
+      cutRect(ctx, clamp(px(this.wallX) - bwid / 2, 8, w - bwid - 8), py(this.wallH) - 38, bwid, 26, 6, { fill: "rgba(8,14,26,.92)", stroke: C.red, lw: 1.5, glow: 16 });
+      text(ctx, msg, clamp(px(this.wallX), bwid / 2 + 10, w - bwid / 2 - 10), py(this.wallH) - 20, { size: 12, color: "#ffd7d7", bold: true, align: "center" });
       ctx.restore();
     }
     if (s.landed) {
-      text(ctx, "alcance " + fmt(s.R, 2) + " m " + (s.hit ? "→ ¡BLANCO!" : "→ afuera"), px(Math.min(s.R, this.sim.target)), gy - 62, { size: 11, color: s.hit ? C.green : C.faint, bold: s.hit, align: "center" });
+      // el resultado del tiro, arriba de la etiqueta del blanco (12 px de respiro vertical)
+      text(ctx, "alcance " + fmt(s.R, 2) + " m " + (s.hit ? "→ ¡BLANCO!" : "→ afuera"),
+        clamp(px(Math.min(s.R, this.sim.target)), 100, w - 100), gy - 66,
+        { size: F, color: s.hit ? C.green : C.dim, bold: s.hit, align: "center", keep: true });
     }
 
     // franja del muro (handle band)
@@ -3950,7 +4190,7 @@ LAB.register({
     ctx.fillStyle = grad; ctx.fillRect(band.x0, band.y - 5, band.x1 - band.x0, 7);
     const kx = band.x0 + (this.wallH / 14) * (band.x1 - band.x0);
     ctx.fillStyle = C.ink; ctx.beginPath(); ctx.arc(kx, band.y, 7, 0, TAU); ctx.fill();
-    text(ctx, "muro = " + fmt(this.wallH, 1) + " m", kx, band.y - 30, { size: 10, color: C.amber, align: "center" });
+    text(ctx, "muro = " + fmt(this.wallH, 1) + " m", clamp(kx, 56, w - 56), band.y - 30, { size: F, color: C.amber, align: "center", keep: true });
     ctx.restore();
   },
 
@@ -4180,33 +4420,45 @@ LAB.register({
   },
 
   /* ------------------------ dibujo ------------------------ */
+  /* Caja de mundo (R2/R3): ancho del río d=120 m + margen, deriva observable
+     −50..+125 m (el rango donde la travesía se decide; más allá el bote se
+     dibuja clavado en el canto pero el número real sigue en el HUD). Todo
+     pasa por fitView: las orillas nunca se cortan en teléfono. */
+  worldBox() { return { x0: -50, y0: -6, x1: 125, y1: 132 }; },
+
   draw(ctx, w, h, t) {
     const s = this.sim.state();
     bgScene(ctx, w, h, C.teal);
     grid(ctx, w, h, { step: 44 });
 
-    const top = 54, bot = h - 74;                      // orillas
-    const esc = clamp((bot - top) / (s.d * 1.12), 0.8, 4.2);
-    const cxr = w * 0.46;
-    const yOf = (sw) => bot - sw * esc;
-    const xOf = (dr) => cxr + dr * esc;
-    this.g = { w, h, top, bot, esc, cxr, yOf, xOf, d: s.d };
+    const v = fitView(w, h, this.worldBox());
+    const lod = v.lod, F = Math.min(13, v.font());   // en desktop font() sale grande; los carteles chicos no lo aguantan
+    const esc = v.scale;
+    const top = v.y(s.d), bot = v.y(0);              // orillas lejanas / de salida
+    const cxr = v.x(0);                              // línea de cruce recto (deriva 0)
+    const yOf = (sw) => v.y(sw);
+    // deriva más allá de la caja: el trazo se clava en el canto (el número real vive en el HUD)
+    const xDraw = (dr) => clamp(v.x(dr), v.box.x + 14, w - 14);
+    this.g = { w, h, top, bot, esc, cxr, yOf, xOf: xDraw, d: s.d };
 
     // aguas
     ctx.save();
-    ctx.fillStyle = hexA(C.teal, 0.13); ctx.fillRect(20, top, w - 40, bot - top);
+    ctx.fillStyle = hexA(C.teal, 0.13); ctx.fillRect(v.box.x, top, v.box.w, bot - top);
     ctx.strokeStyle = hexA(C.teal, 0.5); ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.moveTo(20, top); ctx.lineTo(w - 20, top); ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(20, bot); ctx.lineTo(w - 20, bot); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(v.box.x, top); ctx.lineTo(v.box.x + v.box.w, top); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(v.box.x, bot); ctx.lineTo(v.box.x + v.box.w, bot); ctx.stroke();
     ctx.restore();
-    text(ctx, "aguas arriba ←", 30, top - 10, { size: 10, color: C.faint });
-    text(ctx, "→ deriva", w - 30, top - 10, { size: 10, color: C.faint, align: "right" });
+    if (lod > 0) {                                      // ornamento: se cae en teléfono
+      text(ctx, "aguas arriba ←", v.box.x + 8, top - 10, { size: 11, color: C.dim });
+      text(ctx, "→ deriva", v.box.x + v.box.w - 8, top - 10, { size: 11, color: C.dim, align: "right" });
+    }
 
     // corriente: flechas de agua que corren (en la cámara del bote se ven mover)
     const shift = this.cam === "bote" ? (this.reloj * s.vc * esc * 6) % 90 : 0;
     ctx.save();
-    for (let r = 0; r < 5; r++) {
-      const yy = top + 26 + r * ((bot - top - 40) / 4);
+    const rows = lod === 0 ? 3 : 5;
+    for (let r = 0; r < rows; r++) {
+      const yy = top + 22 + r * ((bot - top - 36) / (rows - 1));
       for (let k = -1; k < (w - 60) / 90 + 1; k++) {
         const xx = 40 + k * 90 + shift;
         if (xx < 26 || xx > w - 46) continue;
@@ -4222,20 +4474,20 @@ LAB.register({
     ctx.fillStyle = hexA(C.green, 0.25); ctx.strokeStyle = C.green; ctx.lineWidth = 2;
     ctx.fillRect(cxr - 26, top - 12, 52, 12); ctx.strokeRect(cxr - 26, top - 12, 52, 12);
     ctx.restore();
-    text(ctx, "muelle (enfrente)", cxr, top - 22, { size: 10, color: C.green, align: "center" });
+    text(ctx, "muelle (enfrente)", cxr, top - 22, { size: F, color: C.green, align: "center", keep: true });
 
-    // rastro de la travesía
+    // rastro de la travesía (los puntos fuera de la caja se dibujan clavados en el canto)
     if (this.rastro.length > 1) {
       ctx.save();
       ctx.strokeStyle = hexA(C.amber, 0.8); ctx.lineWidth = 2.2;
       ctx.beginPath();
-      this.rastro.forEach(([dr, sw], i) => { const X = xOf(dr), Y = yOf(sw); i ? ctx.lineTo(X, Y) : ctx.moveTo(X, Y); });
+      this.rastro.forEach(([dr, sw], i) => { const X = xDraw(dr), Y = yOf(sw); i ? ctx.lineTo(X, Y) : ctx.moveTo(X, Y); });
       ctx.stroke();
       ctx.restore();
     }
 
     // bote
-    const bx = this.cam === "bote" ? cxr : xOf(s.drift);
+    const bx = this.cam === "bote" ? cxr : xDraw(s.drift);
     const by = this.cam === "bote" ? bot - (s.sw + (s.d - s.sw) * 0) * esc : yOf(s.sw);
     const rum = rad(-90 + s.aim);                      // -90 = cruzar derecho (hacia arriba en pantalla)
     ctx.save();
@@ -4247,24 +4499,30 @@ LAB.register({
     ctx.restore();
     const B = { x: bx, y: this.cam === "bote" ? bot - 60 : by };
     // vector proa (lo que el alumno agarra) y vector corriente
-    const tipX = B.x + Math.cos(rum) * clamp(s.vn * 17, 26, 92);
-    const tipY = B.y + Math.sin(rum) * clamp(s.vn * 17, 26, 92);
-    arrow(ctx, B.x, B.y, tipX - B.x, tipY - B.y, { color: C.amber, lw: 3.2, label: "vn " + fmt(s.vn, 1), labelSize: 11, glow: 12 });
-    arrow(ctx, B.x, B.y, clamp(s.vc * 20, 8, 74), 0, { color: C.blue, lw: 2.6, label: "vc " + fmt(s.vc, 1), labelSize: 11 });
-    this.g.tip = { x: clamp(tipX, 26, w - 26), y: clamp(tipY, top - 30, bot + 30) };
+    const tipX = clamp(B.x + Math.cos(rum) * clamp(s.vn * 17, 26, 92), v.box.x + 20, w - 34);
+    const tipY = clamp(B.y + Math.sin(rum) * clamp(s.vn * 17, 26, 92), top - 34, bot + 30);
+    arrow(ctx, B.x, B.y, tipX - B.x, tipY - B.y, { color: C.amber, lw: 3.2, label: "vn " + fmt(s.vn, 1), labelSize: F, glow: 12 });
+    arrow(ctx, B.x, B.y, clamp(s.vc * 20, 8, 74), 0, { color: C.blue, lw: 2.6, label: "vc " + fmt(s.vc, 1), labelSize: F });
+    this.g.tip = { x: tipX, y: tipY };
     this.g.B = B;
 
     // resultante respecto de la tierra
     const gxx = Math.cos(rum) * s.vn + s.vc, gyy = Math.sin(rum) * s.vn;
-    arrow(ctx, B.x, B.y, gxx * 15, gyy * 15, { color: C.violet, lw: 2.4, dash: [4, 4], label: "v tierra", labelSize: 10 });
+    if (lod > 0) arrow(ctx, B.x, B.y, gxx * 15, gyy * 15, { color: C.violet, lw: 2.4, dash: [4, 4], label: "v tierra", labelSize: 11 });
 
     // letreros de estado
     if (!s.valid) {
-      cutRect(ctx, 22, h - 52, Math.min(w - 44, 430), 40, 9, { fill: C.panel, stroke: hexA(C.red, 0.8) });
-      text(ctx, "imposible: la corriente (" + fmt(s.vc, 1) + " m/s) es más rápida que tu bote", 36, h - 30, { size: 12, color: C.red });
+      const msg = lod === 0
+        ? "imposible: corriente " + fmt(s.vc, 1) + " > bote " + fmt(s.vn, 1)
+        : "imposible: la corriente (" + fmt(s.vc, 1) + " m/s) es más rápida que tu bote";
+      const bwid = Math.min(w - 44, msg.length * (lod === 0 ? 7.6 : 7.4) + 26);
+      cutRect(ctx, 22, h - 52, bwid, 40, 9, { fill: C.panel, stroke: hexA(C.red, 0.8) });
+      text(ctx, msg, 36, h - 30, { size: 12, color: C.red, keep: true });
     } else if (s.crossed) {
-      cutRect(ctx, 22, h - 52, 330, 40, 9, { fill: C.panel, stroke: hexA(C.green, 0.8) });
-      text(ctx, "cruzaste en " + fmt(s.t, 1) + " s · deriva " + fmt(s.drift, 1) + " m", 36, h - 30, { size: 12, color: C.green });
+      const msg = "cruzaste en " + fmt(s.t, 1) + " s · deriva " + fmt(s.drift, 1) + " m";
+      const bwid = msg.length * (lod === 0 ? 8.2 : 7) + 24;
+      cutRect(ctx, 22, h - 52, Math.min(w - 44, bwid), 40, 9, { fill: C.panel, stroke: hexA(C.green, 0.8) });
+      text(ctx, msg, 36, h - 30, { size: 12, color: C.green, keep: true });
     }
 
     // bandas de control (corriente y velocidad del bote)
@@ -4276,8 +4534,10 @@ LAB.register({
     ctx.strokeStyle = hexA(C.blue, 0.32); ctx.beginPath(); ctx.moveTo(this.g.bandC.x0, by0); ctx.lineTo(this.g.bandC.x1, by0); ctx.stroke();
     ctx.strokeStyle = hexA(C.amber, 0.32); ctx.beginPath(); ctx.moveTo(this.g.bandN.x0, by0); ctx.lineTo(this.g.bandN.x1, by0); ctx.stroke();
     ctx.restore();
-    text(ctx, "corriente vc", this.g.bandC.x0 + 4, by0 - 14, { size: 10, color: C.faint });
-    text(ctx, "bote vn", this.g.bandN.x0 + 4, by0 - 14, { size: 10, color: C.faint });
+    if (lod > 0) {
+      text(ctx, "corriente vc", this.g.bandC.x0 + 4, by0 - 14, { size: 11, color: C.dim });
+      text(ctx, "bote vn", this.g.bandN.x0 + 4, by0 - 14, { size: 11, color: C.dim });
+    }
     this.g.cx = this.g.bandC.x0 + (s.vc / 4) * (this.g.bandC.x1 - this.g.bandC.x0);
     this.g.nx = this.g.bandN.x0 + (s.vn / 6) * (this.g.bandN.x1 - this.g.bandN.x0);
   },
@@ -4416,49 +4676,74 @@ LAB.register({
   },
 
   /* ------------------------ dibujo ------------------------ */
+  /* Caja de mundo (R2/R3): el arco llega hasta 40 m (tope del slider/nudge) y
+     hay 1 m extra de carro; el aire cubre carro + pesas + banners. fitView
+     encuadra en ambos ejes: nada se sale en teléfono (390×~371) ni en desktop. */
+  worldBox() { return { x0: -1, y0: -0.2, x1: 42, y1: 7 }; },
+
   draw(ctx, w, h, t) {
     const s = this.sim.state();
-    const gy = h - 66;
-    const scale = clamp((w - 200) / (this.gate + 8), 8, 34);          // px por metro
-    const ox = 70;                                                    // x del origen (m=0)
-    const sx = (xm) => ox + xm * scale;
+    const v = fitView(w, h, this.worldBox());
+    const lod = v.lod, F = Math.min(13, v.font());   // en desktop font() sale grande; los carteles chicos no lo aguantan
+    const gy = v.y(0);
+    const scale = v.scale;
+    const ox = v.x(0);                                                  // x del origen (m=0)
+    const sx = (xm) => v.x(xm);
     const mBlock = this.mTotal();
     const cargadas = this.pesas.filter((p) => p.on).length;
-    const bw = 68, bh = 40 + 6 * cargadas;
+    const bw = clamp(2.3 * scale, 44, 68), bh = 40 + 6 * cargadas;
     const bx = sx(s.x), by = gy - bh / 2;
     this.g = { w, h, ground: gy, scale, ox, sx, bx, by, bw, bh, mBlock };
 
-    // piso con rugosidad visible (μ cambia la textura)
+    // piso: línea de referencia + terreno sombreado hacia la banda de fricción
     ctx.save();
-    const mu = this.sim.muk;
-    groundLine(ctx, 20, w - 20, gy, { accent: hexA(C.faint, 0.9) });
-    for (let i = 0; i < 160; i++) {
-      const px = 24 + ((i * 37) % (w - 60));
-      const dd = 2 + ((i * 13) % 5);
-      if (dd / 7 > 1 - mu * 1.15) {
-        ctx.fillStyle = hexA(mu > 0.45 ? C.amber : C.blue, 0.28);
-        ctx.fillRect(px, gy + 4 + ((i * 7) % 14), 2 + mu * 3, 2);
-      }
-    }
+    ctx.fillStyle = "rgba(14,22,38,.55)";
+    ctx.fillRect(v.box.x, gy + 2, v.box.w, Math.max(0, h - 34 - gy));
     ctx.restore();
+    groundLine(ctx, v.box.x, v.box.x + v.box.w, gy, { accent: hexA(C.faint, 0.9) });
+    for (let m = 0; m <= 40; m += 5) {                                  // regla de distancias
+      const gx = sx(m); if (gx > w - 12) break;
+      ctx.strokeStyle = hexA(C.faint, 0.55); ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(gx, gy + 3); ctx.lineTo(gx, gy + 9); ctx.stroke();
+      if (m % 10 === 0 && lod > 0) text(ctx, m + " m", gx, gy + 21, { size: 11, color: C.dim, align: "center" });
+    }
+    const mu = this.sim.muk;
+    if (lod > 0) {
+      ctx.save();
+      for (let i = 0; i < 160; i++) {
+        const px = 24 + ((i * 37) % (w - 60));
+        const dd = 2 + ((i * 13) % 5);
+        if (dd / 7 > 1 - mu * 1.15) {
+          ctx.fillStyle = hexA(mu > 0.45 ? C.amber : C.blue, 0.28);
+          ctx.fillRect(px, gy + 4 + ((i * 7) % 14), 2 + mu * 3, 2);
+        }
+      }
+      ctx.restore();
+    }
 
-    // arco de meta
+    // arco de meta (poste proporcional al lienzo; el valor vive en su cartel)
     const gx = sx(this.gate);
+    const postH = clamp(scale * 3.2, 70, 108);
     ctx.save();
     ctx.strokeStyle = this.vGate === null ? hexA(C.violet, 0.85) : hexA(C.green, 0.9);
     ctx.lineWidth = 3; ctx.setLineDash([7, 6]);
-    ctx.beginPath(); ctx.moveTo(gx, gy); ctx.lineTo(gx, gy - 108); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(gx, gy); ctx.lineTo(gx, gy - postH); ctx.stroke();
     ctx.setLineDash([]);
     ctx.fillStyle = this.vGate === null ? C.violet : C.green;
-    ctx.fillRect(gx - 26, gy - 132, 52, 20);
-    text(ctx, this.vGate === null ? fmt(this.gate, 0) + " m" : "v = " + fmt(this.vGate, 2), gx, gy - 118, { size: 11, color: "#06121a", bold: true, align: "center" });
+    const gateTxt = this.vGate === null ? fmt(this.gate, 0) + " m" : "v = " + fmt(this.vGate, 2);
+    const signW = Math.max(52, gateTxt.length * (F + 1) * 0.72 + 12);   // cartel ancho-texto
+    ctx.fillRect(gx - signW / 2, gy - postH - 24, signW, 20);
+    // el cartel del arco dice distancia ANTES de pasar y la velocidad medida después;
+    // durante el destello «¡SE SOLTÓ!» se calla un frame para no sumar rótulos.
+    if (this.breakaway <= 0)
+      text(ctx, gateTxt, gx, gy - postH - 10, { size: F + 1, color: "#06121a", bold: true, align: "center", keep: true });
     ctx.restore();
 
     // estela
     if (this.rt.showT !== false) this.trail.draw(ctx, { color: this.acento, lw: 2 });
 
     // carro
-    const wheels = [[-bw / 2 + 16, bh / 2], [bw / 2 - 16, bh / 2]];
+    const wheels = [[-bw / 2 + bw * 0.22, bh / 2], [bw / 2 - bw * 0.22, bh / 2]];
     body(ctx, bx, by, bw, bh, { fill: "#cfe0f7", stroke: hexA(this.acento, 0.9), lw: 2, r: 5, glow: 12 + this.flash * 20, angle: 0 });
     wheels.forEach(([dx, dy]) => {
       ctx.save(); ctx.fillStyle = "#0b1220"; ctx.strokeStyle = hexA(C.ink, .6);
@@ -4469,27 +4754,34 @@ LAB.register({
       ctx.lineTo(bx + dx + Math.cos(a) * 6, by - bh / 2 + dy + 6 + Math.sin(a) * 6);
       ctx.stroke(); ctx.restore();
     });
-    text(ctx, mBlock + " kg", bx, by + 4, { size: 12, color: "#0a1424", bold: true, align: "center" });
+    if (lod > 0) text(ctx, mBlock + " kg", bx, by + 4, { size: 12, color: "#0a1424", bold: true, align: "center", keep: true });
 
-    // pesas cargadas sobre el carro
+    // pesas cargadas sobre el carro (la chapa «10» es adorno: solo desktop)
     this.pesas.filter((p) => p.on).forEach((p, i) => {
-      body(ctx, bx - 20 + (i % 2) * 40, by - bh / 2 - 12 - Math.floor(i / 2) * 24, 34, 20, { fill: "#6f86b8", stroke: hexA(C.amber, .8), lw: 1.5, r: 3, label: "10" });
+      body(ctx, bx - 20 + (i % 2) * 40, by - bh / 2 - 12 - Math.floor(i / 2) * 24, 34, 20, { fill: "#6f86b8", stroke: hexA(C.amber, .8), lw: 1.5, r: 3, label: lod > 0 ? "10" : undefined });
     });
 
-    // pesas en el estante (arrastrables)
+    // pesas en el estante, arriba a la izquierda (arrastrables; en teléfono es
+    // franja alta libre: abajo está el carro y su banda)
+    const shelfY = v.box.y + 14;
     const off = this.pesas.filter((p) => !p.on);
     off.forEach((p, i) => {
-      const hx = p.drag ? p.x : 26 + i * 30, hy = p.drag ? p.y : gy - 18;
+      const hx = p.drag ? p.x : 26 + i * 30, hy = p.drag ? p.y : shelfY;
       p.hx = hx; p.hy = hy;
       body(ctx, hx, hy, 26, 18, { fill: p.drag ? "#8fa9dd" : "#54689a", stroke: hexA(C.amber, p.drag ? 1 : .5), lw: 1.5, r: 3, glow: p.drag ? 16 : 0 });
     });
 
-    // vectores (DCL en vivo)
+    // vectores (DCL en vivo). N y mg son secundarios: en teléfono se caen (R7);
+    // F y f — las que la etapa pide medir — nunca.
+    const est0 = Math.abs(s.sum) < 1e-9 && Math.abs(s.v) < 1e-9;
     if (this.rt.showV !== false) {
       const k = clamp(160 / Math.max(80, s.N), 0.5, 2.4);
-      arrow(ctx, bx, by, 0, s.N * k * 0.5, { color: C.blue, label: "N=" + fmt(s.N, 0) + " N" });
-      arrow(ctx, bx, by, 0, -s.m * G * k * 0.5, { color: C.red, label: "mg=" + fmt(s.m * G, 0) + " N" });
-      arrow(ctx, bx - 4, by - 2, s.f * k * 0.9, 0, { color: "#b48cff", label: "f=" + fmt(Math.abs(s.f), 1) + " N" });
+      if (lod > 0) {
+        arrow(ctx, bx, by, 0, s.N * k * 0.5, { color: C.blue, label: "N=" + fmt(s.N, 0) + " N", labelSize: 12 });
+        arrow(ctx, bx, by, 0, -s.m * G * k * 0.5, { color: C.red, label: "mg=" + fmt(s.m * G, 0) + " N", labelSize: 12 });
+      }
+      // en reposo el banner «ESTÁTICO · f = −F» ya dice el valor: no se repite
+      arrow(ctx, bx - 4, by - 2, clamp(s.f * k * 0.9, -70, 70), 0, { color: "#b48cff", label: lod === 0 && est0 ? "" : "f=" + fmt(Math.abs(s.f), 1) + " N", labelSize: F });
     }
     // flecha de fuerza: LA pieza arrastrable, en la convención de texto: el vector
     // sale del cuerpo hacia la derecha y se agarra de la PUNTA. La escala se fija
@@ -4501,23 +4793,27 @@ LAB.register({
     const len = s.F * fS;
     arrow(ctx, face, by - 4, len, 0, { color: C.green, lw: 5 });
     this.g.tipX = face + len; this.g.tipY = by - 4; this.g.fS = fS;
-    text(ctx, "F = " + fmt(s.F, 1) + " N", this.g.tipX, this.g.tipY - 20, { size: 13, color: C.green, bold: true, align: "center" });
+    text(ctx, "F = " + fmt(s.F, 1) + " N", clamp(this.g.tipX, 56, w - 56), this.g.tipY - 20, { size: F + 1, color: C.green, bold: true, align: "center", keep: true });
 
-    // banner de régimen: el momento del despegue
-    const estatico = Math.abs(s.sum) < 1e-9 && Math.abs(s.v) < 1e-9;
+    // banner de régimen: el momento del despegue (centro clamado: cerca del
+    // origen la tarjeta no puede salirse del lienzo ni cruzar su rótulo)
+    const estatico = est0;
     if (estatico) {
       const aguantando = Math.abs(s.F) > 1e-9;
+      const cx0 = clamp(bx, 88, w - 88);
       ctx.save();
       ctx.globalAlpha = 0.9;
-      cutRect(ctx, bx - 78, gy - bh - 62, 156, 26, 6, { fill: "rgba(8,14,26,.9)", stroke: hexA(C.amber, .6), lw: 1 });
-      text(ctx, aguantando ? "ESTÁTICO · f = −F" : "en reposo", bx, gy - bh - 45, { size: 11, color: C.amber, bold: true, align: "center" });
+      cutRect(ctx, cx0 - 78, gy - bh - 62, 156, 26, 6, { fill: "rgba(8,14,26,.9)", stroke: hexA(C.amber, .6), lw: 1 });
+      text(ctx, aguantando ? "ESTÁTICO · f = −F" : "en reposo", cx0, gy - bh - 45, { size: F, color: C.amber, bold: true, align: "center", keep: true });
       ctx.restore();
-      text(ctx, "|F| ≤ μs·N = " + fmt(s.fs, 1) + " N", bx, gy - bh - 72, { size: 10, color: C.faint, align: "center" });
+      if (lod > 0) text(ctx, "|F| ≤ μs·N = " + fmt(s.fs, 1) + " N", cx0, gy - bh - 72, { size: 11, color: C.dim, align: "center" });
     }
     if (this.breakaway > 0) {
+      const cx0 = clamp(bx, 80, w - 80);
+      const bbw = Math.max(140, "¡SE SOLTÓ! f = μk·N".length * F * 0.72 + 16);
       ctx.save(); ctx.globalAlpha = this.breakaway;
-      cutRect(ctx, bx - 70, gy - bh - 100, 140, 26, 6, { fill: "rgba(53,208,186,.16)", stroke: this.acento, lw: 1.5, glow: 18 });
-      text(ctx, "¡SE SOLTÓ! f = μk·N", bx, gy - bh - 83, { size: 11, color: "#d9fff7", bold: true, align: "center" });
+      cutRect(ctx, cx0 - bbw / 2, gy - bh - 100, bbw, 26, 6, { fill: "rgba(53,208,186,.16)", stroke: this.acento, lw: 1.5, glow: 18 });
+      text(ctx, "¡SE SOLTÓ! f = μk·N", cx0, gy - bh - 83, { size: F, color: "#d9fff7", bold: true, align: "center" });
       ctx.restore();
     }
     // franja de fricción (arrastrable)
@@ -4529,9 +4825,11 @@ LAB.register({
     const kx = 60 + (this.sim.muk / 0.8) * (w - 120);
     this.g.band = { x0: 40, x1: w - 40, y: bandY };
     ctx.fillStyle = C.ink; ctx.beginPath(); ctx.arc(kx, bandY, 7, 0, TAU); ctx.fill();
-    text(ctx, "piso · μk = " + fmt(this.sim.muk, 2) + "  (μs = " + fmt(this.sim.mus, 2) + ")", 60, bandY - 14, { size: 10, color: C.dim });
-    text(ctx, "liso", w - 60, bandY + 22, { size: 9, color: C.faint, align: "right" });
-    text(ctx, "rugoso", 60, bandY + 22, { size: 9, color: C.faint });
+    text(ctx, "piso · μk = " + fmt(this.sim.muk, 2) + (lod > 0 ? "  (μs = " + fmt(this.sim.mus, 2) + ")" : ""), 60, bandY - 14, { size: F, color: C.dim, keep: lod === 0 });
+    if (lod > 0) {
+      text(ctx, "liso", w - 60, bandY + 22, { size: 11, color: C.dim, align: "right" });
+      text(ctx, "rugoso", 60, bandY + 22, { size: 11, color: C.dim });
+    }
     ctx.restore();
   },
   fScale() { return this.g ? (this.g.fS || 1.6) : 1.6; },
@@ -4736,9 +5034,13 @@ LAB.register({
   /* ------------------------ dibujo ------------------------ */
   draw(ctx, w, h, t) {
     const s = this.state();
+    const lod = lodOf(w, h);
     bgScene(ctx, w, h, C.amber);
     grid(ctx, w, h, { step: 42 });
 
+    // En el teléfono (LOD 0) solo quedan 4 rótulos keep: la fuerza que se arrastra,
+    // el tramo d, el trabajo W (la variable de la etapa) y la masa. Ticks, ejes y
+    // recordatorios viven en desktop/tablet, donde hay sitio de sobra.
     const padL = 70, padR = 40, top = 46;
     const gh = Math.max(150, (h - 170) * 0.6);
     const zero = top + gh;
@@ -4757,9 +5059,11 @@ LAB.register({
     ctx.beginPath(); ctx.moveTo(x0, zero); ctx.lineTo(x1, zero); ctx.stroke();
     ctx.beginPath(); ctx.moveTo(x0, top - 8); ctx.lineTo(x0, zero); ctx.stroke();
     ctx.restore();
-    text(ctx, "F (N)", x0 + 6, top + 14, { size: 10, color: C.faint });
-    text(ctx, "x (m)", x1 - 4, zero + 30, { size: 10, color: C.faint, align: "right" });
-    for (let xx = 0; xx <= dMax; xx += dMax > 4 ? 1 : 0.5) text(ctx, fmt(xx, 1), px(xx), zero + 14, { size: 9, color: C.faint, align: "center", mono: true });
+    if (lod > 0) {
+      text(ctx, "F (N)", x0 + 6, top + 14, { size: 10, color: C.faint });
+      text(ctx, "x (m)", x1 - 4, zero + 30, { size: 10, color: C.faint, align: "right" });
+      for (let xx = 0; xx <= dMax; xx += dMax > 4 ? 1 : 0.5) text(ctx, fmt(xx, 1), px(xx), zero + 14, { size: 9, color: C.faint, align: "center", mono: true });
+    }
 
     // curva completa (fantasma) y área pintada hasta x actual
     const curva = (xx) => (s.mode === "const" ? s.F0 : s.k * xx);
@@ -4783,11 +5087,15 @@ LAB.register({
     ctx.stroke();
     ctx.restore();
 
-    // letra del área
+    // letra del área (keep: es LA variable que la etapa pide medir)
     const cx = px(s.x / 2), cy = py(curva(s.x / 2) / 2);
-    if (s.x > 0.05) text(ctx, "W = " + fmt(s.W, 1) + " J", cx, cy, { size: 15, color: this.acento, bold: true, align: "center", mono: true });
-    if (s.mode === "resorte" && s.x > 0.2) text(ctx, "triángulo: ½·base·altura", cx, cy + 18, { size: 10, color: C.faint, align: "center" });
-    else if (s.x > 0.2) text(ctx, "rectángulo: base·altura", cx, cy + 18, { size: 10, color: C.faint, align: "center" });
+    if (s.x > 0.05)
+      text(ctx, "W = " + fmt(s.W, 1) + " J" + (lod === 0 && s.done ? " · err " + fmt(s.err, 2) + " %" : ""),
+        cx, cy, { size: 15, color: this.acento, bold: true, align: "center", mono: true, keep: true });
+    if (lod > 0) {
+      if (s.mode === "resorte" && s.x > 0.2) text(ctx, "triángulo: ½·base·altura", cx, cy + 18, { size: 10, color: C.faint, align: "center" });
+      else if (s.x > 0.2) text(ctx, "rectángulo: base·altura", cx, cy + 18, { size: 10, color: C.faint, align: "center" });
+    }
 
     // marcador de final de trayecto (agarrable)
     const dxp = px(s.d);
@@ -4795,8 +5103,9 @@ LAB.register({
     ctx.setLineDash([6, 5]); ctx.strokeStyle = hexA(C.violet, 0.9); ctx.lineWidth = 2.2;
     ctx.beginPath(); ctx.moveTo(dxp, top - 6); ctx.lineTo(dxp, zero + 8); ctx.stroke(); ctx.setLineDash([]);
     ctx.restore();
-    text(ctx, "d = " + fmt(s.d, 2) + " m", dxp, top - 16, { size: 11, color: C.violet, align: "center", bold: true });
-    this.g.dEnd = { x: clamp(dxp, x0, x1), y: top + 30 };
+    text(ctx, "d = " + fmt(s.d, 2) + " m", dxp, top - 16, { size: 11, color: C.violet, align: "center", bold: true, keep: true });
+    // en el teléfono la manija del final baja menos para no pisar la manija de fuerza
+    this.g.dEnd = { x: clamp(dxp, x0, x1), y: top + (lod === 0 ? 14 : 30) };
     // manija de fuerza: en la curva, al final del recorrido
     this.g.tipF = { x: clamp(px(s.d), x0, x1), y: clamp(py(curva(s.d)), top - 8, zero) };
 
@@ -4823,14 +5132,20 @@ LAB.register({
       ctx.fillStyle = hexA(C.ice, 0.25); ctx.fillRect(xA, gy - 32, 8, 32);
       ctx.restore();
     }
-    arrow(ctx, bx + lado * 26, gy - 13, lado * clamp(s.F * 1.5, 10, 120), 0, { color: C.red, lw: 3.4, label: "F " + fmt(s.F, 0) + " N", labelSize: 12, glow: 12 });
-    if (s.v > 0.02) arrow(ctx, bx, gy - 40, clamp(s.v * 9, 8, 60), 0, { color: C.green, lw: 2.2, label: "v " + fmt(s.v, 2), labelSize: 10 });
+    const fLargo = lado * clamp(s.F * 1.5, 10, 120);
+    arrow(ctx, bx + lado * 26, gy - 13, fLargo, 0, { color: C.red, lw: 3.4, label: lod > 0 ? "F " + fmt(s.F, 0) + " N" : "", labelSize: 12, glow: 12 });
+    if (lod === 0) {
+      // la etiqueta del vector F es manilla activa: va keep, pegada a la punta
+      const ftx = bx + lado * 26 + fLargo;
+      text(ctx, "F " + fmt(s.F, 0) + " N", ftx + lado * 10, gy - 17, { size: 12, color: C.red, bold: true, align: lado < 0 ? "right" : "left", keep: true });
+    }
+    if (s.v > 0.02) arrow(ctx, bx, gy - 40, clamp(s.v * 9, 8, 60), 0, { color: C.green, lw: 2.2, label: lod > 0 ? "v " + fmt(s.v, 2) : "", labelSize: 10 });
 
     // etiqueta de régimen cuasi-estático
-    if (s.quasi) text(ctx, "mano a " + fmt(s.vHand, 2) + " m/s · sin acelerar: todo el trabajo queda guardado", ox - 50, gy - 58, { size: 10, color: C.faint });
+    if (s.quasi && lod > 0) text(ctx, "mano a " + fmt(s.vHand, 2) + " m/s · sin acelerar: todo el trabajo queda guardado", ox - 50, gy - 58, { size: 10, color: C.faint });
 
-    // tarjeta de cierre
-    if (s.done) {
+    // tarjeta de cierre (en el teléfono el error ya viaja pegado al rótulo W)
+    if (s.done && lod > 0) {
       const ok = s.err < 2;
       cutRect(ctx, 22, 22, Math.min(w - 44, 400), 48, 9, { fill: C.panel, stroke: hexA(ok ? C.green : C.red, 0.8) });
       text(ctx, "∫F dx = " + fmt(s.W, 1) + " J · fórmula = " + fmt(s.anal, 1) + " J · error " + fmt(s.err, 2) + " %", 36, 44, { size: 12, color: ok ? C.green : C.red });
@@ -4842,7 +5157,7 @@ LAB.register({
     ctx.save();
     ctx.strokeStyle = hexA(C.green, 0.32); ctx.lineWidth = 6; ctx.lineCap = "round";
     ctx.beginPath(); ctx.moveTo(this.g.bandM.x0, by); ctx.lineTo(this.g.bandM.x1, by); ctx.stroke(); ctx.restore();
-    text(ctx, "masa m", this.g.bandM.x0 + 4, by - 14, { size: 10, color: C.faint });
+    text(ctx, lod === 0 ? "masa " + fmt(s.m, 1) + " kg" : "masa m", this.g.bandM.x0 + 4, by - 14, { size: 10, color: lod === 0 ? C.green : C.faint, keep: lod === 0 });
     this.g.mx = this.g.bandM.x0 + (clamp(s.m, 1, 12) - 1) / 11 * (this.g.bandM.x1 - this.g.bandM.x0);
   },
 
@@ -4994,6 +5309,7 @@ LAB.register({
   /* ------------------------ dibujo ------------------------ */
   draw(ctx, w, h, t) {
     const s = this.sim.state();
+    const lod = lodOf(w, h);
     const gy = h - 26;                                  // piso físico (y = 0)
     const topPad = 16;
     const sPx = clamp((gy - topPad - 10) / Math.max(0.3, this.h0), 6, 64);  // px por metro
@@ -5012,8 +5328,10 @@ LAB.register({
     // ----VASO DE U (potencial) y VASO DE K (cinética) ----
     const fracU = s.Etot > 1e-9 ? clamp(s.U / s.Etot, 0, 1) : 0;
     const fracK = s.done ? 0 : (s.Etot > 1e-9 ? clamp(s.K / s.Etot, 0, 1) : 0);
-    this.vessel(ctx, Ux, vTop, vBot, w1, fracU, "#7aa2ff", "U", fmt(s.U, 1) + " J");
-    this.vessel(ctx, Kx, vTop, vBot, w1, fracK, this.acento, "K", fmt(s.K, 1) + " J");
+    // En el teléfono cada vaso lleva UN solo rótulo keep (nombre + valor juntos):
+    // U y K no están en los chips fijos y el vaso vacío hay que poder leerlo.
+    this.vessel(ctx, Ux, vTop, vBot, w1, fracU, "#7aa2ff", "U", fmt(s.U, 1) + " J", lod === 0);
+    this.vessel(ctx, Kx, vTop, vBot, w1, fracK, this.acento, "K", fmt(s.K, 1) + " J", lod === 0);
 
     // tubo de comunicación: el chorro se anima con la rapidez real
     const tubeY = vTop + vH * 0.52;
@@ -5026,7 +5344,7 @@ LAB.register({
       ctx.setLineDash([9, 13]); ctx.lineDashOffset = -(t * (40 + 160 * flow)) % 22;
       ctx.beginPath(); ctx.moveTo(Ux + w1 / 2, tubeY); ctx.lineTo(Kx - w1 / 2, tubeY); ctx.stroke();
       ctx.setLineDash([]);
-      text(ctx, "gana " + fmt(s.K, 0) + " J", (Ux + Kx) / 2, tubeY - 12, { size: 9, color: C.faint, align: "center" });
+      if (lod > 0) text(ctx, "gana " + fmt(s.K, 0) + " J", (Ux + Kx) / 2, tubeY - 12, { size: 9, color: C.faint, align: "center" });
     }
     ctx.restore();
 
@@ -5039,9 +5357,10 @@ LAB.register({
     cutRect(ctx, rX, rY, Math.max(2, rW * clamp(s.eBar / (s.Etot || 1), 0, 1)), rH, 4, { fill: hexA(C.green, .8), lw: 0 });
     ctx.strokeStyle = hexA(C.ink, 0.9); ctx.lineWidth = 2;
     ctx.beginPath(); ctx.moveTo(rX + rW + 0.5, rY - 5); ctx.lineTo(rX + rW + 0.5, rY + rH + 5); ctx.stroke();
-    text(ctx, s.done
-      ? "el cuerpo se detuvo: entregó sus " + fmt(s.Etot, 2) + " J · la suma nunca varió"
-      : "E total = " + fmt(s.E, 2) + " J  ·  no se mueve", rX, rY - 9, { size: 10, color: C.green, bold: true });
+    if (lod > 0)
+      text(ctx, s.done
+        ? "el cuerpo se detuvo: entregó sus " + fmt(s.Etot, 2) + " J · la suma nunca varió"
+        : "E total = " + fmt(s.E, 2) + " J  ·  no se mueve", rX, rY - 9, { size: 10, color: C.green, bold: true });
     ctx.restore();
 
     // ---- columna de caída ----
@@ -5058,7 +5377,11 @@ LAB.register({
     ctx.strokeStyle = hexA(C.amber, 0.75); ctx.lineWidth = 2; ctx.setLineDash([8, 6]);
     ctx.beginPath(); ctx.moveTo(12, relY); ctx.lineTo(w - 12, relY); ctx.stroke();
     ctx.setLineDash([]);
-    text(ctx, "soltado · h₀ = " + fmt(this.h0, 2) + " m", colX - 78, relY - 14, { size: 11, color: C.amber, bold: true });
+    if (lod === 0)
+      // manilla activa: el valor de h₀ viaja keep, arriba a la derecha de la línea
+      text(ctx, "h₀ = " + fmt(this.h0, 2) + " m", w - 14, relY - 6, { size: 11, color: C.amber, bold: true, align: "right", keep: true });
+    else
+      text(ctx, "soltado · h₀ = " + fmt(this.h0, 2) + " m", colX - 78, relY - 14, { size: 11, color: C.amber, bold: true });
     ctx.restore();
 
     // caída medida Δh (lo único que define la rapidez)
@@ -5066,10 +5389,13 @@ LAB.register({
       const ty = sy(this.yTray), dh = this.h0 - this.yTray;
       ctx.save();
       ctx.strokeStyle = hexA(this.acento, 0.9); ctx.lineWidth = 2;
-      const mx = colX + 30;
+      const mx = colX + (lod === 0 ? 22 : 30);
       ctx.beginPath(); ctx.moveTo(mx, relY); ctx.lineTo(mx, ty); ctx.stroke();
       [relY, ty].forEach((yy) => { ctx.beginPath(); ctx.moveTo(mx - 5, yy); ctx.lineTo(mx + 5, yy); ctx.stroke(); });
-      text(ctx, "Δh = " + fmt(dh, 2) + " m", mx + 9, (relY + ty) / 2, { size: 11, color: this.acento, bold: true });
+      // en el teléfono la cota Δh se dibuja pero no se rotula: el valor ya está en
+      // el chip fijo «caída hasta la bandeja» y el presupuesto de rótulos es 4
+      if (lod > 0)
+        text(ctx, "Δh = " + fmt(dh, 2) + " m", mx + 9, (relY + ty) / 2, { size: 11, color: this.acento, bold: true });
       ctx.restore();
     }
 
@@ -5083,13 +5409,22 @@ LAB.register({
     ctx.lineTo(colX + 13, trayY + 12); ctx.lineTo(colX + 20, trayY); ctx.stroke();
     if (this.flash > 0) {
       ctx.globalAlpha = this.flash;
-      cutRect(ctx, colX - 62, trayY - 34, 124, 22, 6, { fill: "rgba(6,20,14,.92)", stroke: C.green, lw: 1.5, glow: 16 });
-      text(ctx, "midió v = " + fmt(this.vTray, 3), colX, trayY - 22, { size: 11, color: "#d9ffe9", bold: true, align: "center" });
+      if (lod > 0) cutRect(ctx, colX - 62, trayY - 34, 124, 22, 6, { fill: "rgba(6,20,14,.92)", stroke: C.green, lw: 1.5, glow: 16 });
+      text(ctx, "midió v = " + fmt(this.vTray, 3), colX, trayY - 22, { size: 11, color: "#d9ffe9", bold: true, align: "center", keep: lod === 0 && this.flash < 0.6 });
       ctx.globalAlpha = 1;
     }
-    text(ctx, this.vTray === null ? "bandeja · mide v aquí" : "bandeja: " + fmt(this.vTray, 3) + " m/s",
-      colX - 62, trayY + 26, { size: 10, color: C.green, align: "right" });
-    text(ctx, "y = " + fmt(this.yTray, 2) + " m", colX - 62, trayY + 40, { size: 9, color: C.faint, align: "right" });
+    if (lod === 0) {
+      // cuarta etiqueta keep: el valor de la bandeja (manilla) o su medida, siempre
+      // a la izquierda de la columna de caída para no cruzarse con los vasos
+      if (!(this.flash > 0.05) && this.vTray !== null)
+        text(ctx, "v = " + fmt(this.vTray, 3) + " m/s", colX - 30, trayY - 12, { size: 11, color: C.green, bold: true, align: "center", keep: true });
+      else if (this.flash <= 0.05)
+        text(ctx, "bandeja y = " + fmt(this.yTray, 2), colX - 30, trayY - 12, { size: 11, color: C.green, bold: true, align: "center", keep: true });
+    } else {
+      text(ctx, this.vTray === null ? "bandeja · mide v aquí" : "bandeja: " + fmt(this.vTray, 3) + " m/s",
+        colX - 62, trayY + 26, { size: 10, color: C.green, align: "right" });
+      text(ctx, "y = " + fmt(this.yTray, 2) + " m", colX - 62, trayY + 40, { size: 9, color: C.faint, align: "right" });
+    }
     ctx.restore();
 
     // estela
@@ -5099,9 +5434,9 @@ LAB.register({
     // cuerpo que cae
     const bx = colX, by = sy(s.y);
     body(ctx, bx, by, 34, 34, { fill: "#f4d7d8", stroke: hexA(this.acento, 0.95), lw: 2, r: 6, glow: 8 + this.flash * 16 });
-    text(ctx, fmt(s.m, 0) + " kg", bx, by, { size: 11, color: "#3a1114", bold: true, align: "center" });
+    if (lod > 0) text(ctx, fmt(s.m, 0) + " kg", bx, by, { size: 11, color: "#3a1114", bold: true, align: "center" });
     if (this.rt && this.rt.showV !== false && s.v > 0.05) {
-      arrow(ctx, bx, by + 22, 0, clamp(s.v * 4.5, 12, 74), { color: C.red, label: "v=" + fmt(s.v, 2), lw: 2.5 });
+      arrow(ctx, bx, by + 22, 0, clamp(s.v * 4.5, 12, 74), { color: C.red, label: lod > 0 ? "v=" + fmt(s.v, 2) : "", lw: 2.5 });
     }
 
     // disco de masa (arrastrable, en el estante)
@@ -5112,12 +5447,15 @@ LAB.register({
     ctx.beginPath(); ctx.moveTo(mx0 - 26, my0 + 20); ctx.lineTo(mx0 + 26, my0 + 20); ctx.stroke();
     ctx.fillStyle = "#e8b6b8"; ctx.strokeStyle = C.amber; ctx.lineWidth = 2.5;
     ctx.beginPath(); ctx.arc(mx0, my0, 15, 0, TAU); ctx.fill(); ctx.stroke();
-    text(ctx, fmt(this.mMass, 0), mx0, my0, { size: 11, color: "#3a1114", bold: true, align: "center" });
-    text(ctx, "masa", mx0, my0 + 34, { size: 9, color: C.faint, align: "center" });
+    if (lod > 0) {
+      text(ctx, fmt(this.mMass, 0), mx0, my0, { size: 11, color: "#3a1114", bold: true, align: "center" });
+      text(ctx, "masa", mx0, my0 + 34, { size: 9, color: C.faint, align: "center" });
+    }
     ctx.restore();
   },
-  // vaso de vidrio con líquido: nivel = fracción de Etot
-  vessel(ctx, cx, top, bot, wid, frac, color, name, value) {
+  // vaso de vidrio con líquido: nivel = fracción de Etot.
+  // `compact` (teléfono): un único rótulo keep «U 49,0 J» en vez de dos.
+  vessel(ctx, cx, top, bot, wid, frac, color, name, value, compact = false) {
     const hh = bot - top;
     ctx.save();
     cutRect(ctx, cx - wid / 2, top, wid, hh, 7, { fill: "rgba(255,255,255,.03)", stroke: hexA(color, 0.55), lw: 1.5 });
@@ -5139,8 +5477,12 @@ LAB.register({
       ctx.strokeStyle = hexA(C.faint, 0.25); ctx.lineWidth = 1;
       ctx.beginPath(); ctx.moveTo(cx + wid / 2 - 8, yy); ctx.lineTo(cx + wid / 2, yy); ctx.stroke();
     }
-    text(ctx, name, cx, top - 9, { size: 12, color, bold: true, align: "center" });
-    text(ctx, value, cx, top - 24, { size: 10, color: C.faint, align: "center" });
+    if (compact)
+      text(ctx, name + " · " + value, cx, top - 9, { size: 12, color, bold: true, align: "center", keep: true });
+    else {
+      text(ctx, name, cx, top - 9, { size: 12, color, bold: true, align: "center" });
+      text(ctx, value, cx, top - 24, { size: 10, color: C.faint, align: "center" });
+    }
     ctx.restore();
   },
 
@@ -5353,6 +5695,7 @@ LAB.register({
   /* ------------------------ dibujo ------------------------ */
   draw(ctx, w, h, t) {
     const s = this.state();
+    const lod = lodOf(w, h);
     bgScene(ctx, w, h, C.pink);
     grid(ctx, w, h, { step: 44 });
 
@@ -5403,14 +5746,23 @@ LAB.register({
     ctx.beginPath(); ctx.moveTo(X(s.R * 1.15), Y(2 * s.R)); ctx.lineTo(X(s.R * 2.4), Y(2 * s.R)); ctx.stroke();
     ctx.setLineDash([]);
     ctx.restore();
-    text(ctx, "h₀ = " + fmt(s.h0, 2) + " m", 34, Y(s.h0) - 8, { size: 11, color: C.amber, mono: true });
-    text(ctx, "2R = " + fmt(2 * s.R, 2) + " m (cima)", X(s.R * 1.2), Y(2 * s.R) - 8, { size: 10, color: C.green, mono: true });
+    // h₀ (manilla, keep) y el umbral 2,5R (la cuenta que la sala enseña, keep) van
+    // SIEMPRE por encima de su línea: así no se enciman cuando h₀ ≈ 2,5R (misión E)
+    // ni con la etiqueta de 2R (que en el teléfono se cae, está en el chip «h mínima»).
+    const yUmbral = Y(2.5 * s.R);
+    const coinciden = Math.abs(Y(s.h0) - yUmbral) < 18;
+    if (coinciden) {
+      text(ctx, "h₀ = 2,5R = " + fmt(s.h0, 2) + " m", 34, yUmbral - 24, { size: 11, color: C.amber, mono: true, bold: true, keep: true });
+    } else {
+      text(ctx, "h₀ = " + fmt(s.h0, 2) + " m", 34, Y(s.h0) - 8, { size: 11, color: C.amber, mono: true, keep: true });
+      text(ctx, "2,5R = " + fmt(2.5 * s.R, 2) + " m", 32, yUmbral - 8, { size: 10, color: C.violet, mono: true, keep: true });
+    }
+    if (lod > 0) text(ctx, "2R = " + fmt(2 * s.R, 2) + " m (cima)", X(s.R * 1.2), Y(2 * s.R) - 8, { size: 10, color: C.green, mono: true });
     // referencia 2,5R
     ctx.save();
     ctx.setLineDash([3, 4]); ctx.strokeStyle = hexA(C.violet, 0.75); ctx.lineWidth = 1.4;
-    ctx.beginPath(); ctx.moveTo(30, Y(2.5 * s.R)); ctx.lineTo(96, Y(2.5 * s.R)); ctx.stroke(); ctx.setLineDash([]);
+    ctx.beginPath(); ctx.moveTo(30, yUmbral); ctx.lineTo(96, yUmbral); ctx.stroke(); ctx.setLineDash([]);
     ctx.restore();
-    text(ctx, "2,5R = " + fmt(2.5 * s.R, 2) + " m", 32, Y(2.5 * s.R) + 14, { size: 10, color: C.violet, mono: true });
 
     // carrito (orientado a la pendiente) + rastro
     const ang = s.phase === "lazo" ? (s.th + Math.PI / 2) : -Math.PI / 4;
@@ -5433,34 +5785,47 @@ LAB.register({
       const dir = { x: (X(s.R) - P.x), y: (Y(s.R + s.R) - P.y) };
       const mod = Math.hypot(dir.x, dir.y) || 1;
       const largo = clamp(Math.abs(s.N) * 1.9, 6, 62) * Math.sign(s.N || 1);
-      arrow(ctx, P.x, P.y, dir.x / mod * largo, dir.y / mod * largo, { color: s.N < 0 ? C.red : C.amber, lw: 2.8, label: "N " + fmt(s.N, 1), labelSize: 10 });
+      arrow(ctx, P.x, P.y, dir.x / mod * largo, dir.y / mod * largo, { color: s.N < 0 ? C.red : C.amber, lw: 2.8, label: lod > 0 ? "N " + fmt(s.N, 1) : "", labelSize: 10 });
     }
 
     // manijas
     this.g.tipH = { x: clamp(X(-s.h0 * Math.SQRT1_2), 26, w - 30), y: clamp(Y(s.h0), 40, groundY) };
     this.g.tipR = { x: clamp(X(s.R * 2), 40, w - 30), y: clamp(Y(s.R), 40, groundY) };
 
-    // medidor de "g aparentes" en la cima + barras de energía
-    const px0 = w - 196, pw = 176;
-    cutRect(ctx, px0, 26, pw, 118, 10, { fill: C.panel, stroke: hexA(s.derailed ? C.red : C.pink, 0.8) });
-    text(ctx, s.derailed ? "SE CAYÓ: sin contacto" : (s.completed ? (s.rozando ? "PASÓ ROZANDO (N ≈ 0)" : "PASÓ") : "en pista…"),
-      px0 + 14, 46, { size: 11, color: s.derailed ? C.red : (s.completed ? C.green : C.amber) });
-    text(ctx, "N mínima = " + (isFinite(s.Nmin) ? fmt(s.Nmin, 2) : "—") + " N", px0 + 14, 66, { size: 11, color: C.dim, mono: true });
-    text(ctx, "g aparentes = " + fmt(s.gCima, 2) + " g", px0 + 14, 84, { size: 11, color: C.violet, mono: true });
-    text(ctx, "N en la base = " + fmt(s.Nabajo, 1) + " N", px0 + 14, 102, { size: 11, color: C.blue, mono: true });
-    text(ctx, "masa " + fmt(s.m, 1) + " kg · E = " + fmt(s.Etot, 1) + " J", px0 + 14, 120, { size: 10, color: C.faint, mono: true });
+    // medidor de estado: en desktop lleva las cinco lecturas; en el teléfono solo
+    // dos (resultado + N en la cima, la lectura del punto más alto) y en formato
+    // corto, para que ni el texto cruce el borde de la tarjeta ni la tarjeta se
+    // coma la escena.
+    const statusTxt = s.derailed ? (lod === 0 ? "SE CAYÓ" : "SE CAYÓ: sin contacto")
+      : (s.completed ? (s.rozando ? (lod === 0 ? "PASÓ ROZANDO" : "PASÓ ROZANDO (N ≈ 0)") : "PASÓ") : "en pista…");
+    const statusCol = s.derailed ? C.red : (s.completed ? C.green : C.amber);
+    const lines = lod === 0
+      ? [[statusTxt, statusCol], ["N cima = " + (isFinite(s.Nmin) ? fmt(s.Nmin, 2) : "—") + " N", C.dim]]
+      : [[statusTxt, statusCol],
+         ["N mínima = " + (isFinite(s.Nmin) ? fmt(s.Nmin, 2) : "—") + " N", C.dim],
+         ["g aparentes = " + fmt(s.gCima, 2) + " g", C.violet],
+         ["N en la base = " + fmt(s.Nabajo, 1) + " N", C.blue],
+         ["masa " + fmt(s.m, 1) + " kg", C.faint],
+         ["E = mgh₀ = " + fmt(s.Etot, 1) + " J", C.faint]];
+    const cwCard = lod === 0 ? 160 : 176;
+    const px0 = w - cwCard - 20, cardH = 30 + lines.length * 18;
+    cutRect(ctx, px0, 26, cwCard, cardH, 10, { fill: C.panel, stroke: hexA(s.derailed ? C.red : C.pink, 0.8) });
+    lines.forEach(([txt, col], i) =>
+      text(ctx, txt, px0 + 14, 46 + i * 18, { size: lod === 0 ? 12 : 11, color: col, mono: true, keep: lod === 0 && i < 2 }));
 
-    // barras U / K
-    const bx = px0, by = 158, bw = pw;
-    const tot = Math.max(s.Etot, 1e-6);
-    cutRect(ctx, bx - 4, by - 20, bw + 8, 60, 9, { fill: C.panel, stroke: hexA(C.faint, 0.3) });
-    text(ctx, "U vs K · E = mgh₀ constante", bx + 4, by - 6, { size: 10, color: C.faint });
-    ctx.save();
-    ctx.fillStyle = hexA(C.pink, 0.85); ctx.fillRect(bx, by + 6, bw * clamp(s.U / tot, 0, 1), 14);
-    ctx.fillStyle = hexA(C.green, 0.85); ctx.fillRect(bx, by + 24, bw * clamp(s.K / tot, 0, 1), 14);
-    text(ctx, "U", bx + 4, by + 17, { size: 10, color: C.ink, bold: true });
-    text(ctx, "K", bx + 4, by + 35, { size: 10, color: C.ink, bold: true });
-    ctx.restore();
+    // barras U / K (decorativas: solo tablet/desktop; en el teléfono pesan más que lo que dicen)
+    if (lod > 0) {
+      const bx = px0, by = 26 + cardH + 34, bw = cwCard;
+      const tot = Math.max(s.Etot, 1e-6);
+      cutRect(ctx, bx - 4, by - 20, bw + 8, 60, 9, { fill: C.panel, stroke: hexA(C.faint, 0.3) });
+      text(ctx, "U vs K · E = mgh₀ constante", bx + 4, by - 6, { size: 10, color: C.faint });
+      ctx.save();
+      ctx.fillStyle = hexA(C.pink, 0.85); ctx.fillRect(bx, by + 6, bw * clamp(s.U / tot, 0, 1), 14);
+      ctx.fillStyle = hexA(C.green, 0.85); ctx.fillRect(bx, by + 24, bw * clamp(s.K / tot, 0, 1), 14);
+      text(ctx, "U", bx + 4, by + 17, { size: 10, color: C.ink, bold: true });
+      text(ctx, "K", bx + 4, by + 35, { size: 10, color: C.ink, bold: true });
+      ctx.restore();
+    }
 
     // banda de masa
     const byy = h - 26;
@@ -5468,7 +5833,7 @@ LAB.register({
     ctx.save();
     ctx.strokeStyle = hexA(C.blue, 0.32); ctx.lineWidth = 6; ctx.lineCap = "round";
     ctx.beginPath(); ctx.moveTo(this.g.bandM.x0, byy); ctx.lineTo(this.g.bandM.x1, byy); ctx.stroke(); ctx.restore();
-    text(ctx, "masa del carrito", this.g.bandM.x0 + 4, byy - 14, { size: 10, color: C.faint });
+    if (lod > 0) text(ctx, "masa del carrito", this.g.bandM.x0 + 4, byy - 14, { size: 10, color: C.faint });
     this.g.mx = this.g.bandM.x0 + (clamp(s.m, 0.5, 8) - 0.5) / 7.5 * (this.g.bandM.x1 - this.g.bandM.x0);
   },
 
@@ -5627,6 +5992,7 @@ LAB.register({
   /* ------------------------ dibujo ------------------------ */
   draw(ctx, w, h, t) {
     const s = this.state();
+    const lod = lodOf(w, h);
     bgScene(ctx, w, h, C.teal);
     grid(ctx, w, h, { step: 44 });
 
@@ -5651,26 +6017,39 @@ LAB.register({
     }
     ctx.restore();
     for (let x = 0; x <= 12; x += 2) {
-      text(ctx, String(x), px(x), gy + 34, { size: 9, color: C.faint, align: "center", mono: true });
+      if (lod > 0) text(ctx, String(x), px(x), gy + 34, { size: 9, color: C.faint, align: "center", mono: true });
       ctx.strokeStyle = hexA(C.faint, 0.4); ctx.lineWidth = 1;
       ctx.beginPath(); ctx.moveTo(px(x), gy + 16); ctx.lineTo(px(x), gy + 22); ctx.stroke();
     }
-    text(ctx, "riel sin fricción (x en m)", 30, gy + 52, { size: 10, color: C.faint });
+    if (lod > 0) text(ctx, "riel sin fricción (x en m)", 30, gy + 52, { size: 10, color: C.faint });
 
     // carros
-    const cart = (x, m, v, col, tag) => {
+    const cart = (x, m, v, col, tag, hideMass = false) => {
       const W = clamp(26 + Math.sqrt(m) * 16, 30, 92), H = 34;
       const X = px(x) - W / 2, Y = gy - H;
       body(ctx, X, Y, W, H, { fill: hexA(col, 0.85), stroke: C.ice, lw: 2, r: 5, glow: 10 });
-      text(ctx, fmt(m, 1) + " kg", X + W / 2, Y + H / 2, { size: 12, color: "#08111f", bold: true, align: "center" });
-      text(ctx, tag, X + W / 2, Y - 44, { size: 10, color: C.faint, align: "center" });
+      // la etiqueta del cuerpo vive DENTRO del carro (keep): los vectores van arriba,
+      // así que la masa nunca tapa la flecha de su propio carro
+      if (!hideMass)
+        text(ctx, fmt(m, 1) + " kg", X + W / 2, Y + H / 2, { size: 12, color: "#08111f", bold: true, align: "center", keep: true });
+      if (lod > 0) text(ctx, tag, X + W / 2, Y - 44, { size: 10, color: C.faint, align: "center" });
       // rueda/cohín
       ctx.fillStyle = hexA(C.ink, 0.8);
       ctx.fillRect(X + 6, gy, 10, 5); ctx.fillRect(X + W - 16, gy, 10, 5);
       return { X, Y, W, H, cx: px(x), cy: Y + H / 2 };
     };
-    const c1 = cart(s.x1, s.m1, s.u1, C.blue, "carro 1");
-    const c2 = cart(s.x2, s.m2, s.u2, s.stuck ? C.blue : C.violet, "carro 2");
+    // en el teléfono, cuando los carros están tan cerca que sus etiquetas de masa
+    // se escribirían una sobre otra (pegados o recién separándose), las dos masas se
+    // fusionan en UNA sola etiqueta keep sobre el par
+    const Wm = (m) => clamp(26 + Math.sqrt(m) * 16, 30, 92);
+    const cerca = lod === 0 && Math.abs(px(s.x2) - px(s.x1)) < (Math.max(Wm(s.m1), 50) + Math.max(Wm(s.m2), 50)) / 2 + 6;
+    const c1 = cart(s.x1, s.m1, s.u1, C.blue, "carro 1", cerca);
+    const c2 = cart(s.x2, s.m2, s.u2, s.stuck ? C.blue : C.violet, "carro 2", cerca);
+    if (cerca)
+      text(ctx, s.stuck
+        ? fmt(s.m1, 1) + " + " + fmt(s.m2, 1) + " kg pegados"
+        : fmt(s.m1, 1) + " kg · " + fmt(s.m2, 1) + " kg",
+        (c1.X + c2.X + c2.W) / 2, gy - 17, { size: 12, color: C.ink, bold: true, align: "center", keep: true });
     this.g.c1 = c1; this.g.c2 = c2;
 
     // tope: goma (rebota) o pegote (se pegan)
@@ -5688,21 +6067,36 @@ LAB.register({
     if (peg) { ctx.fillRect(mx - 5, gy - 30, 10, 24); }
     else { for (let i = 0; i < 3; i++) { ctx.beginPath(); ctx.arc(mx, gy - 26 + i * 8, 4.5, 0, TAU); ctx.fill(); } }
     ctx.restore();
-    text(ctx, peg ? "pegote (e = 0)" : "tope elástico (e = " + fmt(s.e, 2) + ")", mx, gy - 40, { size: 10, color: peg ? C.red : C.green, align: "center" });
+    if (lod > 0) text(ctx, peg ? "pegote (e = 0)" : "tope elástico (e = " + fmt(s.e, 2) + ")", mx, gy - 40, { size: 10, color: peg ? C.red : C.green, align: "center" });
 
-    // flechas de velocidad (agarrables)
+    // flechas de velocidad (agarrables). En el teléfono la etiqueta se dibuja aparte
+    // con keep (arrow() no conoce keep) y pegada a la punta, del lado opuesto al otro carro.
     const vEsc = 17;
-    arrow(ctx, c1.cx, c1.Y - 18, clamp(s.u1 * vEsc, -150, 150), 0, { color: C.blue, lw: 3.4, label: "v₁ " + fmt(s.u1, 2), labelSize: 12, glow: 12 });
-    arrow(ctx, c2.cx, c2.Y - 18, clamp(s.u2 * vEsc, -150, 150), 0, { color: C.violet, lw: 3.4, label: "v₂ " + fmt(s.u2, 2), labelSize: 12, glow: 12 });
+    arrow(ctx, c1.cx, c1.Y - 18, clamp(s.u1 * vEsc, -150, 150), 0, { color: C.blue, lw: 3.4, label: lod > 0 ? "v₁ " + fmt(s.u1, 2) : "", labelSize: 12, glow: 12 });
+    arrow(ctx, c2.cx, c2.Y - 18, clamp(s.u2 * vEsc, -150, 150), 0, { color: C.violet, lw: 3.4, label: lod > 0 ? "v₂ " + fmt(s.u2, 2) : "", labelSize: 12, glow: 12 });
+    if (lod === 0) {
+      const lab = (c, u, col, nombre) => {
+        const L = clamp(u * vEsc, -150, 150);
+        if (Math.abs(L) < 6) return;                       // sin vector, sin rótulo
+        // la etiqueta sigue la dirección de la flecha: si los carros apuntan el uno
+        // al otro, las etiquetas se empujan hacia afuera y nunca se pisan
+        text(ctx, nombre + fmt(u, 2), c.cx + L + (L > 0 ? 10 : -10), c.Y - 22,
+          { size: 12, color: col, bold: true, align: L > 0 ? "left" : "right", keep: true });
+      };
+      lab(c1, s.u1, C.blue, "v₁ ");
+      lab(c2, s.u2, C.violet, "v₂ ");
+    }
     this.g.t1 = { x: clamp(c1.cx + clamp(s.u1 * vEsc, -150, 150), 26, w - 26), y: c1.Y - 18 };
     this.g.t2 = { x: clamp(c2.cx + clamp(s.u2 * vEsc, -150, 150), 26, w - 26), y: c2.Y - 18 };
 
     // letrero de cámara lenta
-    if (this.lento < 1) {
+    if (this.lento < 1 && lod > 0) {
       cutRect(ctx, w - 178, 22, 156, 38, 9, { fill: C.panel, stroke: hexA(C.amber, 0.85) });
       text(ctx, "cámara lenta ×" + fmt(1 / this.lento, 1), w - 164, 44, { size: 12, color: C.amber });
     }
-    if (s.impact) {
+    if (s.impact && lod > 0) {
+      // En el teléfono este cierre se cae: p y K ya viven en los chips fijos de arriba
+      // y la frase larga no cabe en 390 px sin cruzar el borde de su tarjeta.
       const conservaK = Math.abs(s.dK) < 0.05;
       cutRect(ctx, 22, 22, Math.min(w - 44, 470), 48, 9, { fill: C.panel, stroke: hexA(conservaK ? C.green : C.red, 0.8) });
       text(ctx, "p = " + fmt(s.p_actual, 2) + " (igual que antes) · K = " + fmt(s.K_actual, 1) + " de " + fmt(s.K0, 1) + " J",
@@ -5710,20 +6104,29 @@ LAB.register({
       text(ctx, conservaK ? "nada se perdió: choque elástico" : "se fue " + fmt(-s.dK, 1) + " J en deformación y calor", 36, 62, { size: 10, color: C.faint });
     }
 
-    // bandas: elasticidad y masas
+    // bandas: elasticidad y masas. En el teléfono se reparten con huecos ≥ 28 px
+    // para que dos manigas nunca se pisen, y quedan a ≥ 26 px del canto.
     const by = h - 26;
-    this.g.bandE = { x0: w * 0.36, x1: w * 0.66, y: by };
-    this.g.bandM1 = { x0: 44, x1: w * 0.30, y: by };
-    this.g.bandM2 = { x0: w * 0.70, x1: w - 44, y: by };
+    if (lod === 0) {
+      this.g.bandM1 = { x0: 30, x1: w * 0.27, y: by };
+      this.g.bandE = { x0: w * 0.345, x1: w * 0.655, y: by };
+      this.g.bandM2 = { x0: w * 0.73, x1: w - 30, y: by };
+    } else {
+      this.g.bandE = { x0: w * 0.36, x1: w * 0.66, y: by };
+      this.g.bandM1 = { x0: 44, x1: w * 0.30, y: by };
+      this.g.bandM2 = { x0: w * 0.70, x1: w - 44, y: by };
+    }
     ctx.save();
     ctx.lineCap = "round"; ctx.lineWidth = 6;
     ctx.strokeStyle = hexA(C.green, 0.28); ctx.beginPath(); ctx.moveTo(this.g.bandE.x0, by); ctx.lineTo(this.g.bandE.x1, by); ctx.stroke();
     ctx.strokeStyle = hexA(C.blue, 0.32); ctx.beginPath(); ctx.moveTo(this.g.bandM1.x0, by); ctx.lineTo(this.g.bandM1.x1, by); ctx.stroke();
     ctx.strokeStyle = hexA(C.violet, 0.32); ctx.beginPath(); ctx.moveTo(this.g.bandM2.x0, by); ctx.lineTo(this.g.bandM2.x1, by); ctx.stroke();
     ctx.restore();
-    text(ctx, "elasticidad e (0 = pegote · 1 = goma)", this.g.bandE.x0, by - 14, { size: 10, color: C.faint });
-    text(ctx, "masa 1", this.g.bandM1.x0 + 4, by - 14, { size: 10, color: C.faint });
-    text(ctx, "masa 2", this.g.bandM2.x0 + 4, by - 14, { size: 10, color: C.faint });
+    if (lod > 0) {
+      text(ctx, "elasticidad e (0 = pegote · 1 = goma)", this.g.bandE.x0, by - 14, { size: 10, color: C.faint });
+      text(ctx, "masa 1", this.g.bandM1.x0 + 4, by - 14, { size: 10, color: C.faint });
+      text(ctx, "masa 2", this.g.bandM2.x0 + 4, by - 14, { size: 10, color: C.faint });
+    }
     this.g.ex = this.g.bandE.x0 + clamp(s.e, 0, 1) * (this.g.bandE.x1 - this.g.bandE.x0);
     this.g.m1x = this.g.bandM1.x0 + (clamp(s.m1, 0.5, 10) - 0.5) / 9.5 * (this.g.bandM1.x1 - this.g.bandM1.x0);
     this.g.m2x = this.g.bandM2.x0 + (clamp(s.m2, 0.5, 10) - 0.5) / 9.5 * (this.g.bandM2.x1 - this.g.bandM2.x0);
@@ -5952,7 +6355,11 @@ LAB.register({
 
     // hilo (cuerda) del pivote al bloque
     rope(ctx, px, py, bx, by, { color: hexA(C.ink, 0.75), lw: 2, sag: s.shot ? 0 : 4 });
-    text(ctx, "L = " + fmt(this.sim.L, 2) + " m", px - 12, (py + by) / 2, { size: 10, color: C.faint, align: "right" });
+    // El largo del hilo ya lo dice la banda arrastrable de abajo («hilo L = … (arrastrá)»).
+    // En el teléfono el rótulo suelto caía encima de la tarjeta de fase y el auditor lo
+    // marcaba como cruce de borde; en desktop se queda porque ahí sobra aire.
+    if (lodOf(w, h) > 0)
+      text(ctx, "L = " + fmt(this.sim.L, 2) + " m", px - 12, (py + by) / 2, { size: 10, color: C.faint, align: "right" });
 
     // bloque de madera con textura + bala incrustada tras el choque
     ctx.save();
@@ -5981,15 +6388,27 @@ LAB.register({
     ctx.restore();
 
     // etiquetas de las dos fases
+    //
+    // ANTES: tarjetas de 148 y 150 px fijos con texto de 9-10 px. En el teléfono el piso
+    // de 12 px de core.js agranda la letra ~30 % y las cadenas salían por el borde de su
+    // propia tarjeta (3 rótulos marcados por el auditor en las 5 etapas). Ahora la tarjeta
+    // se mide sobre el texto efectivo: lo que entra en pantalla es lo que dice la caja.
     ctx.save();
-    cutRect(ctx, clamp(px - 74, 8, w - 156), py + 16, 148, 34, 6, { fill: "rgba(8,14,26,.88)", stroke: hexA(C.red, 0.7), lw: 1 });
-    text(ctx, "ACÁ SE PIERDE ENERGÍA", clamp(px, 82, w - 78), py + 28, { size: 10, color: C.red, bold: true, align: "center" });
-    text(ctx, "el choque: −" + fmt(s.perdida, 1) + " % de K", clamp(px, 82, w - 78), py + 42, { size: 9, color: hexA(C.red, 0.85), align: "center" });
-    cutRect(ctx, clamp(px + 24, 8, w - 160), clamp(py + S * this.sim.L * 0.45, py + 60, h - 66), 150, 34, 6, { fill: "rgba(8,14,26,.88)", stroke: hexA(C.green, 0.7), lw: 1 });
-    const cx2 = clamp(px + 99, 84, w - 76);
-    const cy2 = clamp(py + S * this.sim.L * 0.45, py + 72, h - 54);
-    text(ctx, "ACÁ SE CONSERVA", cx2, cy2 - 2, { size: 10, color: C.green, bold: true, align: "center" });
-    text(ctx, "subida: ½(m+M)v²=(m+M)gh", cx2, cy2 + 12, { size: 9, color: hexA(C.green, 0.85), align: "center" });
+    const tRojo = "ACÁ SE PIERDE ENERGÍA", sRojo = "el choque: −" + fmt(s.perdida, 1) + " % de K";
+    const wRojo = Math.min(w - 16, Math.max(labelW(ctx, tRojo, 10, true), labelW(ctx, sRojo, 9)) + 20);
+    const xRojo = clamp(clamp(px, 8 + wRojo / 2, w - 8 - wRojo / 2) - wRojo / 2, 8, w - 8 - wRojo);
+    cutRect(ctx, xRojo, py + 16, wRojo, 34, 6, { fill: "rgba(8,14,26,.88)", stroke: hexA(C.red, 0.7), lw: 1 });
+    text(ctx, tRojo, xRojo + wRojo / 2, py + 28, { size: 10, color: C.red, bold: true, align: "center" });
+    text(ctx, sRojo, xRojo + wRojo / 2, py + 42, { size: 9, color: hexA(C.red, 0.85), align: "center" });
+
+    const tVerde = "ACÁ SE CONSERVA", sVerde = "subida: ½(m+M)v²=(m+M)gh";
+    const wVerde = Math.min(w - 16, Math.max(labelW(ctx, tVerde, 10, true), labelW(ctx, sVerde, 9)) + 20);
+    const xVerde = clamp(clamp(px + 24 + wVerde / 2, 8 + wVerde / 2, w - 8 - wVerde / 2) - wVerde / 2, 8, w - 8 - wVerde);
+    cutRect(ctx, xVerde, clamp(py + S * this.sim.L * 0.45, py + 60, h - 66), wVerde, 34, 6, { fill: "rgba(8,14,26,.88)", stroke: hexA(C.green, 0.7), lw: 1 });
+    const cx2 = xVerde + wVerde / 2;
+    const cy2 = clamp(clamp(py + S * this.sim.L * 0.45, py + 60, h - 66) + 12, py + 72, h - 54);
+    text(ctx, tVerde, cx2, cy2 - 2, { size: 10, color: C.green, bold: true, align: "center" });
+    text(ctx, sVerde, cx2, cy2 + 12, { size: 9, color: hexA(C.green, 0.85), align: "center" });
     ctx.restore();
 
     // banner de fase
@@ -6011,8 +6430,12 @@ LAB.register({
     ctx.fillStyle = C.ink; ctx.beginPath(); ctx.arc(kx, g2.y, 7, 0, TAU); ctx.fill();
     ctx.strokeStyle = hexA(this.acento, 0.9); ctx.stroke();
     text(ctx, "hilo L = " + fmt(this.sim.L, 2) + " m  (arrastrá)", (g2.x0 + g2.x1) / 2, g2.y + 20, { size: 10, color: C.dim, align: "center" });
-    text(ctx, "corto", g2.x0, g2.y - 24, { size: 9, color: C.faint });
-    text(ctx, "largo", g2.x1, g2.y - 24, { size: 9, color: C.faint, align: "right" });
+    // Los extremos de la banda se rotulaban POR ENCIMA (y − 24), que en desktop es justo el
+    // renglón del banner de fase (banner en h−52, banda en h−14): «corto» se montaba 36 %
+    // sobre «LISTO · cargá y soltá» en las 5 etapas. Se ponen debajo de la banda; `text()`
+    // los devuelve adentro del lienzo si el borde aprieta, y ahí el banner ya no los toca.
+    text(ctx, "corto", g2.x0, g2.y + 16, { size: 9, color: C.faint });
+    text(ctx, "largo", g2.x1, g2.y + 16, { size: 9, color: C.faint, align: "right" });
     ctx.restore();
   },
 
@@ -6271,21 +6694,39 @@ LAB.register({
     text(ctx, "manivela", g.crankX, g.crankY + 24, { size: 10, color: C.amber, align: "center" });
 
     // sello del eje + geometría + I en pantalla
-    const geoTxt = s.geo === "aro" ? "aro · I = M·R²" : s.geo === "disco" ? "disco · I = ½·M·R²" : "varilla · I = M·L²/12";
-    cutRect(ctx, 12, 12, 214, 46, 6, { fill: "rgba(8,14,26,.88)", stroke: hexA(this.acento, 0.7), lw: 1 });
+    //
+    // ANTES: dos tarjetas de ancho fijo, 214 px la de geometría y 226 px el cronómetro.
+    // En un lienzo de 371 px (teléfono de 390 con padding) quedaban 12+214 = 226 y
+    // 390−238 = 152: 74 px de traslape, y el texto de cada tarjeta cruzaba la vecina
+    // (medido por el auditor: solapes del 47 % y 42 % en las 5 etapas).
+    // AHORA: se reparten el ancho real del lienzo y, si queda angosto, se acortan las
+    // cadenas en vez de encoger la letra (el piso de 12 px de core.js no se negocia).
+    const gap = 8, cw = Math.max(126, (w - 24 - gap) / 2), cx = 12 + cw + gap;
+    const geoLarga = s.geo === "aro" ? "aro · I = M·R²" : s.geo === "disco" ? "disco · I = ½·M·R²" : "varilla · I = M·L²/12";
+    const geoCorta = s.geo === "aro" ? "aro · MR²" : s.geo === "disco" ? "disco · ½MR²" : "varilla · ML²/12";
+    const iLarga = "I " + fmt(s.I, 2) + " kg·m²   α " + fmt(s.alpha, 2) + " rad/s²";
+    const iCorta = "I " + fmt(s.I, 2) + "  α " + fmt(s.alpha, 2);
+    // Se elige la cadena por MEDICIÓN, no por un umbral de ancho: con `cw < 178` un lienzo
+    // de 390 (cw = 179) se salvaba por un píxel y dibujaba la larga, que mide ~202 px y
+    // cruzaba la tarjeta de 179 en 4 de las 5 etapas.
+    const angosto = Math.max(labelW(ctx, geoLarga, 10), labelW(ctx, iLarga, 10),
+                             labelW(ctx, "faltan 0,00 s · ω = 0,0", 12), labelW(ctx, "ω(3,00 s) = 0,00 rad/s", 13)) > cw - 20;
+    const geoTxt = angosto ? geoCorta : geoLarga;
+    cutRect(ctx, 12, 12, cw, 46, 6, { fill: "rgba(8,14,26,.88)", stroke: hexA(this.acento, 0.7), lw: 1 });
     text(ctx, geoTxt, 22, 27, { size: 10, color: C.faint });
-    text(ctx, "I " + fmt(s.I, 2) + " kg·m²   α " + fmt(s.alpha, 2) + " rad/s²", 22, 46, { size: 10, color: this.acento, bold: true });
+    text(ctx, angosto ? iCorta : iLarga, 22, 46, { size: 10, color: this.acento, bold: true });
 
     // cronómetro de corte (cuenta regresiva a 3,00 s)
-    const cx = Math.max(12, w - 238);
     if (!this.frozen) {
-      cutRect(ctx, cx, 12, 226, 46, 6, { fill: "rgba(8,14,26,.88)", stroke: hexA(C.violet, 0.8), lw: 1.5 });
-      text(ctx, "CORTE en t = 3,00 s", cx + 10, 27, { size: 10, color: C.faint });
-      text(ctx, "faltan " + fmt(Math.max(0, GATE_R - s.t), 2) + " s · ω = " + fmt(s.w, 1), cx + 10, 46, { size: 12, color: C.violet, bold: true });
+      cutRect(ctx, cx, 12, cw, 46, 6, { fill: "rgba(8,14,26,.88)", stroke: hexA(C.violet, 0.8), lw: 1.5 });
+      text(ctx, angosto ? "CORTE t = 3,00 s" : "CORTE en t = 3,00 s", cx + 10, 27, { size: 10, color: C.faint });
+      text(ctx, angosto
+        ? "faltan " + fmt(Math.max(0, GATE_R - s.t), 2) + " s · ω " + fmt(s.w, 1)
+        : "faltan " + fmt(Math.max(0, GATE_R - s.t), 2) + " s · ω = " + fmt(s.w, 1), cx + 10, 46, { size: 12, color: C.violet, bold: true });
     } else {
-      cutRect(ctx, cx, 12, 226, 46, 6, { fill: "rgba(30,60,40,.9)", stroke: hexA(C.green, 0.9), lw: 1.5, glow: 14 });
+      cutRect(ctx, cx, 12, cw, 46, 6, { fill: "rgba(30,60,40,.9)", stroke: hexA(C.green, 0.9), lw: 1.5, glow: 14 });
       text(ctx, "MEDIDO EN EL CORTE", cx + 10, 27, { size: 10, color: C.faint });
-      text(ctx, "ω(3,00 s) = " + fmt(this.gateW, 2) + " rad/s", cx + 10, 46, { size: 13, color: C.green, bold: true });
+      text(ctx, angosto ? "ω(3,00 s) = " + fmt(this.gateW, 2) : "ω(3,00 s) = " + fmt(this.gateW, 2) + " rad/s", cx + 10, 46, { size: 13, color: C.green, bold: true });
     }
 
     // bandas arrastrables: masa (arriba) y radio (abajo)
@@ -6538,9 +6979,18 @@ LAB.register({
     grid(ctx, w, h, { step: 44 });
 
     const th = rad(s.th);
-    const ox = 74, baseY = h - 74;
-    const esc = clamp((w - 170) / (s.L * Math.cos(th) + 2), 20, 120);
-    const topX = ox + s.L * Math.cos(th) * esc, topY = baseY - s.L * Math.sin(th) * esc;
+    // Encuadre. ANTES: `ox = 74` fijo y `esc = clamp((w − 170)/(L·cosθ + 2), 20, 120)`.
+    // Eso ajusta un solo eje y regala 170 px de margen: medido en el teléfono, la rampa
+    // entera ocupaba 127 px de un lienzo de 371 y los ocho rótulos se apilaban en una zona
+    // de 145×68 px (de ahí los solapes del 64 %, que ningún corrimiento de rótulo arregla).
+    // Con fitView la rampa entra ajustada en los DOS ejes: ~1,9× más grande y con aire real
+    // para el texto. El margen superior contempla el carril del fantasma (38 px + su rótulo).
+    const vx = s.L * Math.cos(th), vy = s.L * Math.sin(th);
+    const tel = lodOf(w, h) === 0;      // se usa en toda la escena: rótulos del teléfono
+    const vw = fitView(w, h, { x0: -0.35, y0: -0.15, x1: vx + 0.9, y1: vy + 1.5 });
+    const ox = vw.x(0), baseY = vw.y(0);
+    const esc = vw.scale;
+    const topX = vw.x(vx), topY = vw.y(vy);
     this.g = { w, h, ox, baseY, esc, th, topX, topY, L: s.L };
 
     // rampa
@@ -6550,7 +7000,11 @@ LAB.register({
     ctx.fill(); ctx.stroke();
     ctx.restore();
     groundLine(ctx, 24, w - 24, baseY, { accent: hexA(C.faint, 0.9) });
-    text(ctx, "θ = " + fmt(s.th, 1) + "°", ox + 58, baseY - 14, { size: 12, color: C.amber, mono: true });
+    // El ángulo se leía dentro del triángulo, que es justamente la banda por donde pasa el
+    // cuerpo rodando: a media rampa su rótulo se montaba sobre «rueda» (40 % en la etapa C).
+    // En el teléfono se baja de la línea de suelo, que queda libre (la franja inferior con
+    // el banner de fase empieza más abajo: medido, baseY 293 y banner en 319).
+    text(ctx, "θ = " + fmt(s.th, 1) + "°", ox + 58, tel ? baseY + 22 : baseY - 14, { size: 12, color: C.amber, mono: true });
     text(ctx, "L = " + fmt(s.L, 2) + " m", (ox + topX) / 2 - 34, (baseY + topY) / 2 - 12, { size: 11, color: C.faint, mono: true });
     // altura
     ctx.save();
@@ -6585,7 +7039,9 @@ LAB.register({
     // pero no por qué. Misma escala que la del que rueda (11 px por m/s).
     if (!s.slip) arrow(ctx, g0.x, g0.y - rr * 1.7, -clamp(s.vSlideNow * 11, 0, 90) * Math.cos(th), clamp(s.vSlideNow * 11, 0, 90) * Math.sin(th),
       { color: hexA(C.ice, 0.75), lw: 2, label: "v " + fmt(s.vSlideNow, 2), labelSize: 10 });
-    text(ctx, "pista de referencia", a1.x - 6, a1.y - 12, { size: 9, color: hexA(C.ice, 0.5), align: "right" });
+    // leyenda decorativa: en el teléfono no hay aire (caía sobre la tarjeta de energía);
+    // el carril punteado ya se entiende con su propio «desliza» y con la línea discontinua.
+    if (!tel) text(ctx, "pista de referencia", a1.x - 6, a1.y - 12, { size: 9, color: hexA(C.ice, 0.5), align: "right" });
 
     // el objeto que rueda
     const p = posOn(desdeBase(s.s));
@@ -6599,11 +7055,19 @@ LAB.register({
         ctx.beginPath(); ctx.arc(p.x, p.y - rr * Math.cos(th), rr * 0.72, 0, TAU); ctx.stroke(); ctx.restore();
       }
     }
-    // el rótulo va FUERA del else: en modo deslizar el cuerpo también necesita decir qué es
-    text(ctx, (s.slip ? "desliza · k = 0" : "rueda · k = " + fmt(s.k, 2)), p.x, p.y + 18,
+    // el rótulo va FUERA del else: en modo deslizar el cuerpo también necesita decir qué es.
+    // En el teléfono alcanza con el nombre (el HUD ya dice «factor de forma k» y el seletor
+    // dice «esfera (k = 2/5)»): con la cadena larga el rótulo medía 63 px y se montaba sobre
+    // «θ = 30,0°» (74 %) cada vez que el cuerpo pasaba por ese tramo de la rampa.
+    text(ctx, tel ? (s.slip ? "desliza" : "rueda") : (s.slip ? "desliza · k = 0" : "rueda · k = " + fmt(s.k, 2)), p.x, p.y + 18,
       { size: 10, color: s.slip ? hexA(C.ice, 0.8) : col, align: "center", bold: true });
     // velocidad
-    arrow(ctx, p.x, p.y - rr * Math.cos(th) - rr - 8, -clamp(s.v * 11, 0, 90) * Math.cos(th), clamp(s.v * 11, 0, 90) * Math.sin(th), { color: C.green, lw: 3, label: "v " + fmt(s.v, 2), labelSize: 12, glow: 12 });
+    // velocidad. El rótulo iba a la punta de una flecha que, con v chica, queda a un
+    // paso del cuerpo y se montaba sobre «rueda · k = …» (solape del 68 % medido por el
+    // auditor). Se retira a lo largo de la propia pendiente, más en el teléfono.
+    const vSep = lodOf(w, h) === 0 ? 30 : 14;
+    arrow(ctx, p.x, p.y - rr * Math.cos(th) - rr - 8, -clamp(s.v * 11, 0, 90) * Math.cos(th), clamp(s.v * 11, 0, 90) * Math.sin(th),
+      { color: C.green, lw: 3, label: "v " + fmt(s.v, 2), labelSize: 12, glow: 12, labelShift: [-Math.cos(th) * vSep, Math.sin(th) * vSep - 10] });
 
     // meta
     ctx.save();
@@ -6624,7 +7088,11 @@ LAB.register({
     ctx.restore();
     text(ctx, "traslacional " + fmt(100 - s.fracRot * 100, 1) + " %", bx, by + 44, { size: 10, color: C.blue });
     text(ctx, "rotacional " + fmt(s.fracRot * 100, 1) + " %", bx, by + 60, { size: 10, color: C.violet });
-    text(ctx, "K/m = ½(1+k)v² = " + fmt(s.K, 2) + " J/kg", bx, by + 78, { size: 10, color: C.dim, mono: true });
+    // Con el piso de 11 px del core (antes se dibujaba a 10 y cabía por un pelo), la cadena
+    // entera mide ~172 px y se salía de la tarjeta de 176: se parte en dos renglones dentro
+    // de la misma caja (el borde inferior está en by+108). Medido en desktop, etapas A–E.
+    text(ctx, "K/m = ½(1+k)v²", bx, by + 78, { size: 10, color: C.dim, mono: true });
+    text(ctx, "= " + fmt(s.K, 2) + " J/kg", bx, by + 92, { size: 10, color: C.dim, mono: true });
 
     // marcador de manija: la punta de la rampa
     this.g.tipAngle = { x: clamp(topX, ox + 20, w - 30), y: clamp(topY, 40, baseY - 10) };
@@ -6827,15 +7295,45 @@ LAB.register({
     ctx.restore();
 
     // vectors en el punto: v tangencial, a_t tangencial, a_r centrípeta
+    //
+    // Los tres rótulos salían del mismo punto P. Cuando las flechas son cortas (v chico al
+    // final del frenado) las tres puntas colapsan en P y los rótulos se montaban: medido
+    // v=Rω × a_t=Rα 45-55 %, v=Rω × «ω₀ 20,0» 100 %, a_r × «R = 0,40 m» 59 %.
+    // Cada rótulo se aparta a lo largo de SU propia dirección y, si caería sobre el panel
+    // de instrumentos, se lo tira hacia adentro del disco (en la etapa E cruzaba la
+    // tarjeta de 148×275). El panel se calcula acá arriba porque los rótulos lo esquivan.
+    const pw = clamp(w * 0.34, 148, 240), px0 = w - pw - 12;
+    const panelIzq = px0 - 34;
     const tang = { x: -Math.sin(ang), y: Math.cos(ang) };
     const cent = { x: -Math.cos(ang), y: -Math.sin(ang) };
     const sgn = Math.sign(s.w) || 1;
+    const sep = lodOf(w, h) === 0 ? 34 : 18;
+    const dV = { x: tang.x * sgn, y: tang.y * sgn };
+    const dT = { x: tang.x * -Math.sign(s.alpha || 0) * sgn, y: tang.y * -Math.sign(s.alpha || 0) * sgn };
+    // ancla real de la etiqueta dentro de arrow(): punta + 10 px en la dirección de la
+    // flecha. Con eso se decide el corrimiento sin adivinar dónde pinta el core.
+    const haciaAdentro = (ex, ey, ux, uy, sx, sy) => {
+      const ax = ex + ux * 10 + sx;
+      return ax > panelIzq ? [sx - (ax - panelIzq), sy] : [sx, sy];
+    };
     const lv = clamp(s.v * 12, 0, rpx * 0.9);
-    arrow(ctx, P.x, P.y, tang.x * lv * sgn, tang.y * lv * sgn, { color: C.green, lw: 3.2, label: "v = Rω", labelSize: 11, glow: 12 });
+    const uv = { x: dV.x, y: dV.y };
+    // v y a_t son COLINEALES (la tangente y su opuesta: al frenar, a_t apunta al lado
+    // contrario). Apartarlos solo a lo largo de su propia dirección los dejaba sobre la
+    // misma recta, separados 2·sep, con rótulos de ~45 px: en desktop etapa E medido 85 %
+    // de solape. Se los abre además PERPENDICULARMENTE a la tangente (centrípeta y su
+    // opuesta), que es la dirección donde los dos rótulos tienen casa propia.
+    const vShift = haciaAdentro(P.x + tang.x * lv * sgn, P.y + tang.y * lv * sgn, uv.x, uv.y,
+      dV.x * sep - cent.x * 22, dV.y * sep - cent.y * 22);
+    arrow(ctx, P.x, P.y, tang.x * lv * sgn, tang.y * lv * sgn, { color: C.green, lw: 3.2, label: "v = Rω", labelSize: 11, glow: 12,
+      labelShift: vShift });
     const lat = clamp(Math.abs(s.at) * 46, 0, rpx * 0.7) * -Math.sign(s.alpha || 0) * sgn;
-    arrow(ctx, P.x, P.y, tang.x * lat, tang.y * lat, { color: C.red, lw: 2.6, label: "a_t = Rα", labelSize: 11, labelShift: [0, -20] });
+    arrow(ctx, P.x, P.y, tang.x * lat, tang.y * lat, { color: C.red, lw: 2.6, label: "a_t = Rα", labelSize: 11,
+      labelShift: haciaAdentro(P.x + tang.x * lat, P.y + tang.y * lat, -dT.x, -dT.y,
+        -dT.x * sep + cent.x * 22, -dT.y * sep + cent.y * 22) });
     const lar = clamp(Math.log10(1 + s.ar) * 34, 0, rpx * 0.85);
-    arrow(ctx, P.x, P.y, cent.x * lar, cent.y * lar, { color: C.violet, lw: 2.6, dash: [5, 4], label: "a_r = Rω²", labelSize: 11 });
+    arrow(ctx, P.x, P.y, cent.x * lar, cent.y * lar, { color: C.violet, lw: 2.6, dash: [5, 4], label: "a_r = Rω²", labelSize: 11,
+      labelShift: haciaAdentro(P.x + cent.x * lar, P.y + cent.y * lar, cent.x, cent.y, cent.x * sep, cent.y * sep) });
 
     // manija de radio: en el borde, hacia la derecha
     this.g.tipR = { x: clamp(cx + rpx, 30, w - 30), y: cy };
@@ -6843,7 +7341,10 @@ LAB.register({
     ctx.setLineDash([4, 4]); ctx.strokeStyle = hexA(this.acento, 0.7); ctx.lineWidth = 1.6;
     ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + rpx, cy); ctx.stroke(); ctx.setLineDash([]);
     ctx.restore();
-    text(ctx, "R = " + fmt(s.R, 2) + " m", cx + rpx / 2, cy - 12, { size: 11, color: this.acento, align: "center", mono: true });
+    // El radio ya no se lee sobre el disco: el punto marcado ORBITA, así que ninguna
+    // posición fija dentro del lienzo está libre de las flechas (sobre la línea del radio
+    // choca con a_r; a 40 px arriba, con a_t en la etapa D: 69 %). El valor vive ahora en
+    // el panel de instrumentos, abajo, y la manija del borde sigue estirando el disco.
 
     // manija de giro inicial: flecha tangencial desde el eje
     const g0 = clamp(s.w0 * 5.5, 26, Math.min(w * 0.22, 190));
@@ -6851,11 +7352,22 @@ LAB.register({
     arrow(ctx, cx, cy - 6, 0, -g0 + 6, { color: C.green, lw: 3, dash: [6, 5], label: "ω₀ " + fmt(s.w0, 1), labelSize: 12 });
 
     // ── panel de instrumentos a la derecha ──
-    const px0 = w * 0.68, pw = Math.max(180, w * 0.28);
+    //
+    // ANTES: px0 = w·0,68 y pw = max(180, w·0,28). En el lienzo de 371 px de un teléfono
+    // eso es 252 + 180 = 432: el panel asomaba 61 px FUERA del lienzo, y «N,NN vueltas» a
+    // 24 px (~207 px de ancho) cruzaba la tarjeta en las 5 etapas (medido por el auditor).
+    // Se ancla al borde derecho y el número baja de cuerpo hasta caber dentro de su caja.
+    // (pw y px0 se calculan arriba, en los vectores: las etiquetas del disco los esquivan.)
     cutRect(ctx, px0, 30, pw, h - 96, 12, { fill: C.panel, stroke: hexA(this.acento, 0.4) });
     text(ctx, "CUENTA VUELTAS", px0 + 16, 52, { size: 11, color: C.faint });
-    text(ctx, fmt(s.revs, 2) + " vueltas", px0 + 16, 84, { size: 24, color: C.amber, bold: true, mono: true });
+    const numTxt = fmt(s.revs, 2) + " vueltas";
+    let nSize = 24;
+    while (nSize > 15 && labelW(ctx, numTxt, nSize, true) > pw - 32) nSize -= 2;
+    text(ctx, numTxt, px0 + 16, 84, { size: nSize, color: C.amber, bold: true, mono: true });
     text(ctx, "θ = " + fmt(s.th, 1) + " rad", px0 + 16, 106, { size: 12, color: C.dim, mono: true });
+    // Radio acá adentro y no sobre el disco: ver la nota en la manija de radio. Entre θ y el
+    // tacómetro hay un claro de 24 px; medido, no pisa ninguna de las dos filas vecinas.
+    text(ctx, "R = " + fmt(s.R, 2) + " m", px0 + 16, 120, { size: 11, color: this.acento, mono: true });
 
     // tacómetro
     const ty = 130, tw = pw - 32;
@@ -6883,7 +7395,18 @@ LAB.register({
     text(ctx, "a_r = " + fmt(s.ar, 1) + " m/s²", px0 + 16, ay + 40, { size: 12, color: C.violet, mono: true });
     text(ctx, "|a| = " + fmt(s.aTotal, 1) + " m/s²", px0 + 16, ay + 60, { size: 12, color: C.ice, bold: true, mono: true });
     if (s.ar > Math.abs(s.at) * 6 && s.w > 0.5) text(ctx, "casi todo es centrípeta:", px0 + 16, ay + 82, { size: 10, color: C.faint });
-    if (s.ar > Math.abs(s.at) * 6 && s.w > 0.5) text(ctx, "el punto frena poco pero gira muchísimo", px0 + 16, ay + 98, { size: 10, color: C.faint });
+    // Pista de lectura: la cadena medía ~257 px y el panel tiene 208 de claro, así que
+    // `text()` la empujaba hacia adentro y cruzaba el borde izquierdo de la tarjeta. Se
+    // parte en dos renglones que sí caben.
+    if (s.ar > Math.abs(s.at) * 6 && s.w > 0.5) {
+      // y solo si el panel tiene altura para alojarla: en el teléfono el panel termina en
+      // h−66 y estos renglones caerían afuera de la tarjeta.
+      const claro = 30 + (h - 96) - 10;
+      if (ay + 114 < claro) {
+        text(ctx, "el punto frena poco", px0 + 16, ay + 98, { size: 10, color: C.faint });
+        text(ctx, "pero gira muchísimo", px0 + 16, ay + 114, { size: 10, color: C.faint });
+      }
+    }
 
     // banda del freno (α vertical): va a la IZQUIERDA del panel de lecturas;
     // contra la pared derecha caía encima del panel (QA visual 11-dic).
