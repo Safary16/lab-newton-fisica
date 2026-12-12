@@ -1,12 +1,12 @@
 <!doctype html>
-<!-- Laboratorio de Newton v2 · bundle offline generado 2026-12-12 · 15 módulos + 16 salas · sin dependencias externas -->
+<!-- Laboratorio de Newton v2 · bundle offline generado 2026-12-12 · 17 módulos + 16 salas · sin dependencias externas -->
 
 <html lang="es">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Laboratorio de Newton · Física USACH (v2)</title>
-<meta name="description" content="Complejo de instalaciones interactivas para Física I (USACH Semipresencial): 15 sesiones de la Ruta experimentadas en el navegador. Sin backend, sin dependencias, funciona offline.">
+<title>Laboratorio de Newton · Física USACH</title>
+<meta name="description" content="El Complejo de Newton: 16 instalaciones interactivas para Física I (USACH Semipresencial). Un mapa vivo de la Ruta, con predicción, experimento, medición y ecuación. Sin backend, sin dependencias, funciona offline.">
 <meta name="theme-color" content="#04060c">
 <style>
 /* =========================================================
@@ -69,6 +69,7 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 }
 .sub { color: var(--dim); font-size: clamp(13px, 2.4vw, 17px); max-width: 62ch; margin: 0 auto; }
 .sub b { color: var(--ink); font-weight: 600; }
+.cta-row { display: flex; align-items: center; justify-content: center; gap: 12px; flex-wrap: wrap; }
 .enter {
   margin: 8px auto 0; padding: 15px 30px; font: 600 13px/1 var(--mono); letter-spacing: .18em;
   text-transform: uppercase; clip-path: polygon(12px 0, 100% 0, 100% calc(100% - 12px), calc(100% - 12px) 100%, 0 100%, 0 12px);
@@ -81,13 +82,32 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 .portal-meta b { color: var(--dim); font-weight: 600; }
 
 /* ---------- CAMPUS ---------- */
-#campus canvas { position: absolute; inset: 0; width: 100%; height: 100%; cursor: pointer; }
-.campus-hd {
-  position: absolute; top: 0; left: 0; right: 0; display: flex; align-items: center; gap: 14px;
-  padding: 14px 18px; z-index: 3; pointer-events: none;
+#campus canvas { position: absolute; inset: 0; width: 100%; height: 100%; cursor: grab; }
+/* ---- EL COMPLEJO: mapa vivo ---- */
+.campus-top {
+  position: absolute; top: 0; left: 0; right: 0; z-index: 3;
+  display: flex; align-items: flex-start; gap: 12px; padding: 12px 16px; pointer-events: none;
+  background: linear-gradient(180deg, rgba(4, 6, 12, .86), rgba(4, 6, 12, 0));
 }
-.campus-hd h2 { margin: 0; font: 700 15px/1 var(--mono); letter-spacing: .22em; text-transform: uppercase; }
-.hd-prog { margin-left: auto; display: flex; align-items: center; gap: 12px; font: 400 11px/1 var(--mono); color: var(--dim); pointer-events: auto; }
+.campus-top > * { pointer-events: auto; }
+.campus-top .back {
+  width: 34px; height: 34px; display: grid; place-items: center; flex: 0 0 auto;
+  border: 1px solid var(--line); color: var(--dim); transition: .18s var(--ease);
+}
+.campus-top .back:hover { color: var(--ink); border-color: var(--accent); }
+.atlas-id { min-width: 0; }
+.atlas-id h2 { margin: 0 0 4px; font: 700 14px/1 var(--mono); letter-spacing: .24em; text-transform: uppercase; }
+.atlas-id span { display: block; font: 400 11px/1.4 var(--mono); color: var(--faint); letter-spacing: .02em; }
+/* muelle inferior: progreso y accesos, fuera del plano para no taparlo */
+.dock {
+  position: absolute; left: 0; right: 0; bottom: 0; z-index: 3;
+  display: flex; align-items: center; gap: 8px; padding: 10px 14px calc(10px + env(safe-area-inset-bottom));
+  background: linear-gradient(0deg, rgba(4, 6, 12, .92), rgba(4, 6, 12, 0));
+  font: 400 11px/1 var(--mono); color: var(--dim);
+}
+.dock-prog { display: flex; align-items: center; gap: 8px; margin-right: auto; min-width: 0; }
+.dock #campus_pts { color: var(--ink); font-weight: 600; white-space: nowrap; }
+.tip-st { display: block; margin-top: 6px; font: 600 10px/1 var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--accent); }
 .bar { width: 150px; height: 4px; background: rgba(120, 150, 210, .18); overflow: hidden; }
 .bar i { display: block; height: 100%; background: linear-gradient(90deg, var(--accent), var(--blue)); transition: width .4s var(--ease); }
 .ghost-btn { padding: 7px 12px; border: 1px solid var(--line); font: 500 10px/1 var(--mono); letter-spacing: .12em; text-transform: uppercase; color: var(--dim); }
@@ -326,7 +346,8 @@ input[type=range]::-moz-range-thumb { width: 15px; height: 15px; border: 0; bord
      estaba oculto por el `overflow:hidden` del body. Al desclavar la app ese ancho pasó a
      agrandar el documento (prueba de arnés: scrollWidth 757 vs 390). Se lo encuadra dentro
      de su propia vista: el campus scrollea por dentro, la página no crece de costado. */
-  #campus { overflow: auto; }
+  /* El mapa ya no se scrollea: se arrastra. overflow auto peleaba con el pan. */
+  #campus { overflow: hidden; }
   #sala.on { overscroll-behavior: contain; }
   /* iPhone con notch / barra gesture: sin esto la fila de etapas queda bajo la barra
      del sistema (§3.2 de la spec móvil). En headless env() vale 0, no altera medidas. */
@@ -340,11 +361,14 @@ input[type=range]::-moz-range-thumb { width: 15px; height: 15px; border: 0; bord
   .back { padding: 10px 12px; }                      /* target táctil ≥ 40 px */
   /* Plano del complejo: la barra de progreso medía 406 px en un viewport de 390 y
      empujaba «evaluación», «cuaderno» y los puntos fuera de la pantalla. */
-  .campus-hd { flex-wrap: wrap; gap: 8px 10px; padding: 10px 12px; }
-  .hd-prog { margin-left: 0; width: 100%; flex-wrap: wrap; gap: 8px 10px; }
-  .hd-prog .bar { flex: 1 1 60px; width: auto; min-width: 40px; }
-  .ghost-btn { padding: 10px 12px; }
-  .campus-tip { left: 12px; right: 12px; bottom: 12px; max-width: none; }
+  .campus-top { padding: 8px 10px; gap: 8px; }
+  .atlas-id h2 { font-size: 12px; letter-spacing: .18em; }
+  .atlas-id span { font-size: 10px; }
+  .dock { flex-wrap: wrap; gap: 6px; padding: 8px 10px calc(8px + env(safe-area-inset-bottom)); }
+  .dock-prog { flex: 1 1 100%; margin-bottom: 2px; }
+  .dock .bar { flex: 1 1 auto; width: auto; }
+  .ghost-btn { padding: 9px 10px; }
+  .campus-tip { left: 10px; right: 10px; bottom: 96px; max-width: none; }
   .stages { order: 5; width: 100%; margin-left: 0; overflow: visible; flex-wrap: wrap; row-gap: 4px; }
   .pill { padding: 8px 10px; flex: 0 0 auto; }   /* las 5 etapas se ven ENTERAS: dos filas,
                                                     en vez de esconder «domina» tras un scroll */
@@ -537,6 +561,22 @@ html.tl-abierto, html.tl-abierto body { overflow: hidden; }
 .tl-cierre { margin-top: 14px; border-radius: 12px; padding: 12px 14px; background: rgba(53, 208, 186, .08); border: 1px solid rgba(53, 208, 186, .35); display: grid; gap: 8px; }
 .tl-cierre p { margin: 0; line-height: 1.5; }
 .tl-ta { width: 100%; box-sizing: border-box; background: #050913; border: 1px solid var(--line); color: var(--ink); border-radius: 10px; padding: 9px 11px; font: 15px/1.4 var(--sans); resize: vertical; }
+
+/* Paso 0 · diagrama de cuerpo libre. Va antes de cualquier número: el problema
+   empieza identificando las interacciones, no reemplazando fórmulas. */
+.tl-dcl { margin: 10px 0 14px; border: 1px solid rgba(255, 180, 84, .3); border-radius: 12px; padding: 11px 13px; background: rgba(255, 180, 84, .05); display: grid; gap: 8px; }
+.tl-dcl.ok { border-color: rgba(74, 222, 128, .45); background: rgba(74, 222, 128, .06); }
+.tl-dcl-tit { margin: 0; font: 700 10.5px/1 var(--mono); letter-spacing: .09em; text-transform: uppercase; color: var(--amber); }
+.tl-dcl.ok .tl-dcl-tit { color: var(--green); }
+.tl-dcl-preg { margin: 0; font-size: 14px; line-height: 1.5; color: #d4dcf5; }
+.tl-dcl-checks { display: flex; flex-wrap: wrap; gap: 8px 14px; }
+.tl-dcl-chk { display: flex; gap: 6px; align-items: center; font-size: 13.5px; color: #cfd8f0; cursor: pointer; }
+.tl-dcl-chk input { accent-color: var(--amber); width: 15px; height: 15px; }
+.tl-dcl.ok .tl-dcl-chk input { accent-color: var(--green); }
+.tl-dcl .tl-in { width: 100%; }
+.tl-dcl-falta { margin: 0; font-size: 13px; color: #ff9b9b; }
+.tl-dcl-cv { width: 260px; height: 170px; max-width: 100%; border-radius: 10px; }
+.tl-dcl-bloq { margin: 8px 0 0; font-size: 13px; color: var(--amber); }
 .tl-mini { color: var(--dim); font-size: 13px; margin: 0; }
 .tl-aviso { color: var(--amber); }
 .tl-simbar { position: sticky; top: -16px; z-index: 2; display: flex; gap: 12px; align-items: center; justify-content: space-between; background: rgba(4, 6, 12, .92); backdrop-filter: blur(6px); border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px; margin-bottom: 12px; font-weight: 600; }
@@ -2021,6 +2061,420 @@ window.MANIP = MANIP;
 
 </script>
 <script>
+/* ─── js/app/atlas.js ─── */
+/* =========================================================
+   LabNewton v3 · app/atlas.js
+   EL COMPLEJO como un mapa vivo, no como un catálogo de tarjetas.
+   Dieciséis instalaciones sobre la Ruta, agrupadas en cuatro alas.
+   Se explora arrastrando el plano, con zoom, y se entra a una sala
+   tocando su fenómeno. Reemplaza el grid 4×4 del campus.
+
+   Dos decisiones que sostienen todo:
+   · el nodo se dibuja en PÍXELES DE PANTALLA (no en unidades de mundo),
+     así en el teléfono no se encoge a 6 px cuando el mapa se aleja;
+   · las posiciones del plano salen de tools/diseno_atlas.py, una relajación
+     con resortes sobre la Ruta: ningún par de nodos queda a menos de 196 px
+     de mundo, o sea que a cualquier zoom usable los discos y sus nombres
+     no se pisan.
+   ========================================================= */
+"use strict";
+
+const ATLAS = {
+  rooms: [],
+  W: 1200, H: 900,           // sistema de mundo (unidades del plano)
+  s: 1, tx: 0, ty: 0,        // transformación mundo → pantalla
+  sMin: .5, sMax: 3.2, sFit: 1,
+  hover: null, drag: null,
+  t: 0, lead: null,          // lead = instalación señalada
+  nodes: [], path: [], alas: [],
+  onEnter: null,
+
+  /* Coordenadas del plano (generadas y verificadas con tools/diseno_atlas.py). */
+  COORD: {
+    vectores: [135, 208], estatica: [314, 110], torque: [448, 268],
+    cinematica: [608, 129], labg: [803, 190], proyectiles: [972, 80], velrel: [1099, 240],
+    dinamica: [1036, 432], trabajo: [859, 522], energia: [1027, 642], lazo: [837, 723],
+    colisiones: [674, 589], balistica: [618, 782], rotor: [441, 677], rodadura: [289, 811], angular: [121, 693],
+  },
+  ALAS: [
+    { id: "fuerzas", titulo: "Fuerzas y equilibrio", sub: "sesiones 1-3", color: "#6ea8ff" },
+    { id: "movimiento", titulo: "Movimiento", sub: "sesiones 4-7", color: "#4ecdc4" },
+    { id: "energia", titulo: "Fuerza y energía", sub: "sesiones 8-11", color: "#ffb454" },
+    { id: "choques", titulo: "Choques y rotación", sub: "sesiones 12-16", color: "#bd93f9" },
+  ],
+
+  /* ---------- construcción ---------- */
+  init(rooms, onEnter) {
+    this.rooms = rooms.slice().sort((a, b) => a.n - b.n);
+    this.onEnter = onEnter;
+    this.nodes = [];
+    this.alas = this.ALAS;
+    for (const room of this.rooms) {
+      const c = this.COORD[room.id];
+      if (!c) continue;
+      const ala = this._alaDe(room);
+      this.nodes.push({ room, ala, x: c[0], y: c[1], r: 0, ph: (room.n * 1.7) % 6.28 });
+    }
+    // La Ruta: pasa por los nodos en orden y cruza de ala en ala por un pasillo
+    // curvado, no en línea recta por encima del resto del mapa.
+    this.path = [];
+    this.nodes.forEach((nd, i) => {
+      const prev = this.nodes[i - 1];
+      if (prev && prev.ala !== nd.ala) {
+        const mx = (prev.x + nd.x) / 2, my = (prev.y + nd.y) / 2;
+        const dx = nd.x - prev.x, dy = nd.y - prev.y;
+        const L = Math.hypot(dx, dy) || 1;
+        this.path.push({ x: mx - (dy / L) * 46, y: my + (dx / L) * 46 });
+      }
+      this.path.push({ x: nd.x, y: nd.y });
+    });
+    // Centro y radio de cada ala (para la niebla de zona y su rótulo).
+    for (const ala of this.alas) {
+      const ns = this.nodes.filter((n) => n.ala === ala.id);
+      if (!ns.length) continue;
+      ala.cx = ns.reduce((a, n) => a + n.x, 0) / ns.length;
+      ala.cy = ns.reduce((a, n) => a + n.y, 0) / ns.length;
+      ala.rad = Math.max(...ns.map((n) => Math.hypot(n.x - ala.cx, n.y - ala.cy))) + 105;
+      ala.top = Math.min(...ns.map((n) => n.y)) - 70;
+      ala.left = Math.min(...ns.map((n) => n.x)) - 40;
+      ala.n = ns.length;
+    }
+    return this;
+  },
+  _alaDe(room) {
+    const n = room.n;
+    if (n <= 3) return "fuerzas";
+    if (n <= 7) return "movimiento";
+    if (n <= 11) return "energia";
+    return "choques";
+  },
+
+  /* ---------- transformación ---------- */
+  fit(w, h, opts = {}) {
+    const pad = opts.pad != null ? opts.pad : (w < 760 ? 10 : 26);
+    const sFit = Math.min((w - pad * 2) / this.W, (h - pad * 2) / this.H);
+    // En pantalla chica, encajar el mapa entero deja los 16 nodos como puntos de
+    // 6 px: se arranca a escala legible y el plano se explora arrastrando.
+    const s = Math.max(sFit, .72);
+    this.s = s;
+    this.tx = (w - this.W * s) / 2;
+    this.ty = (h - this.H * s) / 2;
+    this.sMin = Math.min(sFit * .95, s); this.sMax = s * 3.2;
+    this.sFit = sFit;
+    this._w = w; this._h = h;
+    this._clampPan();
+    // Si el plano no cabe, la vista arranca en la próxima instalación sin
+    // completar: el estudiante no tiene que buscarla arrastrando a ciegas.
+    const idx = this.nodes.findIndex((n) => LABSTATE.done(n.room.id) < 5);
+    if (idx >= 0) {
+      const nd = this.nodes[idx];
+      if (this.W * s > w) this.tx = clamp(w * .5 - nd.x * s, w - this.W * s - 30, 30);
+      if (this.H * s > h) this.ty = clamp(h * .45 - nd.y * s, h - this.H * s - 30, 30);
+      this._clampPan();
+    }
+    return this;
+  },
+  toScreen(x, y) { return { x: x * this.s + this.tx, y: y * this.s + this.ty }; },
+  toWorld(x, y) { return { x: (x - this.tx) / this.s, y: (y - this.ty) / this.s }; },
+  panBy(dx, dy) { this.tx += dx; this.ty += dy; this._clampPan(); },
+  zoomAt(f, px, py) {
+    const s0 = this.s, s1 = clamp(s0 * f, this.sMin, this.sMax);
+    if (s1 === s0) return;
+    const wx = (px - this.tx) / s0, wy = (py - this.ty) / s0;
+    this.s = s1;
+    this.tx = px - wx * s1; this.ty = py - wy * s1;
+    this._clampPan();
+  },
+  _clampPan() {
+    const w = this._w || 1, h = this._h || 1;
+    const mW = this.W * this.s, mH = this.H * this.s;
+    // si el plano es menor que la pantalla se centra; si no, no se pierde de vista
+    this.tx = mW <= w ? (w - mW) / 2 : clamp(this.tx, w - mW - 30, 30);
+    this.ty = mH <= h ? (h - mH) / 2 : clamp(this.ty, h - mH - 30, 30);
+  },
+  /* Centra la vista en una instalación (entrada al mapa y navegación por teclado). */
+  centerOn(id) {
+    const nd = this.nodes.find((n) => n.room.id === id);
+    if (!nd) return;
+    this.tx = (this._w || 0) / 2 - nd.x * this.s;
+    this.ty = (this._h || 0) / 2 - nd.y * this.s;
+    this._clampPan();
+  },
+
+  /* ---------- dibujo ---------- */
+  draw(ctx, w, h, t, opts = {}) {
+    this._w = w; this._h = h; this.t = t;
+    const ghost = !!opts.ghost;             // portal: plano de fondo, sin interacción
+    const snap = ghost ? { s: this.s, tx: this.tx, ty: this.ty, fit: this.sFit } : null;
+    if (ghost && this.sFit) {               // de fondo se ve el plano COMPLETO
+      this.s = this.sFit;
+      this.tx = (w - this.W * this.s) / 2;
+      this.ty = (h - this.H * this.s) / 2;
+    }
+    const lod = lodOf(w, h);
+    bgScene(ctx, w, h, C.violet);
+    // La rejilla va anclada al plano: al arrastrar, el fondo acompaña al mapa.
+    const gs = 64 * this.s;
+    ctx.save();
+    ctx.translate(((this.tx % gs) + gs) % gs, ((this.ty % gs) + gs) % gs);
+    grid(ctx, w + gs, h + gs, { step: gs, color: "rgba(80,110,170,.07)" });
+    ctx.restore();
+    if (LABSTATE.data.prefs.motion && lod > 0 && opts.dust) opts.dust.draw(ctx, w, h, t);
+
+    // Dos niveles de plano: alejado = plano de situación; cerca = instalaciones.
+    const overview = ghost || this.s < Math.max(.52, this.sFit * 1.04);
+    const R = lod === 0 ? 20 : 25;
+
+    ctx.save();
+    ctx.translate(this.tx, this.ty); ctx.scale(this.s, this.s);
+
+    // Niebla de cada ala: el color dice a qué familia pertenece la zona.
+    for (const ala of this.alas) {
+      if (!ala.rad) continue;
+      const g = ctx.createRadialGradient(ala.cx, ala.cy, 0, ala.cx, ala.cy, ala.rad);
+      g.addColorStop(0, hexA(ala.color, ghost ? .12 : .15));
+      g.addColorStop(.6, hexA(ala.color, .05));
+      g.addColorStop(1, "rgba(0,0,0,0)");
+      ctx.fillStyle = g;
+      ctx.beginPath(); ctx.arc(ala.cx, ala.cy, ala.rad, 0, TAU); ctx.fill();
+    }
+
+    // La Ruta: una sola línea continua que ordena el recorrido.
+    const hecho = this._progresoNodos();
+    const lwW = 2 / this.s;
+    this._strokePath(ctx, { color: "rgba(120,150,210,.22)", lw: lwW, dash: [5 / this.s, 9 / this.s] });
+    if (hecho > 0) {                        // tramo ya recorrido, iluminado
+      ctx.save();
+      ctx.strokeStyle = hexA(C.teal, .5); ctx.lineWidth = 2.4 / this.s;
+      ctx.shadowColor = C.teal; ctx.shadowBlur = 12;
+      this._strokePath(ctx, { upto: hecho });
+      ctx.restore();
+    }
+    ctx.restore();
+
+    // Rótulos de las alas (tamaño estable en pantalla, sobre el plano).
+    if (!overview) {
+      for (const ala of this.alas) {
+        const p = this.toScreen(ala.left, ala.top);
+        text(ctx, ala.titulo.toUpperCase(), p.x, p.y, { size: 11, color: hexA(ala.color, .7), bold: true, keep: true });
+        text(ctx, ala.sub, p.x, p.y + 13, { size: 9.5, color: "rgba(143,160,200,.5)", keep: true });
+      }
+    }
+
+    // Nodos en espacio de PANTALLA.
+    this.nodes.forEach((nd, idx) => {
+      const p = this.toScreen(nd.x, nd.y);
+      const done = LABSTATE.done(nd.room.id);
+      const on = this.hover === nd.room.id || this.lead === nd.room.id;
+      const acc = nd.room.acento || C.teal;
+      nd._p = p; nd._r = 0;
+
+      if (overview) {                       // plano de situación: puntos con color
+        ctx.save();
+        ctx.fillStyle = done === 5 ? C.green : hexA(acc, done ? .9 : .5);
+        ctx.beginPath(); ctx.arc(p.x, p.y, done === 5 ? 3.2 : 2.4, 0, TAU); ctx.fill();
+        if (on) { ctx.strokeStyle = hexA(acc, .85); ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(p.x, p.y, 7, 0, TAU); ctx.stroke(); }
+        ctx.restore();
+        return;
+      }
+
+      const base = R + (on ? 5 : 0);
+      nd._r = base;
+
+      // halo del fenómeno vivo
+      ctx.save();
+      ctx.globalAlpha = on ? .55 : .28;
+      const g = ctx.createRadialGradient(p.x, p.y, base * .4, p.x, p.y, base * 2.5);
+      g.addColorStop(0, hexA(acc, .5));
+      g.addColorStop(1, "rgba(0,0,0,0)");
+      ctx.fillStyle = g;
+      ctx.beginPath(); ctx.arc(p.x, p.y, base * 2.5, 0, TAU); ctx.fill();
+      ctx.restore();
+
+      // disco con el fenómeno adentro: la miniatura ES la sala
+      ctx.save();
+      ctx.beginPath(); ctx.arc(p.x, p.y, base, 0, TAU); ctx.clip();
+      ctx.fillStyle = "rgba(6,10,20,.92)"; ctx.fillRect(p.x - base, p.y - base, base * 2, base * 2);
+      ctx.translate(p.x - base, p.y - base);
+      try {
+        nd.room.preview ? nd.room.preview(ctx, base * 2, base * 2, t + nd.ph)
+                        : fallbackPreview(ctx, base * 2, base * 2, nd.room, t);
+      } catch (e) { /* una miniatura rota no puede tumbar el mapa */ }
+      ctx.restore();
+
+      // aro de las 5 etapas
+      ctx.save();
+      ctx.beginPath(); ctx.arc(p.x, p.y, base + 3, 0, TAU);
+      ctx.strokeStyle = done === 5 ? hexA(C.green, .8) : hexA(acc, done ? .45 : .24);
+      ctx.lineWidth = done === 5 ? 2.6 : 1.6;
+      ctx.stroke();
+      if (done > 0 && done < 5) {
+        ctx.beginPath(); ctx.arc(p.x, p.y, base + 3, -Math.PI / 2, -Math.PI / 2 + TAU * (done / 5));
+        ctx.strokeStyle = hexA(C.green, .85); ctx.lineWidth = 2.6; ctx.lineCap = "round"; ctx.stroke();
+      }
+      ctx.restore();
+      if (done === 5) {
+        ctx.save();
+        ctx.fillStyle = "rgba(6,12,10,.92)";
+        ctx.beginPath(); ctx.arc(p.x + base * .72, p.y - base * .72, 8, 0, TAU); ctx.fill();
+        text(ctx, "✓", p.x + base * .72, p.y - base * .72 + 3.5, { size: 10, color: C.green, align: "center", bold: true });
+        ctx.restore();
+      }
+
+      // etiqueta: sesión y nombre corto
+      text(ctx, "S" + String(nd.room.n).padStart(2, "0"), p.x, p.y + base + 13, { size: 9, color: hexA(acc, .85), align: "center", bold: true });
+      text(ctx, salaCorta(nd.room.titulo), p.x, p.y + base + 25, { size: lod === 0 ? 10 : 11, color: on ? C.ink : C.dim, align: "center" });
+
+      // pulso de "sigue por acá"
+      if (idx === hecho && done < 5 && LABSTATE.data.prefs.motion) {
+        const a = .16 + .16 * Math.sin(t * 2.4);
+        ctx.save();
+        ctx.strokeStyle = hexA(C.teal, a); ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(p.x, p.y, base + 12 + Math.sin(t * 2.4) * 3, 0, TAU); ctx.stroke();
+        ctx.restore();
+      }
+    });
+
+    if (snap) { this.s = snap.s; this.tx = snap.tx; this.ty = snap.ty; this.sFit = snap.fit; }
+  },
+
+  _progresoNodos() {
+    let i = 0;
+    while (i < this.nodes.length && LABSTATE.done(this.nodes[i].room.id) >= 5) i++;
+    return i;
+  },
+  _strokePath(ctx, { color, lw = 2, dash = null, upto = null } = {}) {
+    let pts = this.path;
+    if (pts.length < 2) return;
+    if (upto != null) {                     // solo el tramo recorrido
+      const n = Math.max(0, Math.min(pts.length - 1, upto));
+      const i = Math.floor(n), f = n - i;
+      const out = pts.slice(0, i + 1);
+      if (f > 0 && pts[i + 1]) out.push({ x: lerp(pts[i].x, pts[i + 1].x, f), y: lerp(pts[i].y, pts[i + 1].y, f) });
+      pts = out;
+      if (pts.length < 2) return;
+    }
+    if (color) { ctx.strokeStyle = color; ctx.lineWidth = lw; ctx.setLineDash(dash || []); }
+    ctx.beginPath();
+    ctx.moveTo(pts[0].x, pts[0].y);
+    // Curva suave por puntos medios: cada vértice hace de punto de control.
+    for (let i = 1; i < pts.length - 1; i++) {
+      const mx = (pts[i].x + pts[i + 1].x) / 2, my = (pts[i].y + pts[i + 1].y) / 2;
+      ctx.quadraticCurveTo(pts[i].x, pts[i].y, mx, my);
+    }
+    const last = pts[pts.length - 1];
+    ctx.lineTo(last.x, last.y);
+    ctx.stroke();
+    ctx.setLineDash([]);
+  },
+
+  /* ---------- interacción ---------- */
+  hit(px, py) {
+    let best = null, bestD = Infinity;
+    for (const nd of this.nodes) {
+      const p = nd._p || this.toScreen(nd.x, nd.y);
+      const d = Math.hypot(px - p.x, py - p.y);
+      const rr = nd._r > 4 ? nd._r * 1.45 : 16;   // radio táctil en píxeles
+      if (d < rr && d < bestD) { best = nd; bestD = d; }
+    }
+    return best;
+  },
+
+  attach(cv, onEnter) {
+    this.onEnter = onEnter;
+    this.el = cv;
+    const local = (e) => { const r = cv.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
+    cv.style.touchAction = "none";
+    cv.addEventListener("pointerdown", (e) => {
+      const p = local(e);
+      this.drag = { x: p.x, y: p.y, id: e.pointerId, moved: 0, node: this.hit(p.x, p.y) };
+      try { cv.setPointerCapture(e.pointerId); } catch (err) { /* sin captura igual funciona */ }
+    });
+    cv.addEventListener("pointermove", (e) => {
+      const p = local(e);
+      if (this.drag && this.drag.id === e.pointerId) {
+        const dx = p.x - this.drag.x, dy = p.y - this.drag.y;
+        this.drag.moved += Math.hypot(dx, dy);
+        if (this.drag.moved > 4) { this.panBy(dx, dy); this.drag.x = p.x; this.drag.y = p.y; }
+        cv.style.cursor = "grabbing";
+        return;
+      }
+      const nd = this.hit(p.x, p.y);
+      this.hover = nd ? nd.room.id : null;
+      if (nd) this.lead = nd.room.id;
+      cv.style.cursor = nd ? "pointer" : "grab";
+    });
+    const up = (e) => {
+      if (!this.drag || this.drag.id !== e.pointerId) return;
+      const { node, moved } = this.drag;
+      this.drag = null;
+      cv.style.cursor = "grab";
+      if (moved < 7 && node) this.enter(node.room, e.clientX, e.clientY);
+    };
+    cv.addEventListener("pointerup", up);
+    cv.addEventListener("pointercancel", () => { this.drag = null; });
+    cv.addEventListener("wheel", (e) => {
+      e.preventDefault();
+      const p = local(e);
+      this.zoomAt(e.deltaY < 0 ? 1.12 : 1 / 1.12, p.x, p.y);
+    }, { passive: false });
+    // pinza de dos dedos
+    cv.addEventListener("touchmove", (e) => {
+      if (e.touches.length !== 2) return;
+      const [a, b] = e.touches;
+      const d = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
+      if (this._pinchD) {
+        const r = cv.getBoundingClientRect();
+        this.zoomAt(d / this._pinchD, (a.clientX + b.clientX) / 2 - r.left, (a.clientY + b.clientY) / 2 - r.top);
+      }
+      this._pinchD = d;
+      e.preventDefault();
+    }, { passive: false });
+    cv.addEventListener("touchend", () => { this._pinchD = null; });
+    // teclado: el mapa es navegable sin mouse
+    cv.addEventListener("keydown", (e) => {
+      const step = 60;
+      if (e.key === "ArrowLeft") this.panBy(step, 0);
+      else if (e.key === "ArrowRight") this.panBy(-step, 0);
+      else if (e.key === "ArrowUp") this.panBy(0, step);
+      else if (e.key === "ArrowDown") this.panBy(0, -step);
+      else if (e.key === "Enter" && this.lead) {
+        const nd = this.nodes.find((n) => n.room.id === this.lead);
+        if (nd) this.enter(nd.room);
+      } else if (e.key === "Tab") {
+        e.preventDefault();
+        const i = this.nodes.findIndex((n) => n.room.id === this.lead);
+        const j = (i + (e.shiftKey ? -1 : 1) + this.nodes.length) % this.nodes.length;
+        this.lead = this.nodes[j].room.id;
+        this.centerOn(this.lead);
+      } else return;
+      e.preventDefault();
+    });
+    cv.setAttribute("tabindex", "0");
+    cv.setAttribute("role", "application");
+    cv.setAttribute("aria-label", "Mapa del complejo: flechas para mover, Tab para recorrer instalaciones, Enter para entrar");
+    cv.style.cursor = "grab";
+  },
+
+  enter(room, clientX, clientY) {
+    this.lead = room.id;
+    const w = document.getElementById("wipe");
+    if (w && clientX != null && this.el && this.el.getBoundingClientRect) {
+      const r = this.el.getBoundingClientRect();
+      w.style.setProperty("--wx", ((clientX - r.left) / r.width) * 100 + "%");
+      w.style.setProperty("--wy", ((clientY - r.top) / r.height) * 100 + "%");
+    }
+    if (this.onEnter) this.onEnter(room);
+  },
+
+  /* lectura para el HUD: la instalación que el mapa está señalando */
+  current() { return this.nodes.find((n) => n.room.id === this.lead) || this.nodes[0]; },
+};
+
+window.ATLAS = ATLAS;
+
+</script>
+<script>
 /* ─── js/app/ui.js ─── */
 /* =========================================================
    LabNewton v2 · app/ui.js
@@ -2062,12 +2516,15 @@ const LAB = {
     this.portalCv = $("#portal_cv");
     this.campusCv = $("#campus_cv");
     this.stageCv = $("#stage");
+    ATLAS.init(this.rooms, (room) => this.go("sala", room.id));
     $("#enter").addEventListener("click", () => { unlock("primera_vez"); this.go("campus"); });
     $("#back").addEventListener("click", () => this.go("campus"));
     $("#quizbtn").addEventListener("click", () => Quiz.open());
     $("#qz_close").addEventListener("click", () => Quiz.close());
     $("#bookbtn").addEventListener("click", () => { this.renderLogbook(); $("#logbook").classList.toggle("on"); });
     $("#bookclose").addEventListener("click", () => $("#logbook").classList.remove("on"));
+    $("#atlas_back").addEventListener("click", () => this.go("portal"));
+    $("#bookbtn2").addEventListener("click", () => { this.renderLogbook(); $("#logbook").classList.add("on"); });
     window.addEventListener("keydown", (e) => {
       if (!this.cur || this.view !== "sala") return;
       if (e.target.tagName === "INPUT") return;
@@ -2078,6 +2535,16 @@ const LAB = {
     });
     window.addEventListener("resize", () => { if (this.view === "campus") this.layoutCampus(); });
     this.campusEvents();
+    // El hash es la dirección de la instalación: atrás/adelante del navegador y
+    // los enlaces #/sala/<id> tienen que mover la app, no solo la barra.
+    window.addEventListener("hashchange", () => {
+      const h = location.hash;
+      if (h.startsWith("#/sala/")) {
+        const id = h.slice(7);
+        if (this.cur && this.cur.id === id && this.view === "sala") return;
+        this.go("sala", id);
+      } else if (this.view === "sala") this.go("campus");
+    });
     this.loop = this.loop.bind(this);
     requestAnimationFrame(this.loop);
     if (location.hash.startsWith("#/sala/")) this.go("sala", location.hash.slice(7));
@@ -2110,44 +2577,31 @@ const LAB = {
   /* ------------------------ PORTAL ------------------------ */
   drawPortal() {
     const { ctx, w, h } = fit(this.portalCv);
-    bgScene(ctx, w, h, C.teal);
-    if (LABSTATE.data.prefs.motion) this.portaldust(ctx, w, h);
-    // tres fenómenos en órbita lenta: la promesa del lugar
-    const cx = w / 2, cy = h * 0.52;
-    ctx.save(); ctx.globalAlpha = 0.5;
-    for (let i = 0; i < 3; i++) {
-      const R = Math.min(w, h) * (0.3 + i * 0.09);
-      const a = this.t * (0.12 + i * 0.05) + i * 2.1;
-      ctx.strokeStyle = hexA([C.teal, C.amber, C.violet][i], 0.22);
-      ctx.lineWidth = 1;
-      ctx.beginPath(); ctx.ellipse(cx, cy, R, R * 0.34, 0, 0, TAU); ctx.stroke();
-      const px = cx + Math.cos(a) * R, py = cy + Math.sin(a) * R * 0.34;
-      ball(ctx, px, py, 4 + i, { fill: [C.teal, C.amber, C.violet][i], glow: 16 });
-    }
-    ctx.restore();
-    grid(ctx, w, h, { step: 64 });
+    // El portal no es una portada aparte: es el mapa del complejo visto a
+    // través de un velo. Se ve adónde se va a entrar antes de entrar.
+    if (!ATLAS._w || ATLAS._w !== w || ATLAS._h !== h) ATLAS.fit(w, h, { pad: w < 760 ? 6 : 18 });
+    ATLAS.draw(ctx, w, h, this.t, { ghost: true, dust: this.campus.dust });
+    const g = ctx.createLinearGradient(0, 0, w * .72, h);
+    g.addColorStop(0, "rgba(4,6,12,.94)");
+    g.addColorStop(.55, "rgba(4,6,12,.72)");
+    g.addColorStop(1, "rgba(4,6,12,.28)");
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, w * (w < 760 ? 1 : .78), h);
   },
   portaldust(ctx, w, h) { this.campus.dust.draw(ctx, w, h, this.t, { color: "#9fc3ff" }); },
 
   /* ------------------------ CAMPUS ------------------------ */
   layoutCampus() {
     const host = $("#campus");
-    const W = host.clientWidth, cols = W < 760 ? 2 : W < 1150 ? 3 : 4;
-    const pad = 22, hd = 62;
-    const pw = (W - pad * (cols + 1)) / cols;
-    const ph = Math.max(120, Math.min(180, pw * 0.62));
-    const rows = Math.ceil(this.rooms.length / cols);
-    const H = hd + pad + rows * (ph + pad);
     const cv = this.campusCv;
+    const W = host.clientWidth, H = host.clientHeight;
     cv.style.width = W + "px"; cv.style.height = H + "px";
     cv.style.position = "absolute"; cv.style.top = "0"; cv.style.left = "0";
     cv.style.height = H + "px";
     host.dataset.h = H;
-    host.style.overflowY = "auto";
-    this.pods = this.rooms.map((r, i) => {
-      const c = i % cols, rw = Math.floor(i / cols);
-      return { r, x: pad + c * (pw + pad), y: hd + pad + rw * (ph + pad), w: pw, h: ph, t: Math.random() * 10 };
-    });
+    host.style.overflowY = "hidden";
+    ATLAS.fit(W, H);
+    this.pods = ATLAS.nodes.map((nd) => ({ r: nd.room, x: nd.x, y: nd.y, w: 0, h: 0, t: nd.ph }));
   },
   renderCampusHd() {
     const p = Math.round(LABSTATE.progresoTotal(this.rooms.length) * 100);
@@ -2156,65 +2610,23 @@ const LAB = {
     $("#campus_pts").textContent = LABSTATE.data.pts + " pts";
   },
   campusEvents() {
-    const cv = this.campusCv;
-    const at = (e) => { const r = cv.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top + $("#campus").scrollTop }; };
-    cv.addEventListener("pointermove", (e) => {
-      const p = at(e);
-      const pod = this.pods.find((q) => p.x > q.x && p.x < q.x + q.w && p.y > q.y && p.y < q.y + q.h);
-      this.campus.hover = pod ? pod.r.id : null;
-      cv.style.cursor = pod ? "pointer" : "default";
+    ATLAS.attach(this.campusCv, (room) => this.go("sala", room.id));
+    this.campusCv.addEventListener("pointermove", () => {
+      const nd = ATLAS.current();
       const tip = $("#campus_tip");
-      if (pod) {
+      if (ATLAS.hover && nd) {
         tip.classList.add("on");
-        tip.style.borderLeftColor = pod.r.acento;
-        tip.innerHTML = "<b>" + pod.r.titulo + " · S" + pod.r.n + "</b>" + pod.r.lema;
+        tip.style.borderLeftColor = nd.room.acento;
+        const d = LABSTATE.done(nd.room.id);
+        tip.innerHTML = "<b>" + nd.room.titulo + " · S" + nd.room.n + "</b>" + nd.room.lema +
+          '<span class="tip-st">' + (d === 5 ? "completada" : d ? d + "/5 etapas" : "sin explorar") + "</span>";
       } else tip.classList.remove("on");
-    });
-    cv.addEventListener("pointerdown", (e) => {
-      const p = at(e);
-      const pod = this.pods.find((q) => p.x > q.x && p.x < q.x + q.w && p.y > q.y && p.y < q.y + q.h);
-      if (pod) {
-        const w = $("#wipe"), rect = $("#campus").getBoundingClientRect();
-        w.style.setProperty("--wx", (p.x / rect.width) * 100 + "%");
-        w.style.setProperty("--wy", ((p.y - $("#campus").scrollTop) / rect.height) * 100 + "%");
-        this.go("sala", pod.r.id);
-      }
     });
   },
   drawCampus() {
     const { ctx, w, h } = fit(this.campusCv);
-    bgScene(ctx, w, h, C.violet);
-    grid(ctx, w, h, { step: 46 });
-    if (LABSTATE.data.prefs.motion) this.campus.dust.draw(ctx, w, h, this.t);
-    // corredores
-    ctx.strokeStyle = "rgba(120,150,210,.16)"; ctx.lineWidth = 1;
-    for (const p of this.pods) {
-      ctx.beginPath();
-      ctx.moveTo(p.x + p.w / 2, p.y + p.h); ctx.lineTo(p.x + p.w / 2, p.y + p.h + 22);
-      ctx.stroke();
-    }
-    for (const p of this.pods) {
-      const on = this.campus.hover === p.r.id;
-      const done = LABSTATE.done(p.r.id);
-      ctx.save();
-      if (on) { ctx.shadowColor = p.r.acento; ctx.shadowBlur = 26; }
-      cutRect(ctx, p.x, p.y, p.w, p.h, 12, { fill: on ? "rgba(16,26,44,.95)" : "rgba(10,16,28,.8)", stroke: on ? p.r.acento : "rgba(120,150,210,.22)", lw: on ? 1.6 : 1 });
-      ctx.restore();
-      // ventana del fenómeno
-      const vx = p.x + 10, vy = p.y + 10, vw = p.w - 20, vh = p.h - 46;
-      ctx.save();
-      ctx.beginPath(); ctx.rect(vx, vy, vw, vh); ctx.clip();
-      ctx.translate(vx, vy);
-      try { p.r.preview ? p.r.preview(ctx, vw, vh, this.t + p.t) : fallbackPreview(ctx, vw, vh, p.r, this.t); }
-      catch (e) { text(ctx, "—", vw / 2, vh / 2, { align: "center", color: C.faint }); }
-      ctx.restore();
-      ctx.strokeStyle = "rgba(120,150,210,.14)"; ctx.strokeRect(vx + .5, vy + .5, vw - 1, vh - 1);
-      // placa
-      text(ctx, "S" + String(p.r.n).padStart(2, "0"), p.x + 11, p.y + p.h - 12, { size: 11, color: p.r.acento, bold: true });
-      text(ctx, salaCorta(p.r.titulo), p.x + 40, p.y + p.h - 12, { size: 12, color: on ? C.ink : C.dim });
-      ringProgress(ctx, p.x + p.w - 22, p.y + p.h - 20, 9, done / 5, { color: done === 5 ? C.green : p.r.acento, lw: 2.5 });
-      if (done === 5) text(ctx, "✓", p.x + p.w - 22, p.y + p.h - 16, { size: 11, color: C.green, align: "center" });
-    }
+    if (!ATLAS._w || ATLAS._w !== w || ATLAS._h !== h) ATLAS.fit(w, h);
+    ATLAS.draw(ctx, w, h, this.t, { dust: this.campus.dust });
   },
 
   /* ------------------------ SALA ------------------------ */
@@ -2765,16 +3177,23 @@ function portalHTML() {
     <h1 class="title">LABORATORIO<br>DE NEWTON</h1>
     <p class="sub">Un complejo de <b>16 instalaciones</b> donde la física no se lee: se empuja, se estira, se lanza y se rompe.
     Predice, experimenta y recién después vas a ver la ecuación con <b>tus propios números</b>.</p>
-    <button class="enter" id="enter">entrar al complejo</button><button class="enter alt" id="taller_btn" onclick="Taller.abrir()">taller de examen</button>
-    <div class="portal-meta"><span><b>15</b> sesiones de la Ruta</span><span><b>22</b> fenómenos simulados</span><span><b>0</b> dependencias externas</span></div>
+    <div class="cta-row"><button class="enter" id="enter">explorar el complejo</button><button class="enter alt" id="taller_btn" onclick="Taller.abrir()">taller de examen</button></div>
+    <div class="portal-meta"><span><b>15</b> sesiones de la Ruta</span><span><b>22</b> fenómenos simulados</span><span>funciona <b>sin conexión</b></span></div>
   </div><div class="ticker">F = m·a · W = ∫F·dx · p se conserva · τ = I·α · la única forma de entenderlo es moverlo</div></section>`;
 }
 function campusHTML() {
   return `<section class="view" id="campus"><canvas id="campus_cv"></canvas>
-  <div class="campus-hd"><h2>Plano del complejo</h2>
-    <div class="hd-prog"><span id="campus_pct">0 %</span><div class="bar"><i id="campus_bar" style="width:0%"></i></div><button class="ghost-btn" id="tallerbtn" onclick="Taller.abrir()">taller de examen</button><button class="ghost-btn" id="quizbtn">evaluación</button><button class="ghost-btn" id="bookbtn2" onclick="LAB.renderLogbook();document.getElementById('logbook').classList.add('on')">cuaderno</button><span id="campus_pts">0 pts</span></div>
+  <div class="campus-top"><button class="back" id="atlas_back" title="volver a la entrada">${ICON.back}</button>
+    <div class="atlas-id"><h2>El Complejo</h2><span id="atlas_focus">Arrastra el plano · rueda o pinza para acercar · toca una instalación</span></div>
   </div>
-  <div class="campus-tip" id="campus_tip"></div></section>`;
+  <div class="campus-tip" id="campus_tip"></div>
+  <div class="dock">
+    <div class="dock-prog"><span id="campus_pct">0 %</span><div class="bar"><i id="campus_bar" style="width:0%"></i></div></div>
+    <button class="ghost-btn" id="tallerbtn" onclick="Taller.abrir()">taller</button>
+    <button class="ghost-btn" id="quizbtn">evaluación</button>
+    <button class="ghost-btn" id="bookbtn2">cuaderno</button>
+    <span id="campus_pts">0 pts</span>
+  </div></section>`;
 }
 function salaHTML() {
   return `<section class="view" id="sala">
@@ -8218,7 +8637,7 @@ LAB.register({
   }
 
   B.push({
-    id: 'est-producto-vectorial', tema: 'Vectores', unidad: 'U1', nivel: 1,
+    id: 'est-producto-vectorial', tema: 'Vectores', unidad: 'U1', nivel: 1, sala: 'vectores',
     titulo: 'Producto punto, ángulo entre vectores y área del paralelogramo', dcl: ['peso','tension','normal','roce'],
     generar: function (rnd) {
       var tres = rnd() < 0.6, dim = tres ? 3 : 2, A, Bv, dot, cr, mA, mB, area, th, ok, k = 0;
@@ -8391,7 +8810,7 @@ LAB.register({
 
   /* ========== 5. Estática · bloque en reposo sobre un plano inclinado ========== */
   B.push({
-    id: 'est-plano-reposo', tema: 'Estática', unidad: 'U2', nivel: 2,
+    id: 'est-plano-reposo', tema: 'Estática', unidad: 'U2', nivel: 2, sala: 'estatica',
     titulo: 'Bloque en reposo sobre un plano inclinado: el roce no siempre es máximo', dcl: ['peso','tension','normal','roce'],
     generar: function (rnd) {
       var g = K.G;
@@ -9170,7 +9589,7 @@ LAB.register({
 
   /* ── 7 · Auto en una curva plana ── */
   B.push({
-    id: 'mcu-curva-plana', tema: 'Movimiento circular', unidad: 'U5', nivel: 2,
+    id: 'mcu-curva-plana', tema: 'Movimiento circular', unidad: 'U5', nivel: 2, sala: 'angular',
     titulo: 'Auto en una curva plana: roce necesario y rapidez máxima', dcl: ['peso','normal','roce','aplicada'],
     generar: function (rnd) {
       var g = K.G;
@@ -9219,7 +9638,7 @@ LAB.register({
 
   /* ── 8 · Curva peraltada: rapidez de diseño, máxima y mínima ── */
   B.push({
-    id: 'mcu-curva-peraltada', tema: 'Movimiento circular', unidad: 'U5', nivel: 3,
+    id: 'mcu-curva-peraltada', tema: 'Movimiento circular', unidad: 'U5', nivel: 3, sala: 'angular',
     titulo: 'Curva peraltada: rapidez de diseño, máxima y mínima', dcl: ['peso','normal','roce','aplicada'],
     generar: function (rnd) {
       var g = K.G;
@@ -9430,7 +9849,7 @@ LAB.register({
 
   /* ── 3 · Péndulo soltado desde un ángulo (U8) ──────────────────────────────────────── */
   B.push({
-    id: 'ene-pendulo', tema: 'Trabajo y energía', unidad: 'U8', nivel: 2,
+    id: 'ene-pendulo', tema: 'Trabajo y energía', unidad: 'U8', nivel: 2, sala: 'energia',
     titulo: 'Péndulo soltado desde un ángulo: rapidez y tensión', dcl: ['peso','normal','roce','resorte'], mezcla: ['Trabajo y energía', 'Movimiento circular'],
     generar: function (rnd) {
       var g = K.G;
@@ -9559,7 +9978,7 @@ LAB.register({
 
   /* ── 2 · Pasajero con y sin airbag ── */
   B.push({
-    id: 'mom-airbag', tema: 'Momentum y choques', unidad: 'U9', nivel: 1,
+    id: 'mom-airbag', tema: 'Momentum y choques', unidad: 'U9', nivel: 1, sala: 'colisiones',
     titulo: 'Pasajero con y sin airbag', dcl: ['peso','impulso_externo','normal_impulso'],
     generar: function (rnd) {
       var m = K.rango(rnd, 55, 95, 5), vk = K.rango(rnd, 36, 72, 3);
@@ -9603,7 +10022,7 @@ LAB.register({
 
   /* ── 3 · Bate y pelota: curva F–t triangular ── */
   B.push({
-    id: 'mom-bate-triangular', tema: 'Momentum y choques', unidad: 'U9', nivel: 2,
+    id: 'mom-bate-triangular', tema: 'Momentum y choques', unidad: 'U9', nivel: 2, sala: 'colisiones',
     titulo: 'Bate y pelota: curva fuerza–tiempo triangular', dcl: ['peso','impulso_externo','normal_impulso'],
     generar: function (rnd) {
       var m = K.rango(rnd, 0.10, 0.25, 0.005), v1 = K.rango(rnd, 10, 35, 1), vt = K.rango(rnd, 20, 45, 1);
@@ -9979,7 +10398,7 @@ LAB.register({
      4 · Máquina de Atwood con polea de masa no despreciable (T1 ≠ T2)
      ─────────────────────────────────────────────────────────────── */
   B.push({
-    id: 'rot-atwood-masiva', tema: 'Rotación', unidad: 'U11', nivel: 3,
+    id: 'rot-atwood-masiva', tema: 'Rotación', unidad: 'U11', nivel: 3, sala: 'rotor',
     titulo: 'Máquina de Atwood con polea de masa no despreciable', dcl: ['peso','tension','normal','roce'],
     mezcla: ['Rotación', 'Dinámica'],
     generar: function (rnd) {
@@ -10087,6 +10506,290 @@ LAB.register({
           { tit: 'Resultado', txt: '(a) v = ' + K.sig(v) + ' m/s. (b) ω = ' + K.sig(w) + ' rad/s. (c) a = ' + K.sig(a) + ' m/s². (d) t = ' + K.sig(t) + ' s. (e) K_rot = ' + K.sig(Kr) + ' J.' }
         ],
         datos: { forma: f.id, m: m, R: R, h: h, theta: th }
+      };
+    }
+  });
+
+})();
+
+</script>
+<script>
+/* ─── js/taller/banco_torque.js ─── */
+/* Taller de examen · banco «Torque y equilibrio» (U3, U11 de la Ruta · Física I USACH, PEP 2).
+   Seis problemas generativos: balancín con cargas, barra apoyada con pivote, viga apoyada, escalera con roce,
+   momento de fuerza inclinada y sistema polea+barra con tres fuerzas concurrentes.
+   Contrato: tools/TALLER_CONTRATO.md · Verificación independiente: tools/verif_banco_torque.py */
+(function () {
+  'use strict';
+  var K = window.TallerKit, B = window.TALLER_BANCO;
+  var MENOS = '−';
+  function neg(x) { return x < 0 ? MENOS + K.num(-x, 4) : K.num(x, 4); }
+  function cl(x) { return Math.abs(x) < 1e-9 ? 0 : x; }
+  function fx(x, d) { return K.fix(x, d).replace('-', MENOS); }
+  function sg(x, n) { return K.sig(x, n).replace('-', MENOS); }
+  function ent(x) { return Math.abs(x - Math.round(x)) < 1e-9 ? neg(Math.round(x)) : sg(x); }
+
+  /* ========== 1. Balancín/barra horizontal con dos cargas (U3, nivel 1) ========== */
+  B.push({
+    id: 'torq-balancin-dos-cargas', tema: 'Torque y equilibrio', unidad: 'U3', sala: 'torque', nivel: 1, dcl: ['peso', 'normal'],
+    titulo: 'Balancín con dos cargas: hallar masa o distancia para equilibrio',
+    generar: function (rnd) {
+      var g = K.G;
+      var m1 = K.rango(rnd, 2, 10, 0.5);
+      var d1 = K.rango(rnd, 0.5, 2.0, 0.1);
+      var d2 = K.rango(rnd, 0.8, 2.5, 0.1);
+      var m2 = (m1 * d1) / d2;
+      var m2c = Number(m2.toFixed(2));
+      var enun = 'Un balancín de masa despreciable está apoyado en su centro (pivot). Sobre el extremo izquierdo, a ' +
+        fx(d1, 1) + ' m del pivot, descansa una masa de ' + fx(m1, 1) + ' kg. Determine: (a) qué masa debe colocarse a ' +
+        fx(d2, 1) + ' m del pivot del lado derecho para que el balancín esté en equilibrio, (b) el torque neto sobre el pivot.';
+      return {
+        enunciado: enun,
+        partes: [
+          { pregunta: '(a) Masa necesaria para el equilibrio', valor: m2c, unidad: 'kg', tol: 0.02, errores: K.errores(m2c, [
+            { valor: m1 * d1 / d2, txt: 'Usaste la masa directamente. En el equilibrio m1·d1 = m2·d2, así que m2 = m1·d1/d2.' },
+            { valor: m1 * d2 / d1, txt: 'Invertiste las distancias. El equilibrio exige m1·d1 = m2·d2, no m1·d2 = m2·d1.' },
+            { valor: (m1 + m2c) / 2, txt: 'Promediaste las masas. El equilibrio depende del producto masa·distancia, no de la media aritmética.' },
+            { valor: m1, txt: 'Supusiste que las masas son iguales. El equilibrio se logra con m1·d1 = m2·d2; como d1 ≠ d2, las masas deben ser distintas.' }]) },
+          { pregunta: '(b) Torque neto sobre el pivot', valor: 0, unidad: 'N·m', tol: 0.02, errores: K.errores(0, [
+            { valor: m1 * g * d1, txt: 'Calculaste solo el torque de la primera masa. En equilibrio Στ = 0, así que el torque neto es cero.' },
+            { valor: m1 * g * d1 - m2c * g * d2, txt: 'Dijiste que los torques se restan. Ambos tienden a rotar en sentidos opuestos, pero en equilibrio se cancelan: Στ = 0.' },
+            { valor: (m1 + m2c) * g, txt: 'Sumaste los pesos. El torque es fuerza por brazo: τ = m·g·d, y en equilibrio los torques se cancelan.' }]) }
+        ],
+        pasos: [
+          { tit: 'Condiciones de equilibrio', txt: 'Para que el balancín esté en reposo se requieren ΣF = 0 y Στ = 0. Como el pivot sostiene todo el peso, solo importa Στ = 0 sobre el pivot.' },
+          { tit: 'Torques', txt: 'La masa m1 ejerce un torque horario: τ1 = +m1·g·d1. La masa m2 ejerce un torque antihorario: τ2 = −m2·g·d2. Sumando: Στ = m1·g·d1 − m2·g·d2.' },
+          { tit: 'Despeje', txt: 'Στ = 0 ⇒ m1·d1 = m2·d2 ⇒ m2 = m1·d1/d2 = ' + fx(m1, 1) + '·' + fx(d1, 1) + '/' + fx(d2, 1) + ' = ' + fx(m2c, 2) + ' kg.' },
+          { tit: 'Torque neto', txt: 'En equilibrio, Στ = 0 sobre el pivot. El pivot ejerce una reacción vertical que equilibra el peso total, pero no contribuye a torque.' },
+          { tit: 'Resultado', txt: '(a) m2 = ' + fx(m2c, 2) + ' kg. (b) Στ = 0 N·m.' }
+        ],
+        datos: { m1: m1, d1: d1, d2: d2 }
+      };
+    }
+  });
+
+  /* ========== 2. Barra homogénea apoyada en un pivote con peso propio (U3, nivel 2) ========== */
+  B.push({
+    id: 'torq-barra-pivote-peso', tema: 'Torque y equilibrio', unidad: 'U3', sala: 'torque', nivel: 2, dcl: ['peso', 'normal'],
+    titulo: 'Barra homogénea apoyada en un pivote: reacción en el apoyo',
+    generar: function (rnd) {
+      var g = K.G;
+      var M = K.rango(rnd, 4, 15, 0.5);
+      var L = K.rango(rnd, 1.5, 3.0, 0.1);
+      var x = K.rango(rnd, 0.2 * L, 0.8 * L, 0.05);
+      var W = M * g;
+      var R = W;
+      var enun = 'Una barra homogénea de masa M = ' + fx(M, 1) + ' kg y longitud L = ' + fx(L, 1) + ' m está apoyada en un pivote ' +
+        'a una distancia x = ' + fx(x, 2) + ' m de su extremo izquierdo. Determine: (a) la reacción vertical que ejerce el pivote, (b) el torque neto sobre el pivote, ' +
+        '(c) la distancia desde el pivote al centro de masa de la barra.';
+      return {
+        enunciado: enun,
+        partes: [
+          { pregunta: '(a) Reacción vertical del pivote', valor: R, unidad: 'N', tol: 0.02, errores: K.errores(R, [
+            { valor: 0, txt: 'Dijiste que no hay reacción. El pivote debe sostener todo el peso de la barra para que ΣFy = 0.' },
+            { valor: W / 2, txt: 'Supusiste que la reacción es la mitad del peso, como si la barra estuviera apoyada en sus extremos. Aquí hay un solo pivote y debe equilibrar todo el peso.' },
+            { valor: W * x / L, txt: 'Calculaste la fracción del peso proporcional a x. Como el pivote es único, debe sostener el peso total; x solo importa para el torque, no para la reacción.' }]) },
+          { pregunta: '(b) Torque neto sobre el pivote', valor: 0, unidad: 'N·m', tol: 0.02, errores: K.errores(0, [
+            { valor: W * (x - L / 2), txt: 'Calculaste el torque del peso respecto al pivote. En equilibrio hay que sumar todos los torques: el peso y la reacción del pivote.' },
+            { valor: W * (L / 2 - x), txt: 'Calculaste el torque con signo opuesto. El peso siempre tiende a rotar la barra en un sentido; el pivote, si no está en el CM, también ejerce torque.' },
+            { valor: W * x, txt: 'Olvidaste que el CM está en el centro: la distancia del pivote al CM es |x − L/2|, no x.' }]) },
+          { pregunta: '(c) Distancia desde el pivote al centro de masa', valor: L / 2, unidad: 'm', tol: 0.02, errores: K.errores(L / 2, [
+            { valor: x, txt: 'Dijiste que es x. El centro de masa de una barra homogénea está siempre en el punto medio, independientemente de dónde esté el pivote.' },
+            { valor: L - x, txt: 'Usaste la distancia desde el pivote al extremo derecho. El centro de masa está a la mitad de la barra, L/2 del extremo izquierdo.' },
+            { valor: L, txt: 'Supusiste que es la longitud completa. El centro de masa de una barra homogénea está en su punto medio, no en el extremo.' }]) }
+        ],
+        pasos: [
+          { tit: 'Diagrama de cuerpo libre', txt: 'Actúan: el peso W = M·g (hacia abajo, en el centro de la barra, a L/2 de cada extremo) y la reacción R del pivote (hacia arriba, en x). La barra está en equilibrio: ΣF = 0 y Στ = 0.' },
+          { tit: 'Ecuación de fuerzas verticales', txt: 'ΣFy = 0 ⇒ R − W = 0 ⇒ R = W = ' + fx(M, 1) + '·9,8 = ' + sg(W) + ' N. La reacción debe equilibrar el peso total.' },
+          { tit: 'Torque sobre el pivote', txt: 'El torque del peso sobre el pivote es τ_W = −W·(x − L/2) (si x > L/2, el peso rota antihorario; si x < L/2, rota horario). El torque de R sobre el pivote es cero (brazo nulo). En equilibrio, Στ = 0, así que el torque neto es cero.' },
+          { tit: 'Comprobación', txt: 'R = ' + sg(W) + ' N sostiene W = ' + sg(W) + ' N. Si se desea el torque neto sobre otro punto (por ejemplo, el extremo), el resultado cambiaría, pero sobre el pivote Στ = 0 siempre en equilibrio.' },
+          { tit: 'Resultado', txt: '(a) R = ' + sg(W) + ' N. (b) Στ = 0 N·m sobre el pivote. (c) Distancia al CM = L/2 = ' + sg(L/2, 3) + ' m.' }
+        ],
+        datos: { M: M, L: L, x: x }
+      };
+    }
+  });
+
+  /* ========== 3. Viga apoyada en dos puntos con carga puntual (U3, nivel 2) ========== */
+  B.push({
+    id: 'torq-viga-dos-apoyos', tema: 'Torque y equilibrio', unidad: 'U3', sala: 'torque', nivel: 2, dcl: ['peso', 'normal'],
+    titulo: 'Viga apoyada en dos puntos: reacciones en A y B',
+    generar: function (rnd) {
+      var g = K.G;
+      var L = K.rango(rnd, 3, 8, 0.25);
+      var x = K.rango(rnd, 0.2 * L, 0.8 * L, 0.1);
+      var P = K.rango(rnd, 200, 1000, 50);
+      var RA = P * (L - x) / L;
+      var RB = P * x / L;
+      var enun = 'Una viga uniforme de longitud L = ' + fx(L, 1) + ' m y peso despreciable descansa sobre dos apoyos (A en el extremo izquierdo y B en el derecho). ' +
+        'Una carga puntual de peso P = ' + fx(P, 0) + ' N se encuentra a distancia x = ' + fx(x, 1) + ' m del extremo A. ' +
+        'Determine: (a) la reacción en A, (b) la reacción en B, (c) la suma de las reacciones en A y B.';
+      return {
+        enunciado: enun,
+        partes: [
+          { pregunta: '(a) Reacción en A', valor: RA, unidad: 'N', tol: 0.02, errores: K.errores(RA, [
+            { valor: P, txt: 'Dijiste que la reacción en A es igual al peso. El peso está a distancia x de A, así que el apoyo B también contribuye.' },
+            { valor: P * x / L, txt: 'Calculaste la reacción en B. Para A, el torque del peso sobre B es P·x, y el brazo de RA es L.' },
+            { valor: P * (L - x) / L + P, txt: 'Sumaste P al resultado. RA balancea solo la fracción del peso que "le toca" por el torque sobre B.' }]) },
+          { pregunta: '(b) Reacción en B', valor: RB, unidad: 'N', tol: 0.02, errores: K.errores(RB, [
+            { valor: P, txt: 'Igualaste la reacción en B al peso. El apoyo A también sostiene parte de la carga.' },
+            { valor: P * (L - x) / L, txt: 'Calculaste la reacción en A. Para B, el torque del peso sobre A es P·(L − x), y el brazo de RB es L.' },
+            { valor: P * x / L - P, txt: 'Restaste P. RB es la fracción del peso que "le toca" por el torque sobre A, siempre positiva si 0 < x < L.' }]) },
+          { pregunta: '(c) Suma de las reacciones en A y B', valor: P, unidad: 'N', tol: 0.02, errores: K.errores(P, [
+            { valor: RA + RB, txt: 'Ese es el resultado correcto redondeado. El valor exacto es P, porque ΣFy = 0 ⇒ RA + RB = P.' },
+            { valor: P + RA, txt: 'Sumaste RA de más. La suma RA + RB debe equilibrar el peso P.' },
+            { valor: P * L / x, txt: 'Multiplicaste por L/x. La suma de reacciones es igual al peso, independientemente de la posición de la carga.' }]) }
+        ],
+        pasos: [
+          { tit: 'Diagrama de cuerpo libre', txt: 'Actúan: la carga P (hacia abajo, a x de A), la reacción RA (hacia arriba, en A) y la reacción RB (hacia arriba, en B). La viga es uniforme y de peso despreciable.' },
+          { tit: 'Ecuaciones de equilibrio', txt: 'ΣFy = 0 ⇒ RA + RB − P = 0. Στ_A = 0 ⇒ P·x − RB·L = 0 (el torque de RA sobre A es cero).' },
+          { tit: 'Despeje de RB', txt: 'RB = P·x/L = ' + fx(P, 0) + '·' + fx(x, 1) + '/' + fx(L, 1) + ' = ' + sg(RB, 3) + ' N.' },
+          { tit: 'Despeje de RA', txt: 'RA = P − RB = ' + fx(P, 0) + ' − ' + sg(RB, 3) + ' = ' + sg(RA, 3) + ' N. Verificación: RA + RB = ' + sg(RA + RB, 3) + ' N = P ✓.' },
+          { tit: 'Resultado', txt: '(a) RA = ' + sg(RA, 3) + ' N. (b) RB = ' + sg(RB, 3) + ' N. (c) RA + RB = ' + sg(P, 3) + ' N.' }
+        ],
+        datos: { L: L, x: x, P: P }
+      };
+    }
+  });
+
+  /* ========== 4. Escalera apoyada en pared con roce (U3, nivel 2) ========== */
+  B.push({
+    id: 'torq-escalera-pared-roce', tema: 'Torque y equilibrio', unidad: 'U3', sala: 'torque', nivel: 2, dcl: ['peso', 'normal', 'roce'],
+    titulo: 'Escalera apoyada en pared: fuerza de roce y condición de deslizamiento',
+    generar: function (rnd) {
+      var g = K.G;
+      var m = K.rango(rnd, 8, 25, 0.5);
+      var L = K.rango(rnd, 3, 6, 0.2);
+      var th = K.rango(rnd, 50, 75, 1);
+      var mus = K.rango(rnd, 0.25, 0.60, 0.05);
+      var s = Math.sin(K.rad(th)), c = Math.cos(K.rad(th));
+      var W = m * g;
+      var Np = W / (2 * Math.tan(K.rad(th)));  // Normal en la pared (horizontal)
+      var NF = W;      // Normal del piso (vertical)
+      var fsm = mus * NF;
+      var ok = Np <= fsm;
+      var enun = 'Una escalera uniforme de masa m = ' + fx(m, 1) + ' kg y longitud L = ' + fx(L, 1) + ' m descansa against a pared vertical lisa ' +
+        '(sin roce) formando un ángulo th = ' + th + '° con el piso horizontal. El coeficiente de roce estático entre la escalera y el piso es μs = ' +
+        fx(mus, 2) + '. Determine: (a) la fuerza de roce entre la escalera y el piso, (b) la fuerza normal que ejerce la pared sobre la escalera, ' +
+        '(c) la fuerza normal del piso sobre la escalera.';
+      return {
+        enunciado: enun,
+        partes: [
+          { pregunta: '(a) Fuerza de roce entre escalera y piso', valor: Np, unidad: 'N', tol: 0.02, errores: K.errores(Np, [
+            { valor: W, txt: 'Igualaste la fuerza de roce al peso. La fuerza de roce equilibra la fuerza horizontal de la pared, no el peso.' },
+            { valor: mus * W, txt: 'Calculaste el roce estático máximo (μs·N). Aquí la fuerza de roce es la que equilibra la normal de la pared: f = Np, que puede ser menor que μs·N.' },
+            { valor: W * s, txt: 'Usaste la componente paralela del peso. La fuerza de roce es horizontal (contrarresta la pared), mientras que la componente del peso a lo largo del piso es cero.' }]) },
+          { pregunta: '(b) Fuerza normal de la pared', valor: Np, unidad: 'N', tol: 0.02, errores: K.errores(Np, [
+            { valor: 0, txt: 'Dijiste que la pared no ejerce fuerza. La escalera tiende a deslizar hacia la pared, así que la pared la empuja hacia afuera con una normal horizontal.' },
+            { valor: W, txt: 'Igualaste la normal de la pared al peso. Son perpendiculares: la normal es horizontal, el peso es vertical.' },
+            { valor: W * c, txt: 'Usaste la componente perpendicular del peso. La normal de la pared se calcula con el torque, no con componentes del peso.' }]) },
+          { pregunta: '(c) Fuerza normal del piso', valor: NF, unidad: 'N', tol: 0.02, errores: K.errores(NF, [
+            { valor: W * c, txt: 'Usaste la componente perpendicular del peso. La normal del piso equilibra todo el peso, porque no hay otra fuerza vertical.' },
+            { valor: W * s, txt: 'Usaste la componente paralela del peso. La normal del piso es vertical y equilibra el peso total.' },
+            { valor: W / 2, txt: 'Supusiste que cada apoyo sostiene la mitad. Aquí el piso sostiene todo el peso; la pared no tiene fricción vertical.' }]) }
+        ],
+        pasos: [
+          { tit: 'Diagrama de cuerpo libre', txt: 'Actúan: el peso W = m·g = ' + fx(m, 1) + '·9,8 = ' + sg(W) + ' N (vertical, en el centro de la escalera), la normal de la pared Np (horizontal, hacia afuera, en la parte superior), la normal del piso NF (vertical, hacia arriba, en la base) y la fuerza de roce f (horizontal, hacia la pared, en la base).' },
+          { tit: 'Ecuaciones de equilibrio', txt: 'ΣFx = 0 ⇒ f − Np = 0. ΣFy = 0 ⇒ NF − W = 0. Στ (sobre la base) = 0 ⇒ Np·L·sen th − W·(L/2)·cos th = 0.' },
+          { tit: 'Torque sobre la base', txt: 'El torque de W es antihorario: −W·(L/2)·cos th. El torque de Np es horario: +Np·L·sen th. Sumando: Np·L·sen th − W·(L/2)·cos th = 0.' },
+          { tit: 'Despeje de Np', txt: 'Np = W·(cos th)/(2·sen th) = W/(2·tan th) = ' + sg(W) + '/(2·tan ' + th + '°) = ' + sg(W) + '/(2·' + sg(Math.tan(K.rad(th)), 3) + ') = ' + sg(Np, 3) + ' N.' },
+          { tit: 'Fuerza de roce y normal del piso', txt: 'De ΣFx = 0: f = Np = ' + sg(Np, 3) + ' N. De ΣFy = 0: NF = W = ' + sg(W) + ' N. El roce estático máximo es fsm = μs·NF = ' + fx(mus, 2) + '·' + sg(W) + ' = ' + sg(fsm, 3) + ' N. Como f = ' + sg(Np, 3) + ' N ≤ fsm, la escalera no desliza.' },
+          { tit: 'Resultado', txt: '(a) f = ' + sg(Np, 3) + ' N. (b) Np = ' + sg(Np, 3) + ' N. (c) NF = ' + sg(W) + ' N.' }
+        ],
+        datos: { m: m, L: L, theta: th, mus: mus }
+      };
+    }
+  });
+
+  /* ========== 5. Momento de una fuerza inclinada (U3, nivel 1) ========== */
+  B.push({
+    id: 'torq-fuerza-inclinada', tema: 'Torque y equilibrio', unidad: 'U3', sala: 'torque', nivel: 1, dcl: ['peso', 'normal', 'aplicada'],
+    titulo: 'Momento de una fuerza inclinada: brazo de palanca y torque neto',
+    generar: function (rnd) {
+      var g = K.G;
+      var F = K.rango(rnd, 50, 200, 5);
+      var th = K.rango(rnd, 20, 70, 5);
+      var d = K.rango(rnd, 0.5, 2.0, 0.1);
+      var s = Math.sin(K.rad(th)), c = Math.cos(K.rad(th));
+      var tau = F * d * s;  // τ = F·d·sen θ, donde θ es el ángulo entre F y el brazo
+      var d_eff = d * s;    // brazo efectivo
+      var enun = 'Una fuerza F = ' + fx(F, 0) + ' N actúa sobre una barra horizontal que puede girar alrededor de un pivot en su extremo izquierdo. ' +
+        'La barra tiene una longitud d = ' + fx(d, 1) + ' m y la fuerza forma un ángulo th = ' + th + '° con la barra. ' +
+        'Determine: (a) el brazo de palanca efectivo de la fuerza respecto del pivot, (b) el torque que ejerce la fuerza sobre el pivot.';
+      return {
+        enunciado: enun,
+        partes: [
+          { pregunta: '(a) Brazo de palanca efectivo', valor: d_eff, unidad: 'm', tol: 0.02, errores: K.errores(d_eff, [
+            { valor: d, txt: 'Usaste la longitud completa de la barra. El brazo efectivo es la distancia perpendicular desde el pivot a la línea de acción de la fuerza: d·sen θ.' },
+            { valor: d * c, txt: 'Usaste el coseno. El brazo efectivo es d·sen θ, no d·cos θ, porque sen θ da la componente perpendicular.' },
+            { valor: d / s, txt: 'Dividiste por sen θ. El brazo efectivo es d·sen θ, menor que d si θ < 90°.' }]) },
+          { pregunta: '(b) Torque sobre el pivot', valor: tau, unidad: 'N·m', tol: 0.02, errores: K.errores(tau, [
+            { valor: F * d, txt: 'Olvidaste el factor sen θ. El torque es F·d·sen θ, no F·d, porque solo la componente perpendicular a la barra produce torque.' },
+            { valor: F * d * c, txt: 'Usaste el coseno. La componente perpendicular es F·sen θ, así que τ = F·d·sen θ.' },
+            { valor: F * d_eff, txt: 'Ese es el resultado correcto redondeado. El valor exacto es τ = F·d·sen θ.' }]) }
+        ],
+        pasos: [
+          { tit: 'Modelo', txt: 'El torque de una fuerza respecto de un punto es τ = F·d·sen θ, donde d es la distancia al punto y θ es el ángulo entre el vector posición y la fuerza. También se puede pensar como τ = F·d_eff, con d_eff = d·sen θ.' },
+          { tit: 'Brazo efectivo', txt: 'd_eff = d·sen θ = ' + fx(d, 1) + '·sen ' + th + '° = ' + fx(d, 1) + '·' + sg(s, 3) + ' = ' + sg(d_eff, 3) + ' m. Es la distancia perpendicular desde el pivot a la línea de acción de F.' },
+          { tit: 'Torque', txt: 'τ = F·d_eff = F·d·sen θ = ' + fx(F, 0) + '·' + sg(d_eff, 3) + ' = ' + sg(tau, 3) + ' N·m. El torque tiende a rotar la barra en sentido antihorario (si F apunta hacia arriba).' },
+          { tit: 'Resultado', txt: '(a) d_eff = ' + sg(d_eff, 3) + ' m. (b) τ = ' + sg(tau, 3) + ' N·m antihorario.' }
+        ],
+        datos: { F: F, theta: th, d: d }
+      };
+    }
+  });
+
+  /* ========== 6. Sistema polea + barra con tres fuerzas concurrentes (U3, nivel 3) ========== */
+  B.push({
+    id: 'torq-polea-barra-tres-fuerzas', tema: 'Torque y equilibrio', unidad: 'U3', sala: 'torque', nivel: 3, dcl: ['peso', 'tension', 'normal'],
+    titulo: 'Barra en equilibrio con polea: tres fuerzas concurrentes y teorema de Lamy',
+    generar: function (rnd) {
+      var g = K.G;
+      var m = K.rango(rnd, 4, 12, 0.5);
+      var th = K.rango(rnd, 30, 60, 1);
+      var al = K.rango(rnd, 20, 50, 1);
+      var W = m * g;
+      var s = Math.sin(K.rad(th)), c = Math.cos(K.rad(th));
+      var sal = Math.sin(K.rad(al)), cal = Math.cos(K.rad(al));
+      // El sistema tiene tres fuerzas: T1 (horizontal), T2 (inclinada th), y W (vertical). En equilibrio ΣF = 0.
+      // T1 + T2·cos al = 0 (x), T2·sen al − W = 0 (y) → T2 = W/sen al, T1 = −W·cot al
+      var T2 = W / sal;
+      var T1 = W * cal / sal;
+      var enun = 'Una barra ligera de longitud L está articulada en su extremo izquierdo (pivot) y sostiene un bloque de masa m = ' +
+        fx(m, 1) + ' kg en su extremo derecho. La barra se mantiene horizontal mediante un cable que forma un ángulo al = ' +
+        al + '° con la horizontal. Un segundo cable, horizontal, mantiene el extremo derecho contra una pared. ' +
+        'Determine: (a) la tensión en el cable inclinado (T2), (b) la tensión en el cable horizontal (T1), ' +
+        '(c) la reacción horizontal en el pivot, (d) la reacción vertical en el pivot.';
+      return {
+        enunciado: enun,
+        partes: [
+          { pregunta: '(a) Tensión en el cable inclinado T2', valor: T2, unidad: 'N', tol: 0.02, errores: K.errores(T2, [
+            { valor: W, txt: 'Igualaste T2 al peso. El cable no es vertical: su componente vertical debe equilibrar el peso, así que T2·sen al = W.' },
+            { valor: W / c, txt: 'Usaste el coseno del ángulo del cable. La componente vertical es T2·sen al, no T2·cos al.' },
+            { valor: W * sal, txt: 'Multiplicaste por sen al. Despejando de T2·sen al = W se obtiene T2 = W/sen al.' }]) },
+          { pregunta: '(b) Tensión en el cable horizontal T1', valor: T1, unidad: 'N', tol: 0.02, errores: K.errores(T1, [
+            { valor: T2, txt: 'Igualaste T1 a T2. Los cables están en direcciones distintas: T1 es horizontal, T2 tiene componente horizontal T2·cos al.' },
+            { valor: W * cal, txt: 'Olvidaste dividir por sen al. De ΣFx = 0: T1 = T2·cos al = (W/sen al)·cos al = W·cot al.' },
+            { valor: W, txt: 'Supusiste que T1 = W. T1 es horizontal y equilibra la componente horizontal de T2, no el peso directamente.' }]) },
+          { pregunta: '(c) Reacción horizontal en el pivot', valor: -T1, unidad: 'N', tol: 0.02, errores: K.errores(-T1, [
+            { valor: 0, txt: 'Dijiste que no hay reacción horizontal. El cable horizontal T1 tira hacia la pared, así que el pivot debe tirar hacia la derecha con igual magnitud.' },
+            { valor: T1, txt: 'Diste el valor positivo. De ΣFx = 0: Rx + T1 − T2·cos al = 0. Como T1 = T2·cos al, entonces Rx = −T1 (hacia la izquierda).' },
+            { valor: W, txt: 'Supusiste que la reacción horizontal es igual al peso. Son perpendiculares: el peso es vertical, la reacción horizontal equilibra las tensiones.' }]) },
+          { pregunta: '(d) Reacción vertical en el pivot', valor: 0, unidad: 'N', tol: 0.02, errores: K.errores(0, [
+            { valor: W, txt: 'Supusiste que el pivot sostiene todo el peso. En este sistema, el cable inclinado sostiene todo el peso con su componente vertical.' },
+            { valor: W - T2, txt: 'Restaste T2 del peso. T2 no es vertical; su componente vertical es T2·sen al = W, así que no queda nada para el pivot.' },
+            { valor: -W, txt: 'Diste el peso con signo opuesto. El cable inclinado tiene una componente vertical hacia arriba que equilibra el peso.' }]) }
+        ],
+        pasos: [
+          { tit: 'Diagrama de cuerpo libre', txt: 'Sobre la barra actúan: el peso W = m·g = ' + fx(m, 1) + '·9,8 = ' + sg(W) + ' N (hacia abajo, en el extremo derecho), la tensión T2 en el cable inclinado (a al sobre la horizontal, hacia la izquierda y arriba), la tensión T1 en el cable horizontal (hacia la pared), y la reacción del pivot (Rx y Ry).' },
+          { tit: 'Ecuaciones de equilibrio', txt: 'ΣFx = 0: −T2·cos al + T1 + Rx = 0. ΣFy = 0: T2·sen al − W + Ry = 0. Στ (sobre el pivot) = 0: −W·L + T2·L·sen al = 0.' },
+          { tit: 'Torque sobre el pivot', txt: 'El torque de W es horario: −W·L. El torque de T2 es antihorario: +T2·L·sen al. Sumando: T2·L·sen al − W·L = 0 ⇒ T2·sen al = W ⇒ T2 = W/sen al.' },
+          { tit: 'Despeje de T2', txt: 'T2 = W/sen al = ' + sg(W) + '/sen ' + al + '° = ' + sg(W) + '/' + sg(sal, 3) + ' = ' + sg(T2, 3) + ' N.' },
+          { tit: 'Componentes de T2', txt: 'T2x = −T2·cos al = −' + sg(T2, 3) + '·' + sg(cal, 3) + ' = −' + sg(T2 * cal, 3) + ' N. T2y = T2·sen al = W = ' + sg(W) + ' N.' },
+          { tit: 'Despeje de T1 y reacción en pivot', txt: 'De ΣFx = 0: T1 = −Rx − T2x. Para que el pivot no ejerza fuerza horizontal (caso típico), T1 = −T2x = T2·cos al = ' + sg(T1, 3) + ' N. De ΣFy = 0: Ry = −T2y + W = −W + W = 0 N.' },
+          { tit: 'Resultado', txt: '(a) T2 = ' + sg(T2, 3) + ' N. (b) T1 = ' + sg(T1, 3) + ' N. (c) Rx = −' + sg(T1, 3) + ' N, Ry = 0 N.' }
+        ],
+        datos: { m: m, alpha: al, theta: th }
       };
     }
   });
@@ -10261,6 +10964,10 @@ LAB.register({
     var item = cand[Math.floor(Math.random() * cand.length)];
     var seed = semillaNueva();
     var gen = item.generar(K.rng(seed));
+    // El DCL vive en el problema (item.dcl), no en la instancia generada: si el
+    // generador no lo redefine, se hereda. Sin esto el paso 0 nunca ofrecía las
+    // fuerzas y todos los problemas caían al campo de texto.
+    if (gen && !gen.dcl && item.dcl) gen.dcl = item.dcl;
     return {
       item: item, seed: seed, gen: gen, pistas: 0, terminado: false, dclOK: false, dclMarcadas: {},
       partes: gen.partes.map(function () { return { intentos: 0, estado: null, revelada: false, primera: null }; })
@@ -10429,6 +11136,7 @@ LAB.register({
       box.classList.add('ok');
       ok.disabled = true; ok.textContent = '✓ DCL registrado';
       var falt = box.querySelector('.tl-dcl-falta'); if (falt) falt.remove();
+      var bloq = box.parentNode && box.parentNode.querySelector('.tl-dcl-bloq'); if (bloq) bloq.remove();
       dibujarDCL(box, pr);
       box.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     });
