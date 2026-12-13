@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- Laboratorio de Newton v2 · bundle offline generado 2026-12-12 · 17 módulos + 16 salas · sin dependencias externas -->
+<!-- Laboratorio de Newton v2 · bundle offline generado 2026-12-12 · 21 módulos + 16 salas · sin dependencias externas -->
 
 <html lang="es">
 <head>
@@ -354,8 +354,13 @@ input[type=range]::-moz-range-thumb { width: 15px; height: 15px; border: 0; bord
   .top { padding-top: max(7px, env(safe-area-inset-top)); }
   .sala-body { padding-bottom: max(14px, env(safe-area-inset-bottom)); }
   /* cabecera compacta y pegada: medido 173 px de barra superior en un teléfono de 844 */
-  .top { position: sticky; top: 0; z-index: 8; padding: 7px 10px; gap: 8px; }
-  .room-id h3 { font-size: 13px; }
+  /* BUG 12-dic: el título de la sala salía cortado («Sala de Diná…» medido 138 vs 80 px
+     de caja en 390) porque .stages compartía la fila con .room-id y estrujaba el h3.
+     Con wrap, la fila 1 es volver+título (entero, con salto de línea si hace falta) y
+     las 5 etapas pasan a su propia fila. */
+  .top { position: sticky; top: 0; z-index: 8; padding: 7px 10px; gap: 8px; flex-wrap: wrap; }
+  .room-id { flex: 1 1 auto; }
+  .room-id h3 { font-size: 13px; white-space: normal; overflow: visible; text-overflow: clip; }
   #room_sub { display: none; }
   .hud-pts { display: none; }
   .back { padding: 10px 12px; }                      /* target táctil ≥ 40 px */
@@ -608,6 +613,96 @@ html.tl-abierto, html.tl-abierto body { overflow: hidden; }
   .tl-domf { grid-template-columns: 1fr auto; } .tl-domf .tl-mini { grid-column: 1 / -1; }
   .enter.alt { margin: 10px 0 0; }
 }
+/* =========================================================
+   UNIDAD DE RECONSTRUCCIÓN · ala de expedientes (E3, 12-dic)
+   Identidad expediente forense × laboratorio nocturno, coherente
+   con expedientes/caso01.html: carpeta kraft, sellos de goma,
+   papel cuadriculado de campo, cinta de perímetro amarilla.
+   Los datos van en mono; nada de tarjetas genéricas ni emojis.
+   ========================================================= */
+#unidad { position: fixed; inset: 0; z-index: 70; display: none; }
+#unidad.on { display: block; }
+.ur-back { position: absolute; inset: 0; background: rgba(3, 5, 10, .78); backdrop-filter: blur(3px); }
+.ur-carpeta {
+  position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+  width: min(940px, calc(100vw - 24px)); max-height: min(88dvh, 820px); overflow: auto;
+  padding: 16px 18px 20px;
+  color: var(--ink);
+  background:
+    repeating-linear-gradient(94deg, rgba(0, 0, 0, .05) 0 2px, transparent 2px 5px),
+    repeating-linear-gradient(2deg, rgba(255, 255, 255, .03) 0 3px, transparent 3px 8px),
+    linear-gradient(170deg, #a8814f 0%, #7d5d35 100%);
+  border: 1px solid rgba(0, 0, 0, .5); border-radius: 4px 16px 8px 8px;
+  box-shadow: 0 30px 70px rgba(0, 0, 0, .6), inset 0 0 60px rgba(0, 0, 0, .25);
+}
+.ur-marca { display: flex; align-items: center; gap: 8px; font: 600 11px/1.4 var(--mono); letter-spacing: .12em; text-transform: uppercase; color: #f1e8d2; opacity: .92; }
+.ur-ico { width: 1.25em; height: 1.25em; flex: none; vertical-align: -0.25em; }
+.ur-sello { width: 26px; height: 26px; color: #ffb0a4; opacity: .9; }
+.ur-tit-row { display: flex; align-items: center; gap: 10px; margin: 8px 0 4px; flex-wrap: wrap; }
+.ur-tit-row h2 { margin: 0; font: 700 clamp(21px, 3.4vw, 30px)/1.15 var(--serif, Georgia, serif); color: #fdf6e6; text-shadow: 0 2px 10px rgba(0, 0, 0, .5); }
+.ur-tit-row .ur-ico { width: 26px; height: 26px; color: #ffb454; }
+.ur-close { margin-left: auto; }
+.ur-lema { margin: 6px 0 12px; max-width: 66ch; font: 400 14px/1.6 var(--sans); color: #f4ecd9; }
+/* sellos de goma */
+.ur-stamp {
+  display: inline-block; padding: 4px 10px; border: 2.5px solid #ff6b6b; border-radius: 4px;
+  color: #ff6b6b; font: 700 12px/1 var(--mono); letter-spacing: .14em; transform: rotate(-2.2deg);
+  background: rgba(0, 0, 0, .22); user-select: none;
+}
+.ur-stamp.sm { padding: 3px 7px; border-width: 2px; font-size: 10px; transform: rotate(-1.4deg); color: #4ade80; border-color: #4ade80; }
+.ur-stamp.sm.rojo { color: #ff6b6b; border-color: #ff6b6b; }
+/* cinta de perímetro amarilla (texto oscuro sobre amarillo, lejible) */
+.ur-cinta {
+  overflow: hidden; white-space: nowrap; margin: 0 -18px 16px; padding: 5px 0;
+  background: repeating-linear-gradient(-45deg, rgba(0, 0, 0, .06) 0 10px, transparent 10px 20px), #ffd23f;
+  border-top: 1px solid rgba(0, 0, 0, .5); border-bottom: 1px solid rgba(0, 0, 0, .5);
+  color: #1a1606; font: 700 10.5px/1.4 var(--mono); letter-spacing: .18em;
+}
+/* casilleros de expediente: hojas de papel de campo con pestaña kraft */
+.ur-casilleros { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 20px; }
+.ur-caso {
+  position: relative; display: block; padding: 20px 16px 14px; text-decoration: none; cursor: pointer;
+  color: #23304a; border: 1px solid rgba(0, 0, 0, .38); border-radius: 3px;
+  background:
+    repeating-linear-gradient(0deg, transparent 0 23px, rgba(52, 84, 120, .13) 23px 24px),
+    linear-gradient(180deg, #f1e8d2 0%, #e6dcc0 100%);
+  box-shadow: 0 12px 26px rgba(0, 0, 0, .38);
+  transition: transform .18s cubic-bezier(.2, .8, .2, 1), box-shadow .18s;
+}
+.ur-caso:hover, .ur-caso:focus-visible { transform: translateY(-3px); box-shadow: 0 18px 34px rgba(0, 0, 0, .45); }
+.ur-caso::before {
+  content: ""; position: absolute; top: -7px; left: 16px; width: 88px; height: 12px;
+  background: linear-gradient(180deg, #b28b57, #8a683a); border: 1px solid rgba(0, 0, 0, .45); border-bottom: 0;
+  border-radius: 3px 8px 0 0;
+}
+.ur-tab { position: absolute; top: 12px; right: 14px; font: 700 10px/1 var(--mono); letter-spacing: .16em; color: #7d5d35; }
+.ur-cab { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 6px; }
+.ur-exp { font: 400 11px/1.3 var(--mono); color: #4c5a77; letter-spacing: .04em; }
+.ur-caso h3 { margin: 2px 0 6px; font: 700 18px/1.25 var(--serif, Georgia, serif); color: #1d2942; }
+.ur-caso .ur-desc { margin: 0 0 10px; font: 400 13.5px/1.55 var(--sans); color: #3a4a68; }
+.ur-chips { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; }
+.ur-chips span {
+  padding: 2px 8px; border: 1px solid rgba(35, 48, 74, .35); border-radius: 20px;
+  font: 600 10.5px/1.6 var(--mono); color: #23304a; background: rgba(255, 255, 255, .35);
+}
+.ur-enlace {
+  display: inline-flex; align-items: center; gap: 6px;
+  color: #1e9e62; font: 700 13.5px/1 var(--sans); text-decoration: underline; text-underline-offset: 3px;
+}
+.ur-enlace .ur-flecha { width: 15px; height: 15px; color: #1e9e62; }
+/* archivo que no existe todavía: el casillero queda en diligencia, sin romper nada */
+.ur-caso.falta { cursor: default; }
+.ur-caso.falta:hover, .ur-caso.falta:focus-visible { transform: none; box-shadow: 0 12px 26px rgba(0, 0, 0, .38); }
+.ur-caso.falta .ur-enlace { color: #8a683a; text-decoration: none; }
+.ur-caso.falta .ur-enlace .ur-flecha { color: #8a683a; }
+.ur-pie { margin: 16px 0 0; font: 400 12px/1.6 var(--sans); color: #f1e8d2; opacity: .85; max-width: 78ch; }
+@media (max-width: 640px) {
+  .ur-carpeta { width: calc(100vw - 16px); max-height: 92dvh; padding: 12px 12px 16px; }
+  .ur-cinta { margin: 0 -12px 14px; }
+  .ur-tit-row h2 { font-size: 20px; }
+  .ur-close { margin-left: 0; }
+  .ur-casilleros { grid-template-columns: 1fr; gap: 16px; }
+}
 @media print {
   body > *:not(#taller) { display: none !important; }
   .tl-root { position: static; display: block !important; background: #fff; color: #000; }
@@ -781,7 +876,7 @@ function text(ctx, s, x, y, { size = 12, color = C.dim, bold = false, align = "l
     // ~8,4 px de tinta y eso al borde de la ilegibilidad a 30 cm (medido 11-dic). Con 13 px
     // se llega a ~9,1 y con 14 a ~9,8. Los rótulos `keep` (los que la etapa necesita leer)
     // van a 14; el resto a 13 para no desarmar el encuadre de las salas.
-    if (!keep) { cv0.__tlab = (cv0.__tlab || 0) + 1; if (cv0.__tlab > 8) return; }
+    if (!keep) { cv0.__tlab = (cv0.__tlab || 0) + 1; if (cv0.__tlab > (cv0.__tmax || 8)) return; }
     if (size < (keep ? 14 : 13)) size = keep ? 14 : 13;
   } else if (size < 11) size = 11;
   ctx.save();
@@ -2089,19 +2184,40 @@ const ATLAS = {
   nodes: [], path: [], alas: [],
   onEnter: null,
 
-  /* Coordenadas del plano (generadas y verificadas con tools/diseno_atlas.py). */
+  /* Coordenadas del plano (generadas y verificadas con tools/diseno_atlas.py).
+     La Unidad de Reconstrucción se ubicó a mano el 12-dic (etapa E3) en la plaza
+     central-izquierda: [260, 460] deja 268 unidades de mundo al nodo más cercano
+     (el cuádruple del mínimo de 196 px de la relajación), así su rótulo largo no
+     se pisa con el de las instalaciones a ningún zoom usable. */
   COORD: {
     vectores: [135, 208], estatica: [314, 110], torque: [448, 268],
     cinematica: [608, 129], labg: [803, 190], proyectiles: [972, 80], velrel: [1099, 240],
     dinamica: [1036, 432], trabajo: [859, 522], energia: [1027, 642], lazo: [837, 723],
     colisiones: [674, 589], balistica: [618, 782], rotor: [441, 677], rodadura: [289, 811], angular: [121, 693],
+    reconstruccion: [260, 460],
   },
   ALAS: [
     { id: "fuerzas", titulo: "Fuerzas y equilibrio", sub: "sesiones 1-3", color: "#6ea8ff" },
     { id: "movimiento", titulo: "Movimiento", sub: "sesiones 4-7", color: "#4ecdc4" },
     { id: "energia", titulo: "Fuerza y energía", sub: "sesiones 8-11", color: "#ffb454" },
-    { id: "choques", titulo: "Choques y rotación", sub: "sesiones 12-16", color: "#bd93f9" },
+    // 15 sesiones de la Ruta para 16 salas (proyectiles y velrel comparten la 6):
+    // la 4.ª ala cierra en la sesión 15, no en 16 (numeración unificada 12-dic).
+    { id: "choques", titulo: "Choques y rotación", sub: "sesiones 12-15", color: "#bd93f9" },
+    // 5.ª ala (E3): no es de la Ruta. Es la Unidad de Reconstrucción, el ala de
+    // expedientes: carpeta kraft, sello y lupa forense. Color kraft claro, a medio
+    // camino entre el ámbar del Complejo y la carpeta física del expediente.
+    { id: "reconstruccion", titulo: "Unidad de Reconstrucción", sub: "expedientes periciales", color: "#c9a06a" },
   ],
+
+  /* Nodo especial de la Unidad de Reconstrucción: no es una sala (no tiene ciclo
+     A→E ni progreso de 5 etapas), pero viaja en el MISMO patrón de nodos del plano
+     para que hover, teclado, zoom y hit-test le funcionen sin código aparte. */
+  RECON: {
+    id: "reconstruccion", tipo: "expediente", n: 0,
+    titulo: "Unidad de Reconstrucción",
+    lema: "Casos ya ocurridos: mida la evidencia de la escena y reconstruya los hechos.",
+    acento: "#c9a06a",
+  },
 
   /* ---------- construcción ---------- */
   init(rooms, onEnter) {
@@ -2115,11 +2231,16 @@ const ATLAS = {
       const ala = this._alaDe(room);
       this.nodes.push({ room, ala, x: c[0], y: c[1], r: 0, ph: (room.n * 1.7) % 6.28 });
     }
+    // La Unidad de Reconstrucción entra al plano como nodo especial (último, fuera
+    // del conteo de la Ruta). `extra` la excluye del trazado del camino y de la
+    // cámara de «sigue por acá»: los expedientes no son una sesión de la Ruta.
+    const rc = this.COORD.reconstruccion;
+    if (rc) this.nodes.push({ room: this.RECON, ala: "reconstruccion", x: rc[0], y: rc[1], r: 0, ph: 2.3, extra: true });
     // La Ruta: pasa por los nodos en orden y cruza de ala en ala por un pasillo
     // curvado, no en línea recta por encima del resto del mapa.
     this.path = [];
-    this.nodes.forEach((nd, i) => {
-      const prev = this.nodes[i - 1];
+    this.nodes.filter((n) => !n.extra).forEach((nd, i, ruta) => {
+      const prev = ruta[i - 1];
       if (prev && prev.ala !== nd.ala) {
         const mx = (prev.x + nd.x) / 2, my = (prev.y + nd.y) / 2;
         const dx = nd.x - prev.x, dy = nd.y - prev.y;
@@ -2165,7 +2286,7 @@ const ATLAS = {
     this._clampPan();
     // Si el plano no cabe, la vista arranca en la próxima instalación sin
     // completar: el estudiante no tiene que buscarla arrastrando a ciegas.
-    const idx = this.nodes.findIndex((n) => LABSTATE.done(n.room.id) < 5);
+    const idx = this.nodes.findIndex((n) => !n.extra && LABSTATE.done(n.room.id) < 5);
     if (idx >= 0) {
       const nd = this.nodes[idx];
       if (this.W * s > w) this.tx = clamp(w * .5 - nd.x * s, w - this.W * s - 30, 30);
@@ -2213,6 +2334,12 @@ const ATLAS = {
     }
     const lod = lodOf(w, h);
     bgScene(ctx, w, h, C.violet);
+    // El presupuesto de rótulos de text() (8/frame en teléfono) dejaba MUDOS a 12
+    // de los 16 nodos del plano: solo se veían las 4 primeras instalaciones con
+    // nombre. El mapa necesita sus 16 rótulos completos (rótulos 3 del 12-dic).
+    // E3 (12-dic): +2 rótulos de la Unidad de Reconstrucción (nueva ala + nodo):
+    // el piso pasa de 64 a 72 para que en teléfono nada quede mudo.
+    ctx.canvas.__tmax = 72;
     // La rejilla va anclada al plano: al arrastrar, el fondo acompaña al mapa.
     const gs = 64 * this.s;
     ctx.save();
@@ -2256,6 +2383,7 @@ const ATLAS = {
     if (!overview) {
       for (const ala of this.alas) {
         const p = this.toScreen(ala.left, ala.top);
+        if (p.x < -60 || p.x > w + 60 || p.y < -30 || p.y > h + 30) continue;   // fuera del lienzo
         text(ctx, ala.titulo.toUpperCase(), p.x, p.y, { size: 11, color: hexA(ala.color, .7), bold: true, keep: true });
         text(ctx, ala.sub, p.x, p.y + 13, { size: 9.5, color: "rgba(143,160,200,.5)", keep: true });
       }
@@ -2272,14 +2400,37 @@ const ATLAS = {
       if (overview) {                       // plano de situación: puntos con color
         ctx.save();
         ctx.fillStyle = done === 5 ? C.green : hexA(acc, done ? .9 : .5);
-        ctx.beginPath(); ctx.arc(p.x, p.y, done === 5 ? 3.2 : 2.4, 0, TAU); ctx.fill();
-        if (on) { ctx.strokeStyle = hexA(acc, .85); ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(p.x, p.y, 7, 0, TAU); ctx.stroke(); }
+        if (nd.room.tipo === "expediente") {  // la carpeta se señala con un cuadrito kraft
+          ctx.fillRect(p.x - 3, p.y - 3, 6, 6);
+          if (on) { ctx.strokeStyle = hexA(acc, .85); ctx.lineWidth = 1; ctx.strokeRect(p.x - 7, p.y - 7, 14, 14); }
+        } else {
+          ctx.beginPath(); ctx.arc(p.x, p.y, done === 5 ? 3.2 : 2.4, 0, TAU); ctx.fill();
+          if (on) { ctx.strokeStyle = hexA(acc, .85); ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(p.x, p.y, 7, 0, TAU); ctx.stroke(); }
+        }
         ctx.restore();
+        return;
+      }
+
+      // La Unidad de Reconstrucción se dibuja como carpeta de expediente (ver
+      // _drawUnidad): identidad kraft/sello/lupa, distinta del disco de las salas.
+      if (nd.room.tipo === "expediente") {
+        if (p.x < -70 || p.x > w + 70 || p.y < -60 || p.y > h + 60) { nd._r = 30; return; }
+        nd._r = 30;
+        this._drawUnidad(ctx, p.x, p.y, { on, t, ghost, motion: LABSTATE.data.prefs.motion });
+        text(ctx, "EXPEDIENTES", p.x, p.y + 48, { size: 9, color: hexA(acc, .95), align: "center", bold: true });
+        text(ctx, lod === 0 ? "Reconstrucción" : "Unidad de Reconstrucción", p.x, p.y + 60,
+          { size: lod === 0 ? 10 : 11, color: on ? C.ink : C.dim, align: "center" });
         return;
       }
 
       const base = R + (on ? 5 : 0);
       nd._r = base;
+
+      // Nodo afuera del lienzo: su rótulo lo empujaba el anti-recorte de text()
+      // CONTRA el borde y se amontonaba con el de los vecinos invisibles (medido
+      // el 12-dic: 79–100 % de solapes fantasmas al hacer zoom). Se pinta cuando
+      // se pana el plano; las cajitas de rótulo siguen entrando enteras.
+      if (p.x < -base - 30 || p.x > w + base + 30 || p.y < -base - 30 || p.y > h + base + 30) return;
 
       // halo del fenómeno vivo
       ctx.save();
@@ -2336,6 +2487,82 @@ const ATLAS = {
     });
 
     if (snap) { this.s = snap.s; this.tx = snap.tx; this.ty = snap.ty; this.sFit = snap.fit; }
+  },
+
+  /* ---------- carpeta de expediente (nodo de la Unidad de Reconstrucción) ----
+     Identidad del expediente forense dibujada a mano en canvas: carpeta kraft,
+     hoja de papel de campo asomada, sello circular rojo y lupa forense. Al pasar
+     por encima, la lupa recorre la carpeta (el perito que revisa el expediente) y
+     el sello tiembla levemente. Sin emojis: toda la iconografía es trazada. */
+  _drawUnidad(ctx, x, y, { on = false, t = 0, ghost = false, motion = true } = {}) {
+    const W = 88, H = 58, lift = on ? 3 : 0;
+    const X = x - W / 2, Y = y - H / 2 - lift + 4;
+    ctx.save();
+    // halo de zona (misma gramática que el halo de fenómeno de las salas)
+    if (on) {
+      const g = ctx.createRadialGradient(x, y, 8, x, y, 62);
+      g.addColorStop(0, hexA("#c9a06a", .35)); g.addColorStop(1, "rgba(0,0,0,0)");
+      ctx.fillStyle = g;
+      ctx.beginPath(); ctx.arc(x, y, 62, 0, TAU); ctx.fill();
+    }
+    ctx.shadowColor = "rgba(0,0,0,.55)"; ctx.shadowBlur = 14; ctx.shadowOffsetY = 5;
+    // pestaña de la carpeta
+    ctx.fillStyle = "#7d5d35";
+    ctx.beginPath();
+    ctx.moveTo(X + 6, Y + 2); ctx.lineTo(X + 40, Y + 2); ctx.lineTo(X + 47, Y + 13); ctx.lineTo(X + W - 6, Y + 13);
+    ctx.lineTo(X + W - 6, Y + 19); ctx.lineTo(X + 6, Y + 19); ctx.closePath(); ctx.fill();
+    // cuerpo kraft con vetas
+    const gk = ctx.createLinearGradient(X, Y, X, Y + H);
+    gk.addColorStop(0, "#a8814f"); gk.addColorStop(1, "#7d5d35");
+    ctx.fillStyle = gk;
+    ctx.beginPath();
+    if (ctx.roundRect) ctx.roundRect(X, Y + 14, W, H - 14, [2, 6, 3, 3]);
+    else ctx.rect(X, Y + 14, W, H - 14);
+    ctx.fill();
+    ctx.shadowColor = "transparent"; ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
+    // hoja de papel de campo asomada + líneas de expediente
+    ctx.fillStyle = "#f1e8d2";
+    ctx.fillRect(X + 14, Y + 8, W - 28, 22);
+    ctx.strokeStyle = "rgba(52,84,120,.35)"; ctx.lineWidth = 1;
+    ctx.beginPath();
+    for (let i = 0; i < 3; i++) { ctx.moveTo(X + 19, Y + 14 + i * 5.5); ctx.lineTo(X + W - 22 - (i === 2 ? 16 : 0), Y + 14 + i * 5.5); }
+    ctx.stroke();
+    // solapa frontal
+    ctx.strokeStyle = "rgba(0,0,0,.4)"; ctx.lineWidth = 1.2;
+    ctx.strokeRect(X + .5, Y + 14.5, W - 1, H - 15);
+    ctx.fillStyle = "rgba(255,235,200,.10)"; ctx.fillRect(X + 1, Y + 34, W - 2, H - 20);
+    // sello circular de goma (mismo dibujo del sello del expediente impreso)
+    const sx = X + W - 15, sy = Y + 24, sr = 11;
+    ctx.save();
+    ctx.translate(sx, sy); ctx.rotate(-.21 + (on && motion ? Math.sin(t * 7) * .03 : 0));
+    ctx.strokeStyle = "rgba(255,107,107," + (on ? .95 : .8) + ")"; ctx.lineWidth = 1.4;
+    ctx.beginPath(); ctx.arc(0, 0, sr, 0, TAU); ctx.stroke();
+    ctx.lineWidth = .9;
+    ctx.beginPath(); ctx.arc(0, 0, sr - 4, 0, TAU); ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(-sr + 3, 0); ctx.lineTo(sr - 3, 0); ctx.moveTo(0, -sr + 3); ctx.lineTo(0, sr - 3);
+    ctx.moveTo(-5.5, -5.5); ctx.lineTo(5.5, 5.5); ctx.moveTo(5.5, -5.5); ctx.lineTo(-5.5, 5.5);
+    ctx.stroke();
+    ctx.beginPath(); ctx.arc(0, 0, 3.4, 0, TAU); ctx.stroke();
+    ctx.restore();
+    // lupa forense: recorre la carpeta con la luz cuando se la señala
+    const sweep = on && motion ? Math.sin(t * 1.5) * 16 : 0;
+    const lx = X + 24 + sweep, ly = Y + 44;
+    if (on && motion) {
+      const gl = ctx.createRadialGradient(lx, ly, 1, lx, ly, 13);
+      gl.addColorStop(0, "rgba(255,214,138,.30)"); gl.addColorStop(1, "rgba(255,214,138,0)");
+      ctx.fillStyle = gl; ctx.beginPath(); ctx.arc(lx, ly, 13, 0, TAU); ctx.fill();
+    }
+    ctx.strokeStyle = "#ffb454"; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(lx, ly, 7.5, 0, TAU); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(lx + 5.4, ly + 5.4); ctx.lineTo(lx + 11, ly + 11); ctx.stroke();
+    // flechita de acceso cuando se señala
+    if (on) {
+      ctx.strokeStyle = hexA("#c9a06a", .9); ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.arc(x, y, 48, 0, TAU); ctx.stroke();
+    }
+    if (ghost) { ctx.globalAlpha = Math.min(ctx.globalAlpha, .9); }
+    ctx.restore();
   },
 
   _progresoNodos() {
@@ -2511,16 +2738,30 @@ const LAB = {
 
   boot() {
     LABSTATE.load();
-    $("#app").insertAdjacentHTML("beforeend", portalHTML() + campusHTML() + salaHTML() + logbookHTML() + quizHTML() + '<div class="wipe" id="wipe"></div>');
+    $("#app").insertAdjacentHTML("beforeend", portalHTML() + campusHTML() + salaHTML() + logbookHTML() + quizHTML() + unidadHTML() + '<div class="wipe" id="wipe"></div>');
     this.$app = $("#app");
     this.portalCv = $("#portal_cv");
     this.campusCv = $("#campus_cv");
     this.stageCv = $("#stage");
-    ATLAS.init(this.rooms, (room) => this.go("sala", room.id));
+    ATLAS.init(this.rooms, (room) => this.enterNode(room));
     $("#enter").addEventListener("click", () => { unlock("primera_vez"); this.go("campus"); });
     $("#back").addEventListener("click", () => this.go("campus"));
     $("#quizbtn").addEventListener("click", () => Quiz.open());
     $("#qz_close").addEventListener("click", () => Quiz.close());
+    $("#ur_close").addEventListener("click", () => this.cerrarUnidad());
+    $("#ur_back").addEventListener("click", () => this.cerrarUnidad());
+    // Casilleros de expediente: el enlace viaja tal cual (expedientes/casoNN.html).
+    // Solo se intercepta el casillero marcado «en diligencia» (archivo que todavía
+    // no existe): el clic muestra un aviso en vez de navegar. Ver unidadHTML().
+    $$("#unidad .ur-caso").forEach((a) => a.addEventListener("click", (e) => {
+      if (a.classList.contains("falta")) {
+        e.preventDefault(); e.stopPropagation();
+        this.toast("En diligencia", "El Caso 02 todavía no llega al archivo de la Unidad. El enlace se activa apenas el expediente exista.");
+      }
+    }));
+    window.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && $("#unidad").classList.contains("on")) this.cerrarUnidad();
+    });
     $("#bookbtn").addEventListener("click", () => { this.renderLogbook(); $("#logbook").classList.toggle("on"); });
     $("#bookclose").addEventListener("click", () => $("#logbook").classList.remove("on"));
     $("#atlas_back").addEventListener("click", () => this.go("portal"));
@@ -2601,7 +2842,9 @@ const LAB = {
     host.dataset.h = H;
     host.style.overflowY = "hidden";
     ATLAS.fit(W, H);
-    this.pods = ATLAS.nodes.map((nd) => ({ r: nd.room, x: nd.x, y: nd.y, w: 0, h: 0, t: nd.ph }));
+    // Los `pods` son un volumen por SALA: el nodo extra de la Unidad de
+    // Reconstrucción no cuenta acá (no es sala; su volumen es su carpeta).
+    this.pods = ATLAS.nodes.filter((n) => !n.extra).map((nd) => ({ r: nd.room, x: nd.x, y: nd.y, w: 0, h: 0, t: nd.ph }));
   },
   renderCampusHd() {
     const p = Math.round(LABSTATE.progresoTotal(this.rooms.length) * 100);
@@ -2610,19 +2853,51 @@ const LAB = {
     $("#campus_pts").textContent = LABSTATE.data.pts + " pts";
   },
   campusEvents() {
-    ATLAS.attach(this.campusCv, (room) => this.go("sala", room.id));
+    ATLAS.attach(this.campusCv, (room) => this.enterNode(room));
     this.campusCv.addEventListener("pointermove", () => {
       const nd = ATLAS.current();
       const tip = $("#campus_tip");
       if (ATLAS.hover && nd) {
         tip.classList.add("on");
         tip.style.borderLeftColor = nd.room.acento;
+        if (nd.room.tipo === "expediente") {
+          tip.innerHTML = "<b>" + nd.room.titulo + " · expedientes</b>" + nd.room.lema +
+            '<span class="tip-st">carpeta de casos periciales</span>';
+        } else {
         const d = LABSTATE.done(nd.room.id);
         tip.innerHTML = "<b>" + nd.room.titulo + " · S" + nd.room.n + "</b>" + nd.room.lema +
           '<span class="tip-st">' + (d === 5 ? "completada" : d ? d + "/5 etapas" : "sin explorar") + "</span>";
+        }
       } else tip.classList.remove("on");
     });
   },
+  /* Entrada al nodo del mapa: las salas abren su stage; la Unidad de
+     Reconstrucción abre su carpeta de expedientes (panel propio). */
+  enterNode(room) {
+    if (room && room.tipo === "expediente") { this.abrirUnidad(); return; }
+    this.go("sala", room.id);
+  },
+  abrirUnidad() {
+    const el = $("#unidad");
+    el.classList.add("on");
+    el.setAttribute("aria-hidden", "false");
+    this.checarExpedientes();
+    const x = $("#ur_close"); if (x) x.focus({ preventScroll: true });
+  },
+  cerrarUnidad() {
+    const el = $("#unidad");
+    el.classList.remove("on");
+    el.setAttribute("aria-hidden", "true");
+  },
+  /* Estado de cada expediente. Es estático y PÚBLICO en unidadHTML() a propósito:
+     una sonda de red (HEAD/fetch) contra un archivo que no existe deja un error
+     «Failed to load resource: 404» en la consola en cada apertura, y la regla de la
+     casa es consola JS sin errores. Hoy expedientes/caso01.html existe (casillero
+     activo) y expedientes/caso02.html está en construcción («en diligencia»).
+     Cuando el Caso 02 llegue al archivo, basta cambiar `falta: false` en su
+     casillero (unidadHTML) y el enlace verde queda operativo, sin tocar nada más.
+     En «en diligencia» el clic no navega y muestra un aviso: nada se rompe. */
+  checarExpedientes() { /* los estados viven en unidadHTML(); ver comentario */ },
   drawCampus() {
     const { ctx, w, h } = fit(this.campusCv);
     if (!ATLAS._w || ATLAS._w !== w || ATLAS._h !== h) ATLAS.fit(w, h);
@@ -3222,6 +3497,66 @@ function salaHTML() {
 }
 function logbookHTML() {
   return `<aside id="logbook"><div style="display:flex;align-items:center;gap:10px"><h4 style="margin:0">Cuaderno de laboratorio</h4><button class="ghost-btn" id="bookclose" style="margin-left:auto">cerrar</button></div><div id="lb_body" style="overflow:auto"></div></aside>`;
+}
+
+/* ---------------- Unidad de Reconstrucción (ala de expedientes) ----------------
+   Identidad de expediente forense coherente con expedientes/caso01.html:
+   carpeta kraft, sellos de goma, papel de campo y cinta de perímetro. Iconos
+   SVG inline (prohibido el emoji como ícono). Español neutro.
+   Cada casillero lleva su enlace RELATIVO desde index.html (expedientes/casoNN.html),
+   abierto en pestaña nueva. `falta: true` = el archivo aún no existe y el casillero
+   queda «en diligencia» (el clic no navega y nada se rompe); al llegar el expediente,
+   cambiar `falta: false`. */
+function unidadHTML() {
+  const ICO_SELLO = '<svg class="ur-ico ur-sello" viewBox="0 0 48 48" aria-hidden="true">' +
+    '<circle cx="24" cy="24" r="21" fill="none" stroke="currentColor" stroke-width="1.6"/>' +
+    '<circle cx="24" cy="24" r="15" fill="none" stroke="currentColor" stroke-width="1"/>' +
+    '<path d="M24 12v24M12 24h24M17 17l14 14M31 17L17 31" stroke="currentColor" stroke-width="1"/>' +
+    '<circle cx="24" cy="24" r="4.5" fill="none" stroke="currentColor" stroke-width="1.4"/></svg>';
+  const ICO_LUPA = '<svg class="ur-ico" viewBox="0 0 24 24" aria-hidden="true">' +
+    '<circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="1.8"/>' +
+    '<path d="M15.5 15.5 21 21" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>';
+  const ICO_FLECHA = '<svg class="ur-ico ur-flecha" viewBox="0 0 24 24" aria-hidden="true">' +
+    '<path d="M7 17 17 7M9 7h8v8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
+  function casillero(o) {
+    return `<a class="ur-caso${o.falta ? " falta" : ""}" data-caso="${o.nro}" href="${o.href}" target="_blank" rel="noopener"` +
+      ` aria-label="Expediente ${o.nro}: ${o.tituloLargo}">` +
+      `<div class="ur-tab">CASO ${o.nro}</div>` +
+      `<div class="ur-cab"><span class="ur-exp">EXPEDIENTE N.º 2026-0${o.nro} · generación 1</span>` +
+      `<span class="ur-stamp sm${o.falta ? " rojo" : ""}" data-estado>${o.estado}</span></div>` +
+      `<h3>Caso ${o.nro} · «${o.titulo}»</h3>` +
+      `<p class="ur-desc">${o.desc}</p>` +
+      `<div class="ur-chips">${o.chips.map((c) => `<span>${c}</span>`).join("")}</div>` +
+      `<span class="ur-enlace">${o.falta ? "expediente en diligencia" : "abrir expediente"}${ICO_FLECHA}</span>` +
+      `</a>`;
+  }
+  return `<aside id="unidad" aria-hidden="true">
+  <div class="ur-back" id="ur_back"></div>
+  <div class="ur-carpeta" role="dialog" aria-modal="true" aria-label="Unidad de Reconstrucción">
+    <header class="ur-tapa">
+      <div class="ur-marca">${ICO_SELLO}<span>Unidad de Reconstrucción del Complejo de Newton</span></div>
+      <div class="ur-tit-row">${ICO_LUPA}<h2>Unidad de Reconstrucción</h2>
+        <span class="ur-stamp">CONFIDENCIAL</span>
+        <button class="ghost-btn ur-close" id="ur_close">cerrar la carpeta</button></div>
+      <p class="ur-lema">En el Complejo pasaron cosas. Cada expediente es un caso ya ocurrido: entre como
+        perito en prácticas, mida la evidencia de la escena con instrumentos físicos, reconstruya los hechos
+        con la física auditada y firme el informe pericial. La narrativa es la piel; el motor es el mismo del Taller.</p>
+    </header>
+    <div class="ur-cinta" aria-hidden="true">PRECAUCIÓN · ESCENA DE SUCESO · NO CRUZAR · PRECAUCIÓN · ESCENA DE SUCESO · NO CRUZAR · PRECAUCIÓN · ESCENA DE SUCESO · NO CRUZAR</div>
+    <div class="ur-casilleros">
+      ${casillero({ nro: "01", href: "expedientes/caso01.html", titulo: "La curva de la Alameda",
+        tituloLargo: "La curva de la Alameda", falta: false, estado: "LISTO PARA PERITAJE",
+        desc: "Derrape en curva peraltada bajo lluvia en la Alameda. Dos huellas de frenado cruzan el pavimento mojado: peralte, radio y huellas son la evidencia.",
+        chips: ["U5–U8", "curva peraltada", "trabajo del roce", "informe PEP"] })}
+      ${casillero({ nro: "02", href: "expedientes/caso02.html", titulo: "El lazo que falló",
+        tituloLargo: "El lazo que falló", falta: false, estado: "LISTO PARA PERITAJE",
+        desc: "Feria nocturna: un lazo de montaña rusa falló justo en el tope. Energía y condición de contacto, reconstruidas desde la evidencia del recinto.",
+        chips: ["U7–U8", "lazo vertical", "energía", "informe PEP"] })}
+    </div>
+    <p class="ur-pie">Los expedientes usan la física auditada de las salas y los problemas generativos del Taller.
+      El caso que esté en diligencia se abre apenas llegue al archivo.</p>
+  </div>
+</aside>`;
 }
 
 window.LAB = LAB; window.unlock = unlock;
@@ -5154,7 +5489,7 @@ H = v0²·sen²θ/(2g) = ${fmt(s.v0, 1)}²·sen²(${fmt(s.th, 1)}°)/19,6 = <i c
 "use strict";
 
 LAB.register({
-  id: "velrel", n: 7, unidad: "semana 6 · cinemática 2D", acento: "#2ec4b6",
+  id: "velrel", n: 6, unidad: "semana 6 · cinemática 2D", acento: "#2ec4b6",
   titulo: "Sala del Río", lema: "Atravesar en línea recta es un ángulo, no una intención.",
   fenom: "velocidad relativa: bote, corriente y observadores",
 
@@ -5434,6 +5769,197 @@ LAB.register({
 
 </script>
 <script>
+/* ─── js/rooms/comparativa.js ─── */
+/* =========================================================
+   LabNewton v2 · rooms/comparativa.js
+   Motor común del modo «¿Y SI…?» (etapa E4) · idea signada:
+   «comparar es el corazón del método».
+
+   Qué aporta este módulo (lo demás vive en cada sala):
+   · CMP.slowmo(): cámara lenta narrativa AUTOMÁTICA en el instante
+     crítico (factor 0,25 durante ~1 s) con el rótulo
+     «CÁMARA LENTA · INSTANTE CRÍTICO». Se usa en los DOS modos y
+     respeta prefs.motion (con movimiento reducido NO se dispara).
+     El barril de tiempo es ÚNICO: esto solo modula rt.autoSlow, que
+     el shell ya multiplica con play/pausa/velocidad.
+   · CMP.duo(): reparte el lienzo en dos escenas gemelas A | B
+     (clip + translate por panel; las salas dibujan una escena con
+     sus mismas coordenadas locales de siempre).
+   · CMP.franja(): franja inferior comparada — magnitud clave por
+     escena en vivo + DELTA + chips de predicción «¿cuál primero?».
+   · CMP.chip / CMP.badge / CMP.motion: piezas de estética coherente
+     con lab2 (cortes cutRect, glow, mono, iconos dibujados; nunca emoji).
+
+   Física: cero. Este módulo no calcula nada fenomenológico: las
+   salas pasan los números ya medidos por sus modelos auditados.
+   ========================================================= */
+"use strict";
+
+(function () {
+  /* preferencia de movimiento del Complejo (prefs.motion) */
+  function motion() {
+    try { return LABSTATE.data.prefs.motion !== false; } catch (e) { return true; }
+  }
+
+  /* ---------- cámara lenta narrativa ---------- */
+  class Slowmo {
+    constructor(room, sub = "") {
+      this.room = room; this.sub = sub; this.hasta = 0; this.detalle = sub; this.alpha = 0;
+    }
+    get active() { return this.hasta > performance.now(); }
+    fire(sub) {
+      if (!motion()) return;                       // movimiento reducido: sin ralentizo automático
+      this.detalle = sub || this.sub;
+      this.hasta = performance.now() + 1000;       // ~1 s reales a 0,25×
+      const rt = this.room && this.room.rt;
+      if (rt) rt.autoSlow = 0.25;                  // el shell ya multiplica eff por autoSlow
+    }
+    tick() {
+      const rt = this.room && this.room.rt;
+      if (this.hasta && performance.now() > this.hasta) {
+        this.hasta = 0;
+        if (rt) rt.autoSlow = 1;
+      } else if (this.hasta && rt) rt.autoSlow = 0.25;   // persiste mientras dure
+    }
+    reset() {
+      this.hasta = 0;
+      const rt = this.room && this.room.rt;
+      if (rt) rt.autoSlow = 1;
+    }
+    draw(ctx, w) {
+      if (!this.hasta) return;
+      const falta = (this.hasta - performance.now()) / 1000;
+      this.alpha = clamp(Math.min(1, (1 - falta) * 6, falta * 3 + 0.2), 0.25, 1);
+      const txt = "CÁMARA LENTA · INSTANTE CRÍTICO";
+      const size = w < 470 ? 11 : 12;
+      const tw = labelW(ctx, txt, size, true);
+      const cx = w / 2, y = 8;
+      ctx.save();
+      ctx.globalAlpha = this.alpha;
+      cutRect(ctx, cx - tw / 2 - 14, y, tw + 28, 20, 6, { fill: "rgba(8,14,26,.9)", stroke: hexA(C.amber, 0.85), lw: 1.4 });
+      text(ctx, txt, cx, y + 14, { size, color: C.amber, bold: true, align: "center", keep: true });
+      if (this.detalle && w > 470) {
+        text(ctx, this.detalle, cx, y + 32, { size: 10, color: C.dim, align: "center" });
+      }
+      ctx.restore();
+    }
+  }
+
+  /* ---------- dos escenas gemelas lado a lado ---------- */
+  /* opts.escena(ctx, pw, ph, lado, t, info) dibuja UN panel con coordenadas
+     locales (0,0 = esquina del panel). info.x0 = desplazamiento del panel en el
+     lienzo entero (para que las manillas vuelvan a coordenadas de pantalla). */
+  function duo(ctx, w, h, opts) {
+    const sep = Math.floor(w / 2);
+    for (let lado = 0; lado < 2; lado++) {
+      const x0 = lado ? sep : 0;
+      const pw = lado ? w - sep : sep;
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(x0, 0, pw, Math.max(0, h));
+      ctx.clip();
+      ctx.translate(x0, 0);
+      try { opts.escena(ctx, pw, h, lado, opts.t, { x0 }); } catch (e) { console.error(e); }
+      ctx.restore();
+    }
+    // separador central + marca A | B (el agua clara de qué es cada mitad)
+    ctx.save();
+    ctx.strokeStyle = hexA(C.faint, 0.35);
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(sep + 0.5, 4);
+    ctx.lineTo(sep + 0.5, Math.max(0, h - 4));
+    ctx.stroke();
+    ctx.restore();
+    chip(ctx, 16, 14, "A", { on: true, color: opts.acento || C.teal, size: 11 });
+    chip(ctx, sep + 16, 14, "B", { on: true, color: opts.acento ? hexMix(opts.acento, C.amber) : C.amber, size: 11 });
+  }
+
+  /* mezcla barata de dos hex para no declarar paletas nuevas */
+  function hexMix(a, b) {
+    const pa = parseInt(a.slice(1), 16), pb = parseInt(b.slice(1), 16);
+    const m = (s) => Math.round((((pa >> s) & 255) + ((pb >> s) & 255)) / 2);
+    return "#" + [16, 8, 0].map((s) => m(s).toString(16).padStart(2, "0")).join("");
+  }
+
+  /* ---------- chip (pastilla) reutilizable: devuelve su caja ---------- */
+  function chip(ctx, cxc, yc, txt, { on = false, color = C.blue, size = 11, pad = 9, r = 6 } = {}) {
+    const tw = labelW(ctx, txt, size, true);
+    const w = tw + pad * 2, h = size + 11;
+    const x = cxc - w / 2, y = yc - h / 2;
+    cutRect(ctx, x, y, w, h, r, {
+      fill: on ? hexA(color, 0.18) : "rgba(10,16,28,.8)",
+      stroke: hexA(color, on ? 0.95 : 0.45), lw: on ? 1.6 : 1, glow: on ? 10 : 0,
+    });
+    text(ctx, txt, cxc, yc + size * 0.36, { size, color: on ? C.ink : C.dim, bold: true, align: "center", keep: true });
+    return { x, y, w, h, cx: cxc, cy: yc };
+  }
+
+  /* insignia del modo (badge del botón «¿Y SI…?»): marco doble + lupa dibujada */
+  function badge(ctx, x, y, acento) {
+    const txt = "¿Y SI…?";
+    const size = 11;
+    const tw = labelW(ctx, txt, size, true);
+    const w = tw + 34, h = 22;
+    cutRect(ctx, x, y, w, h, 7, { fill: "rgba(8,14,26,.85)", stroke: hexA(acento || C.violet, 0.8), lw: 1.3, glow: 8 });
+    // icono: dos escenas gemelas (una con «≠» sutil) — dibujado, jamás emoji
+    ctx.save();
+    ctx.strokeStyle = hexA(acento || C.violet, 0.95);
+    ctx.lineWidth = 1.4;
+    ctx.strokeRect(x + 8, y + 6, 7, 10);
+    ctx.strokeRect(x + 17, y + 6, 7, 10);
+    ctx.restore();
+    text(ctx, txt, x + 30, y + 15, { size, color: C.ink, bold: true, keep: true });
+    return { x, y, w, h, cx: x + w / 2, cy: y + h / 2 };
+  }
+
+  /* ---------- franja inferior comparada ---------- */
+  /* d = { vars:[txtA, txtB], rows:[txtA, txtB], delta, pregunta, apuesta, resuelto, acento }
+     Devuelve {hipA, hipB} (cajas de los chips de hipótesis) y {x,y,w,h} del panel. */
+  function franja(ctx, w, h, sh, d) {
+    const y0 = h - sh;
+    const ac = d.acento || C.teal;
+    cutRect(ctx, 4, y0, w - 8, sh - 6, 10, { fill: C.panel, stroke: hexA(ac, 0.55), lw: 1.2 });
+    const xI = 20, xD = w - 20;
+    let y = y0 + 17;
+    // fila 0 · rótulos de escena + la variable del selector (chip por escena)
+    const tSZ = w < 470 ? 10 : 11;
+    text(ctx, "ESCENA A", xI, y, { size: tSZ, color: ac, bold: true });
+    text(ctx, "ESCENA B", xD, y, { size: tSZ, color: hexMix(ac, C.amber), bold: true, align: "right" });
+    const chipA = chip(ctx, xI + 66, y - 4, d.vars[0], { on: true, color: ac, size: tSZ - 1 });
+    const chipB = chip(ctx, xD - 66, y - 4, d.vars[1], { on: true, color: hexMix(ac, C.amber), size: tSZ - 1 });
+    void chipA; void chipB;
+    y += 21;
+    // fila 1 · magnitud clave en vivo de cada escena
+    const rSZ = w < 470 ? 10 : 11;
+    text(ctx, d.rows[0], xI, y, { size: rSZ, color: C.ink, mono: true });
+    text(ctx, d.rows[1], xD, y, { size: rSZ, color: C.ink, mono: true, align: "right" });
+    y += 20;
+    // fila 2 · EL DELTA (lo que enseña la comparación)
+    const delta = String(d.delta || "");
+    const dSZ = Math.max(10, Math.min(w < 470 ? 11 : 13, (w - 40) / Math.max(12, delta.length * 0.62)));
+    text(ctx, delta, w / 2, y, { size: dSZ, color: C.ink, bold: true, align: "center", keep: true });
+    y += 21;
+    // fila 3 · hipótesis (dos chips, sin puntaje) o resultado
+    let hipA = null, hipB = null;
+    if (d.resuelto) {
+      const fSZ = Math.max(10, Math.min(11, (w - 30) / Math.max(12, String(d.resuelto).length * 0.62)));
+      text(ctx, d.resuelto, w / 2, y, { size: fSZ, color: C.dim, align: "center", keep: true });
+    } else {
+      const p = String(d.pregunta || "¿cuál gana?");
+      const pSZ = Math.max(10, Math.min(11, (w - 150) / Math.max(10, p.length * 0.62)));
+      text(ctx, p + (d.apuesta ? " · apostaste " + d.apuesta : ""), xI, y, { size: pSZ, color: C.dim });
+      hipA = chip(ctx, xD - 58, y - 4, "gana A", { on: d.apuesta === "A", color: ac, size: 10 });
+      hipB = chip(ctx, xD - 8, y - 4, "gana B", { on: d.apuesta === "B", color: hexMix(ac, C.amber), size: 10 });
+    }
+    return { hip: { A: hipA, B: hipB }, panel: { x: 4, y: y0, w: w - 8, h: sh - 6 } };
+  }
+
+  window.CMP = { motion, Slowmo, slowmo: (room, sub) => new Slowmo(room, sub), duo, chip, badge, franja, hexMix };
+})();
+
+</script><!-- motor del modo «¿Y SI…?» (E4) y cámara lenta narrativa -->
+<script>
 /* ─── js/rooms/dinamica.js ─── */
 /* =========================================================
    LabNewton v2 · rooms/dinamica.js
@@ -5441,11 +5967,25 @@ LAB.register({
    Se manipula: estirando la flecha de F, cargando pesas al carro,
    puliendo/lijando el piso con el dedo y moviendo el arco de meta.
    Física: modelo HBox auditado en v1 (N=mg, estática f=−F, cinética μk·N).
+
+   E4 · modo «¿Y SI…?»: comparativa A|B del mismo empuje sobre el MISMO
+   carro con UNA sola variable cambiada — el coeficiente de roce μ del suelo.
+   «comparar es el corazón del método». Con el modo apagado la sala corre
+   exactamente como siempre (etapas A–E intactas; cálculos auditados sin tocar).
    ========================================================= */
 "use strict";
 
+/* Pares discretos del selector (controles claros, nada de sliders):
+   solo cambia μ del suelo (μs = μk + 0,05, la misma regla del arrastre del piso).
+   El resto — masa, F, arco — es CONDICIÓN IGUAL en A y B. */
+const DYN_PARES = [
+  { t: "μ = 0,25 | μ = 0,50", a: { muk: 0.25, mus: 0.30 }, b: { muk: 0.50, mus: 0.55 } },
+  { t: "μ = 0,10 | μ = 0,25", a: { muk: 0.10, mus: 0.15 }, b: { muk: 0.25, mus: 0.30 } },
+  { t: "μ = 0,50 | μ = 0,75", a: { muk: 0.50, mus: 0.55 }, b: { muk: 0.75, mus: 0.80 } },
+];
+
 LAB.register({
-  id: "dinamica", n: 8, unidad: "semana 7 · dinámica", acento: "#35d0ba",
+  id: "dinamica", n: 7, unidad: "semana 7 · dinámica", acento: "#35d0ba",
   titulo: "Sala de Dinámica", lema: "Estira la flecha: el carro obedece a ΣF, no a F.",
   fenom: "carro sobre piso rugoso",
 
@@ -5454,11 +5994,214 @@ LAB.register({
     this.pesas = [0, 1, 2, 3].map((i) => ({ i, on: i === 0, x: 0, y: 0, drag: false }));
     this.gate = 20; this.vGate = null; this.flash = 0; this.breakaway = 0; this.trail = new Trail(600);
     this.wasStatic = true;
+    // E4: cámara lenta narrativa (ambos modos) + comparativa «¿Y SI…?»
+    this.slow = CMP.slowmo(this, "la fricción estática se rinde");
+    this.cmp = { on: false, ipar: 0, apuesta: null, ganador: null, sim: [], trail: [],
+      wasStatic: [true, true], tGate: [null, null], cg: [], hip: null };
+    this._hudBase = this.hud; this._plotsBase = this.plots;
   },
   reset() {
+    if (this.cmp && this.cmp.on) { this.cmpNacer(); this.slow.reset(); return; }
     this.sim.reset(); this.sim.set({ m: this.mTotal() });
     this.vGate = null; this.trail.clear(); this.flash = 0; this.wasStatic = true;
+    this.slow && this.slow.reset();
   },
+  /* ---------------- E4 · modo «¿Y SI…?» (comparativa A | B) ---------------- */
+  cmpModo(on) {
+    const c = this.cmp;
+    if (c.on === on) return;
+    c.on = on;
+    this.hud = on ? this.hudCmp : this._hudBase;
+    this.plots = on ? this.plotsCmp : this._plotsBase;
+    if (on) this.cmpNacer();
+    else {
+      this.sim.reset(); this.sim.set({ m: this.mTotal() });
+      this.vGate = null; this.trail.clear(); this.flash = 0; this.wasStatic = true; this.breakaway = 0;
+    }
+    this.slow.reset();
+    try {
+      this.ui.renderHUD(this); this.ui.renderPlots(this);
+      (this.ui.rt.plotObjs || []).forEach((p) => p.plot.reset()); this.ui.rt.nums = {};
+    } catch (e) { /* el shell re-renderiza HUD y grafos; sin él, el modo igual dibuja */ }
+  },
+  cmpPar(i) {
+    this.cmp.ipar = clamp(i | 0, 0, DYN_PARES.length - 1);
+    if (this.cmp.on) this.cmpNacer();
+  },
+  cmpNacer() {
+    const c = this.cmp, par = DYN_PARES[c.ipar];
+    c.tGate = [null, null]; c.ganador = null; c.wasStatic = [true, true]; c.t = 0;
+    for (let i = 0; i < 2; i++) {
+      const pk = i ? par.b : par.a;
+      c.sim[i] = new HBox({ m: this.mTotal(), F: this.sim.F, mus: pk.mus, muk: pk.muk });
+      c.trail[i] = new Trail(220);
+    }
+    this.vGate = null; this.slow.reset();
+  },
+  cmpBox() { return { x0: -0.5, y0: -0.2, x1: Math.max(this.gate + 2.5, 24), y1: 6 }; },
+  updateCmp(dt) {
+    const c = this.cmp, par = DYN_PARES[c.ipar], m = this.mTotal(), F = this.sim.F;
+    c.t = (c.t || 0) + dt;                                   // UN solo barril de tiempo: las dos escenas al mismo t
+    for (let i = 0; i < 2; i++) {
+      const sim = c.sim[i]; if (!sim) continue;
+      const pk = i ? par.b : par.a;
+      sim.set({ m, F, mus: pk.mus, muk: pk.muk });
+      substep(sim, dt);
+      const s = sim.state();
+      if (c.wasStatic[i] && Math.abs(s.v) > 0.02) {
+        c.wasStatic[i] = false;
+        this.slow.fire((i ? "B" : "A") + " se suelta: la fricción se rinde");
+      }
+      const g = c.cg[i];
+      if (g && c.trail[i]) c.trail[i].push(g.sx(s.x), g.ground - 14, s.t);
+      if (c.tGate[i] === null && s.x >= this.gate) {
+        c.tGate[i] = s.t;
+        if (!c.ganador) c.ganador = i ? "B" : "A";          // ¿cuál llega primero al arco?
+        if (i === 0) this.vGate = s.v;                       // la misión E sigue midiendo con la escena A
+      }
+    }
+    this.slow.tick();
+  },
+  cmpDelta(sa, sb) {
+    const c = this.cmp;
+    if (c.ganador) {
+      const tgA = c.tGate[0], tgB = c.tGate[1];
+      const g = c.ganador === "A" ? tgA : tgB;
+      const otro = c.ganador === "A" ? tgB : tgA;
+      if (otro === null)
+        return "Δ: llegó primero la escena " + c.ganador + " (la otra no alcanzó el arco)";
+      return "Δ: llegó primero la escena " + c.ganador + " · " + fmt(Math.abs(tgA - tgB), 1) + " s antes";
+    }
+    const a = Math.abs(sa.v) > 1e-4, b = Math.abs(sb.v) > 1e-4;
+    if (a && !b) return "Δ: B no arranca: su piso pide " + fmt(sb.fs, 0) + " N y empujas " + fmt(sa.F, 0) + " N";
+    if (b && !a) return "Δ: A no arranca: su piso pide " + fmt(sa.fs, 0) + " N y empujas " + fmt(sa.F, 0) + " N";
+    if (!a && !b) return "Δ: ninguna arranca todavía: la fricción aguanta tu empuje";
+    const dx = sa.x - sb.x;
+    return Math.abs(dx) < 0.1 ? "Δ: van a la par" :
+      (dx > 0 ? "Δ: B lleva " + fmt(dx, 2) + " m atrás" : "Δ: A lleva " + fmt(-dx, 2) + " m atrás");
+  },
+  stateCmp() {
+    const c = this.cmp, sa = c.sim[0].state(), sb = c.sim[1].state();
+    return Object.assign({}, sa, {
+      cmp: true, xA: sa.x, xB: sb.x, vA: sa.v, vB: sb.v, cT: c.t || 0,
+      tGateA: c.tGate[0], tGateB: c.tGate[1], ganador: c.ganador, apuesta: c.apuesta,
+      delta: this.cmpDelta(sa, sb), gate: this.gate, vGate: this.vGate,
+      estatico: Math.abs(sa.sum) < 1e-9 && Math.abs(sa.v) < 1e-9,
+    });
+  },
+  escenaCmp(ctx, w, h, lado, t, info) {
+    const c = this.cmp, sim = c.sim[lado];
+    bgScene(ctx, w, h, this.acento);
+    if (!sim) return;
+    const s = sim.state();
+    const v = fitView(w, h, this.cmpBox(), { pad: { t: 18, r: 10, b: 20, l: 10 } });
+    const gy = v.y(0), scale = v.scale, x0 = (info && info.x0) || 0;
+    // piso + rugosidad visible (la aspereza SE VE: la densidad sigue a μ)
+    ctx.save();
+    ctx.fillStyle = "rgba(14,22,38,.5)";
+    ctx.fillRect(v.box.x, gy + 2, v.box.w, Math.max(0, h - 14 - gy));
+    ctx.restore();
+    groundLine(ctx, v.box.x, v.box.x + v.box.w, gy, { accent: hexA(C.faint, 0.9) });
+    ctx.save();
+    for (let i = 0; i < 60; i++) {
+      const px = 10 + ((i * 37) % Math.max(20, w - 30));
+      const dd = 2 + ((i * 13) % 5);
+      if (dd / 7 > 1 - s.muk * 1.15) {
+        ctx.fillStyle = hexA(s.muk > 0.45 ? C.amber : C.blue, 0.28);
+        ctx.fillRect(px, gy + 3 + ((i * 7) % 10), 2 + s.muk * 3, 2);
+      }
+    }
+    ctx.restore();
+    // arco de meta: MISMA meta en ambas escenas
+    const gx = v.x(this.gate);
+    if (gx < w - 4) {
+      ctx.save();
+      ctx.strokeStyle = c.tGate[lado] !== null ? hexA(C.green, 0.9) : hexA(C.violet, 0.8);
+      ctx.lineWidth = 2; ctx.setLineDash([6, 5]);
+      ctx.beginPath(); ctx.moveTo(gx, gy); ctx.lineTo(gx, gy - 38); ctx.stroke();
+      ctx.restore();
+      text(ctx, fmt(this.gate, 0) + " m", gx, gy - 45, { size: 10, color: C.dim, align: "center" });
+    }
+    if (this.rt.showT !== false && c.trail[lado])
+      c.trail[lado].draw(ctx, { color: lado ? CMP.hexMix(this.acento, C.amber) : this.acento, lw: 2 });
+    // carro idéntico en A y B: lo único distinto es el suelo
+    const bw = clamp(2.3 * scale, 22, 42), bh = 20;
+    const bx = v.x(s.x), by = gy - bh / 2 - 5;
+    body(ctx, bx, by, bw, bh, { fill: "#cfe0f7", stroke: hexA(this.acento, 0.9), lw: 1.6, r: 4 });
+    ctx.save(); ctx.fillStyle = "#0b1220";
+    ctx.beginPath(); ctx.arc(bx - bw / 4, by + bh / 2 + 3, 4, 0, TAU); ctx.fill();
+    ctx.beginPath(); ctx.arc(bx + bw / 4, by + bh / 2 + 3, 4, 0, TAU); ctx.fill();
+    ctx.restore();
+    // F: condición igual — misma flecha; el valor se rotula una sola vez (escena A)
+    const face = bx + bw / 2;
+    const fS = clamp((w - face - 16) / 220, 0.3, 1.5);
+    const len = Math.max(8, s.F * fS);
+    arrow(ctx, face, by - 3, len, 0, { color: C.green, lw: 3.5, head: 8 });
+    if (lado === 0)
+      text(ctx, "F = " + fmt(s.F, 0) + " N · masa " + fmt(s.m, 0) + " kg (igual en B)",
+        clamp(face + len / 2, 52, w - 52), by - 18, { size: 10, color: C.green, bold: true, align: "center", keep: true });
+    // chip del selector: la variable comparada, en su escena
+    CMP.chip(ctx, w - 42, 14, "μ = " + fmt(s.muk, 2), { on: true, color: lado ? CMP.hexMix(this.acento, C.amber) : this.acento, size: 10 });
+    c.cg[lado] = { x0, sx: v.x, ground: gy, face, fS, tipX: face + len, tipY: by - 3, bw };
+  },
+  drawCmp(ctx, w, h, t) {
+    const c = this.cmp;
+    const sh = clamp(Math.round(h * 0.26), 82, 112);
+    CMP.duo(ctx, w, h - sh, { t, acento: this.acento, escena: (cx, pw, ph, lado, tt, info) => this.escenaCmp(cx, pw, ph, lado, tt, info) });
+    const sa = c.sim[0] ? c.sim[0].state() : null, sb = c.sim[1] ? c.sim[1].state() : null;
+    if (sa && sb) {
+      const g = CMP.franja(ctx, w, h, sh, {
+        acento: this.acento,
+        vars: ["μ = " + fmt(sa.muk, 2), "μ = " + fmt(sb.muk, 2)],
+        rows: ["x = " + fmt(sa.x, 1) + " m · v = " + fmt(sa.v, 2), "x = " + fmt(sb.x, 1) + " m · v = " + fmt(sb.v, 2)],
+        delta: this.cmpDelta(sa, sb),
+        pregunta: "¿cuál llega primero al arco de " + fmt(this.gate, 0) + " m?",
+        apuesta: c.apuesta,
+        resuelto: c.ganador ? ("apostaste " + (c.apuesta || "—") + " · llegó primero la escena " + c.ganador + " (sin puntaje)") : null,
+      });
+      c.hip = g.hip;
+    }
+    CMP.badge(ctx, 8, 8, this.acento);
+    this.slow && this.slow.draw(ctx, w, h);
+  },
+  handlesCmp() {
+    const c = this.cmp, H = [];
+    if (this.rt && this.rt.stage === "A") return [];   // en A el laboratorio está congelado (regla de la casa)
+    for (let lado = 0; lado < 2; lado++) {
+      const g = c.cg[lado]; if (!g) continue;
+      H.push({
+        id: lado ? "FB" : "F", color: C.green, r: 20, label: lado ? "F (igual en A)" : "F (igual en A y B)",
+        at: () => ({ x: g.x0 + g.tipX, y: g.tipY }),
+        onDrag: (p) => {
+          const gg = this.cmp.cg[lado];
+          this.sim.set({ F: clamp(Math.round((( p.x - gg.x0) - gg.face) / (gg.fS || 1) * 2) / 2, 0, 220) });
+        },
+        nudge: { label: "fuerza F (A y B)", onKey: (d) => this.sim.set({ F: clamp(this.sim.F + d * 5, 0, 220) }) },
+      });
+    }
+    if (c.hip) {
+      ["A", "B"].forEach((q) => H.push({
+        id: "hip" + q, color: q === "A" ? C.teal : C.amber, r: 22,
+        label: "tu hipótesis: gana " + q + " (sin puntaje)",
+        at: () => (this.cmp.hip && this.cmp.hip[q] ? { x: this.cmp.hip[q].cx, y: this.cmp.hip[q].cy } : { x: -80, y: -80 }),
+        onDrag: () => { this.cmp.apuesta = q; },
+        onEnd: (p, vv, meta) => { if (!meta || (meta.moved || 0) < 12) this.cmp.apuesta = q; },
+        nudge: { label: "hipótesis: gana " + q, onKey: () => { this.cmp.apuesta = q; } },
+      }));
+    }
+    return H;
+  },
+  hudCmp: [
+    { k: "xA", l: "posición · A | B", u: "m", hi: true, f: (v, s) => fmt(s.xA, 1) + " | " + fmt(s.xB, 1) },
+    { k: "vA", l: "velocidad · A | B", u: "m/s", f: (v, s) => fmt(s.vA, 2) + " | " + fmt(s.vB, 2) },
+    { k: "tGateA", l: "arco · A | B", u: "s", f: (v, s) => (s.tGateA === null ? "—" : fmt(s.tGateA, 1)) + " | " + (s.tGateB === null ? "—" : fmt(s.tGateB, 1)) },
+    { k: "mukB", l: "roce μk · A | B", u: "", f: (v, s) => fmt(s.muk, 2) + " | " + fmt(s.mukB, 2) },
+  ],
+  plotsCmp: [
+    { id: "vt", label: "v · A | B (m/s)", color: "#35d0ba", window: 8, zero: true,
+      series: [{ color: "#35d0ba" }, { color: "#ffb454" }],
+      get: (s) => (s.cmp && s.t < 25 ? [[s.t, s.vA], [s.t, s.vB]] : null) },
+  ],
   // El contrato exige solve(): deja la sala en el estado que satisface la misión.
   // Sirve para que el QA verifique que el desafío es REALMENTE cumplible; si
   // solve() miente, la misión sería trampa.
@@ -5469,16 +6212,21 @@ LAB.register({
   },
   done() { return this.vGate !== null; },
   update(dt) {
+    if (this.cmp && this.cmp.on) return this.updateCmp(dt);
     const before = this.sim.state();
     substep(this.sim, dt);
     const s = this.sim.state();
     // momento del despegue: estático → cinético
-    if (this.wasStatic && Math.abs(s.v) > 0.02) { this.breakaway = 1; this.wasStatic = false; }
+    if (this.wasStatic && Math.abs(s.v) > 0.02) {
+      this.breakaway = 1; this.wasStatic = false;
+      this.slow && this.slow.fire("la fricción estática se rinde");   // E4 · cámara lenta en el instante crítico
+    }
     if (Math.abs(s.v) < 1e-6 && Math.abs(before.f + this.sim.F) < 1e-9) this.wasStatic = true;
     this.breakaway = Math.max(0, this.breakaway - dt * 1.6);
     this.flash = Math.max(0, this.flash - dt * 2);
     this.trailPush(s);
     if (this.vGate === null && s.x >= this.gate) { this.vGate = s.v; this.flash = 1; }
+    this.slow && this.slow.tick();
   },
   trailPush(s) {
     if (!this.g) return;
@@ -5493,6 +6241,7 @@ LAB.register({
   worldBox() { return { x0: -1, y0: -0.2, x1: 42, y1: 7 }; },
 
   draw(ctx, w, h, t) {
+    if (this.cmp && this.cmp.on) return this.drawCmp(ctx, w, h, t);
     const s = this.sim.state();
     const v = fitView(w, h, this.worldBox());
     const lod = v.lod, F = Math.min(13, v.font());   // en desktop font() sale grande; los carteles chicos no lo aguantan
@@ -5505,6 +6254,11 @@ LAB.register({
     const bw = clamp(2.3 * scale, 44, 68), bh = 40 + 6 * cargadas;
     const bx = sx(s.x), by = gy - bh / 2;
     this.g = { w, h, ground: gy, scale, ox, sx, bx, by, bw, bh, mBlock };
+    /* obstáculos para el rótulo de f (bug móvil 12-dic): todo lo que su texto
+       tiene prohibido pisar — el carro, sus carteles y los rótulos fijos. */
+    const obst = [
+      { x: bx - bw / 2 - 4, y: by - bh / 2 - 4, w: bw + 8, h: bh + 8 },   // carro
+    ];
 
     // piso: línea de referencia + terreno sombreado hacia la banda de fricción
     ctx.save();
@@ -5544,6 +6298,7 @@ LAB.register({
     const gateTxt = this.vGate === null ? fmt(this.gate, 0) + " m" : "v = " + fmt(this.vGate, 2);
     const signW = Math.max(52, gateTxt.length * (F + 1) * 0.72 + 12);   // cartel ancho-texto
     ctx.fillRect(gx - signW / 2, gy - postH - 24, signW, 20);
+    obst.push({ x: gx - signW / 2 - 3, y: gy - postH - 27, w: signW + 6, h: 26 });   // cartel del arco
     // el cartel del arco dice distancia ANTES de pasar y la velocidad medida después;
     // durante el destello «¡SE SOLTÓ!» se calla un frame para no sumar rótulos.
     if (this.breakaway <= 0)
@@ -5569,7 +6324,9 @@ LAB.register({
 
     // pesas cargadas sobre el carro (la chapa «10» es adorno: solo desktop)
     this.pesas.filter((p) => p.on).forEach((p, i) => {
-      body(ctx, bx - 20 + (i % 2) * 40, by - bh / 2 - 12 - Math.floor(i / 2) * 24, 34, 20, { fill: "#6f86b8", stroke: hexA(C.amber, .8), lw: 1.5, r: 3, label: lod > 0 ? "10" : undefined });
+      const pxW = bx - 20 + (i % 2) * 40, pyW = by - bh / 2 - 12 - Math.floor(i / 2) * 24;
+      body(ctx, pxW, pyW, 34, 20, { fill: "#6f86b8", stroke: hexA(C.amber, .8), lw: 1.5, r: 3, label: lod > 0 ? "10" : undefined });
+      obst.push({ x: pxW - 20, y: pyW - 13, w: 40, h: 26 });   // y su chapa «10», obstáculo del rótulo de f
     });
 
     // pesas en el estante, arriba a la izquierda (arrastrables; en teléfono es
@@ -5585,14 +6342,23 @@ LAB.register({
     // vectores (DCL en vivo). N y mg son secundarios: en teléfono se caen (R7);
     // F y f — las que la etapa pide medir — nunca.
     const est0 = Math.abs(s.sum) < 1e-9 && Math.abs(s.v) < 1e-9;
+    // pesas del estante: también son obstáculos del rótulo de f
+    this.pesas.filter((p) => !p.on).forEach((p) => {
+      const hx = p.drag ? p.x : p.hx || 26, hy = p.drag ? p.y : p.hy || shelfY;
+      obst.push({ x: hx - 16, y: hy - 12, w: 32, h: 24 });
+    });
     if (this.rt.showV !== false) {
       const k = clamp(160 / Math.max(80, s.N), 0.5, 2.4);
       if (lod > 0) {
         arrow(ctx, bx, by, 0, s.N * k * 0.5, { color: C.blue, label: "N=" + fmt(s.N, 0) + " N", labelSize: 12 });
         arrow(ctx, bx, by, 0, -s.m * G * k * 0.5, { color: C.red, label: "mg=" + fmt(s.m * G, 0) + " N", labelSize: 12 });
       }
-      // en reposo el banner «ESTÁTICO · f = −F» ya dice el valor: no se repite
-      arrow(ctx, bx - 4, by - 2, clamp(s.f * k * 0.9, -70, 70), 0, { color: "#b48cff", label: lod === 0 && est0 ? "" : "f=" + fmt(Math.abs(s.f), 1) + " N", labelSize: F });
+      // en reposo el banner «ESTÁTICO · f = −F» ya dice el valor: no se repite.
+      // El rótulo de f NO va con la flecha: su caja se coloca aparte al final del
+      // dibujo (ver «rótulo de f» más abajo), fuera del carro siempre.
+      const fdx = clamp(s.f * k * 0.9, -70, 70);
+      arrow(ctx, bx - 4, by - 2, fdx, 0, { color: "#b48cff", lw: 3 });
+      this._fLbl = (lod === 0 && est0) ? null : { txt: "f=" + fmt(Math.abs(s.f), 1) + " N", x: bx - 4 + fdx, y: by - 2 };
     }
     // flecha de fuerza: LA pieza arrastrable, en la convención de texto: el vector
     // sale del cuerpo hacia la derecha y se agarra de la PUNTA. La escala se fija
@@ -5604,7 +6370,12 @@ LAB.register({
     const len = s.F * fS;
     arrow(ctx, face, by - 4, len, 0, { color: C.green, lw: 5 });
     this.g.tipX = face + len; this.g.tipY = by - 4; this.g.fS = fS;
-    text(ctx, "F = " + fmt(s.F, 1) + " N", clamp(this.g.tipX, 56, w - 56), this.g.tipY - 20, { size: F + 1, color: C.green, bold: true, align: "center", keep: true });
+    const fTxt = "F = " + fmt(s.F, 1) + " N";
+    text(ctx, fTxt, clamp(this.g.tipX, 56, w - 56), this.g.tipY - 20, { size: F + 1, color: C.green, bold: true, align: "center", keep: true });
+    {
+      const szF = Math.max(F + 1, lod === 0 ? 14 : 11), wF = labelW(ctx, fTxt, szF, true);
+      obst.push({ x: clamp(this.g.tipX, 56, w - 56) - wF / 2 - 3, y: this.g.tipY - 20 - szF - 3, w: wF + 6, h: szF + 8 });
+    }
 
     // banner de régimen: el momento del despegue (centro clamado: cerca del
     // origen la tarjeta no puede salirse del lienzo ni cruzar su rótulo)
@@ -5615,6 +6386,7 @@ LAB.register({
       ctx.save();
       ctx.globalAlpha = 0.9;
       cutRect(ctx, cx0 - 78, gy - bh - 62, 156, 26, 6, { fill: "rgba(8,14,26,.9)", stroke: hexA(C.amber, .6), lw: 1 });
+      obst.push({ x: cx0 - 81, y: gy - bh - 65, w: 162, h: 32 });
       text(ctx, aguantando ? "ESTÁTICO · f = −F" : "en reposo", cx0, gy - bh - 45, { size: F, color: C.amber, bold: true, align: "center", keep: true });
       ctx.restore();
       if (lod > 0) text(ctx, "|F| ≤ μs·N = " + fmt(s.fs, 1) + " N", cx0, gy - bh - 72, { size: 11, color: C.dim, align: "center" });
@@ -5624,6 +6396,7 @@ LAB.register({
       const bbw = Math.max(140, "¡SE SOLTÓ! f = μk·N".length * F * 0.72 + 16);
       ctx.save(); ctx.globalAlpha = this.breakaway;
       cutRect(ctx, cx0 - bbw / 2, gy - bh - 100, bbw, 26, 6, { fill: "rgba(53,208,186,.16)", stroke: this.acento, lw: 1.5, glow: 18 });
+      obst.push({ x: cx0 - bbw / 2 - 3, y: gy - bh - 103, w: bbw + 6, h: 32 });
       text(ctx, "¡SE SOLTÓ! f = μk·N", cx0, gy - bh - 83, { size: F, color: "#d9fff7", bold: true, align: "center" });
       ctx.restore();
     }
@@ -5636,17 +6409,45 @@ LAB.register({
     const kx = 60 + (this.sim.muk / 0.8) * (w - 120);
     this.g.band = { x0: 40, x1: w - 40, y: bandY };
     ctx.fillStyle = C.ink; ctx.beginPath(); ctx.arc(kx, bandY, 7, 0, TAU); ctx.fill();
-    text(ctx, "piso · μk = " + fmt(this.sim.muk, 2) + (lod > 0 ? "  (μs = " + fmt(this.sim.mus, 2) + ")" : ""), 60, bandY - 14, { size: F, color: C.dim, keep: lod === 0 });
+    const pisoTxt = "piso · μk = " + fmt(this.sim.muk, 2) + (lod > 0 ? "  (μs = " + fmt(this.sim.mus, 2) + ")" : "");
+    text(ctx, pisoTxt, 60, bandY - 14, { size: F, color: C.dim, keep: lod === 0 });
+    obst.push({ x: 57, y: bandY - 34, w: labelW(ctx, pisoTxt, F) + 6, h: 24 });
     if (lod > 0) {
       text(ctx, "liso", w - 60, bandY + 22, { size: 11, color: C.dim, align: "right" });
       text(ctx, "rugoso", 60, bandY + 22, { size: 11, color: C.dim });
     }
     ctx.restore();
+
+    // RÓTULO DE f — se coloca donde NO pise el carro ni ningún cartel: en 390×844,
+    // 360×740 y landscape el anti-recorte de text() empujaba «f=49,0 N» CONTRA el
+    // carro (58–65 % de solape medido el 12-dic). Se prueban anclas alrededor de la
+    // punta del vector y se usa la primera caja libre y entera dentro del lienzo.
+    if (this._fLbl) {
+      const { txt, x: fx, y: fy } = this._fLbl;
+      const sz = Math.max(F + 1, lod === 0 ? 14 : 11);
+      const wF = labelW(ctx, txt, sz, true);
+      const choca = (x0, y0) => obst.some((o) => x0 < o.x + o.w && o.x < x0 + wF && y0 - sz < o.y + o.h && o.y < y0);
+      const ok = (al, x0, y0) => (al === "left" ? x0 : x0 - wF) >= 3 && (al === "left" ? x0 + wF : x0) <= w - 3 &&
+        y0 - sz >= 3 && y0 <= h - 3 && !choca(al === "left" ? x0 : x0 - wF, y0);
+      const orden = [
+        ["right", fx - 9, fy - 14], ["left", fx + 9, fy - 14],
+        ["right", fx - 9, fy + 3], ["left", fx + 9, fy + 3],
+        ["right", fx - 9, fy + 20], ["left", fx + 9, fy + 20],
+        ["right", fx - 9, fy - 30], ["left", fx + 9, fy - 30],
+        ["right", w - 9, 20], ["left", 9, 20],                 // esquinas libres
+        ["right", w - 9, h - 56], ["left", 9, h - 56],
+      ];
+      const put = orden.find((c) => ok(c[0], c[1], c[2]));
+      if (put) text(ctx, txt, put[1], put[2], { size: sz, color: "#b48cff", bold: true, align: put[0], keep: true });
+    }
+    // E4 · rótulo de cámara lenta narrativa (también con «¿Y SI…?» apagado)
+    this.slow && this.slow.draw(ctx, w, h);
   },
   fScale() { return this.g ? (this.g.fS || 1.6) : 1.6; },
 
   /* ------------------------ handles arrastrables ------------------------ */
   handles() {
+    if (this.cmp && this.cmp.on) return this.handlesCmp();
     if (!this.g) return [];
     const g = this.g;
     const H = [];
@@ -5693,7 +6494,24 @@ LAB.register({
     return H;
   },
   mTotal() { return 10 + 10 * this.pesas.filter((p) => p.on).length; },
-  state() { const s = this.sim.state(); return { ...s, x: s.x, gate: this.gate, vGate: this.vGate, estatico: Math.abs(s.sum) < 1e-9 && Math.abs(s.v) < 1e-9, fs: s.fs, mg: s.m * G }; },
+  state() {
+    if (this.cmp && this.cmp.on) return this.stateCmp();
+    const s = this.sim.state();
+    return { ...s, x: s.x, gate: this.gate, vGate: this.vGate, estatico: Math.abs(s.sum) < 1e-9 && Math.abs(s.v) < 1e-9, fs: s.fs, mg: s.m * G };
+  },
+
+  /* Instrumentos del rail: botón «¿Y SI…?» (insignia) + selector de par.
+     Nota: `on(v)` se invoca sobre el objeto control, no sobre la sala: se llama
+     a la sala por su id (LAB.byId.dinamica). */
+  controls: [
+    { id: "ysi", kind: "choice", label: "modo experimental",
+      opts: [{ v: "off", t: "apagado" },
+             { v: "on", t: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="vertical-align:-2px"><rect x="3" y="5" width="7" height="14"/><rect x="14" y="5" width="7" height="14"/><path d="M14 9l7 6"/></svg> «¿Y SI…?» A | B' }],
+      on(v) { LAB.byId.dinamica.cmpModo(v === "on"); } },
+    { id: "par", kind: "choice", label: "variable comparada (A | B)",
+      opts: DYN_PARES.map((p, i) => ({ v: String(i), t: p.t })),
+      on(v) { LAB.byId.dinamica.cmpPar(+v); } },
+  ],
 
   hud: [
     { k: "a", l: "aceleración", u: "m/s²", hi: true },
@@ -5787,7 +6605,7 @@ a = (F − f)/m = <i class="num" data-k="a">${fmt(s.a, 2)}</i> <span class="u">m
 "use strict";
 
 LAB.register({
-  id: "trabajo", n: 9, unidad: "semana 8 · trabajo", acento: "#ffd166",
+  id: "trabajo", n: 8, unidad: "semana 8 · trabajo", acento: "#ffd166",
   titulo: "Sala del Área que se Pinta", lema: "Trabajo no es fuerza: es fuerza acumulada a lo largo del camino.",
   fenom: "W = ∫F dx y teorema trabajo-energía",
 
@@ -6087,7 +6905,7 @@ LAB.register({
 "use strict";
 
 LAB.register({
-  id: "energia", n: 10, unidad: "semana 9 · energías", acento: "#ef767a",
+  id: "energia", n: 9, unidad: "semana 9 · energías", acento: "#ef767a",
   titulo: "Sala de los Vasos Conectados", lema: "El líquido pasa de U a K sin perderse: la suma no se mueve.",
   fenom: "caída libre con vasija de energía",
 
@@ -6468,11 +7286,24 @@ E total contabilizada = <i class="num" data-k="eBar">${fmt(s.eBar, 2)}</i> <span
    INTEGRADO de verdad: si no le alcanza, CORONA tarde y se cae en parábola.
    Física: modelo LoopRide auditado (v = √(2g(h₀−y)); N = m(v²/R − g·sen θ);
    lazo completo ⇔ h₀ ≥ 2,5R exacto, con N → 0 en la cima del límite).
+
+   E4 · modo «¿Y SI…?»: comparativa A|B del MISMO lazo (igual R y masa) con
+   UNA sola variable cambiada — la altura de suelta del carrito (h₀).
+   «comparar es el corazón del método». Con el modo apagado la sala corre
+   exactamente como siempre (etapas A–E intactas; cálculos auditados sin tocar).
    ========================================================= */
 "use strict";
 
+/* Pares discretos del selector: solo cambia h₀. R y masa son condiciones
+   IGUALES en A y B (y siguen al radio que el estudiante estire: es COMPARTIDO). */
+const LAZO_PARES = [
+  { t: "h = 4,0 m | 5,5 m", a: { h0: 4 }, b: { h0: 5.5 } },
+  { t: "h = 5,0 m | 6,5 m", a: { h0: 5 }, b: { h0: 6.5 } },
+  { t: "h = 3,5 m | 4,5 m", a: { h0: 3.5 }, b: { h0: 4.5 } },
+];
+
 LAB.register({
-  id: "lazo", n: 11, unidad: "semana 10 · conservación", acento: "#ff5d8f",
+  id: "lazo", n: 10, unidad: "semana 10 · conservación", acento: "#ff5d8f",
   titulo: "Sala del Lazo de la Muerte", lema: "2,5 veces el radio: la altura mínima sale de la cuenta, no del miedo.",
   fenom: "conservación de energía + fuerza normal en un lazo vertical",
 
@@ -6480,8 +7311,222 @@ LAB.register({
     this.sim = new LoopRide({ R: 2, h0: 3.4, m: 1 });
     this.reloj = 0;
     this.espera = 0;
+    // E4: cámara lenta narrativa (ambos modos) + comparativa «¿Y SI…?»
+    this.slow = CMP.slowmo(this, "se acerca la cima: el desprendimiento se juega acá");
+    this._smZona = false;
+    this.cmp = { on: false, ipar: 0, apuesta: null, ganador: null, sim: [], cg: [],
+      topT: [null, null], sm: [false, false], espera: 0, hip: null };
+    this._hudBase = this.hud; this._plotsBase = this.plots;
   },
-  reset() { this.sim.reset(); this.espera = 0; },
+  reset() {
+    if (this.cmp && this.cmp.on) { this.cmpNacer(); this._smZona = false; this.slow.reset(); return; }
+    this.sim.reset(); this.espera = 0;
+    this._smZona = false;
+    this.slow && this.slow.reset();
+  },
+  /* ---------------- E4 · modo «¿Y SI…?» (comparativa A | B) ---------------- */
+  cmpModo(on) {
+    const c = this.cmp;
+    if (c.on === on) return;
+    c.on = on;
+    this.hud = on ? this.hudCmp : this._hudBase;
+    this.plots = on ? this.plotsCmp : this._plotsBase;
+    if (on) this.cmpNacer();
+    else { this.sim.reset(); this.espera = 0; }
+    this._smZona = false;
+    this.slow.reset();
+    try {
+      this.ui.renderHUD(this); this.ui.renderPlots(this);
+      (this.ui.rt.plotObjs || []).forEach((p) => p.plot.reset()); this.ui.rt.nums = {};
+    } catch (e) { /* sin shell el modo igual dibuja */ }
+  },
+  cmpPar(i) {
+    this.cmp.ipar = clamp(i | 0, 0, LAZO_PARES.length - 1);
+    if (this.cmp.on) this.cmpNacer();
+  },
+  cmpNacer() {
+    const c = this.cmp, par = LAZO_PARES[c.ipar];
+    c.topT = [null, null]; c.ganador = null; c.sm = [false, false]; c.espera = 0; c.t = 0;
+    for (let i = 0; i < 2; i++) {
+      c.sim[i] = new LoopRide({ R: this.sim.R, h0: par[i ? "b" : "a"].h0, m: this.sim.m });
+    }
+    this.slow.reset();
+  },
+  termsPara(sim) { const s = sim.state(); return s.completed || s.derailed; },
+  updateCmp(dt) {
+    const c = this.cmp, par = LAZO_PARES[c.ipar];
+    c.t = (c.t || 0) + dt;                                   // UN solo barril de tiempo: las dos escenas al mismo t
+    for (let i = 0; i < 2; i++) {
+      const sim = c.sim[i]; if (!sim) continue;
+      sim.set({ R: this.sim.R, m: this.sim.m, h0: par[i ? "b" : "a"].h0 });   // condiciones iguales salvo h₀
+      substep(sim, dt);
+      const s = sim.state();
+      // «¿cuál llega primero al tope?» — primera vez que la cima queda alcanzada
+      if (c.topT[i] === null && s.phase === "lazo" && s.y >= 2 * s.R - 0.1) {
+        c.topT[i] = s.t;
+        if (!c.ganador) c.ganador = i ? "B" : "A";
+      }
+      // cámara lenta narrativa: al ACERCARSE al instante crítico (la cima)
+      const zona = s.phase === "lazo" && s.y > s.R;
+      if (zona && !c.sm[i]) { c.sm[i] = true; this.slow.fire((i ? "B" : "A") + " se acerca a la cima: el desprendimiento se juega acá"); }
+      if (!zona && s.y < s.R) c.sm[i] = false;
+    }
+    if (this.termsPara(c.sim[0]) && this.termsPara(c.sim[1])) {
+      c.espera += dt;
+      if (c.espera > 2.6 && (!this.rt || this.rt.stage !== "E")) this.cmpNacer();
+    }
+    this.slow.tick();
+  },
+  cmpDelta(sa, sb) {
+    const c = this.cmp;
+    const sinTop = c.topT[0] === null && c.topT[1] === null && this.termsPara(c.sim[0]) && this.termsPara(c.sim[1]);
+    if (sinTop) return "Δ: ninguna llegó a la cima: las dos perdieron contacto";
+    if (c.ganador) {
+      const g = c.ganador === "A" ? c.topT[0] : c.topT[1];
+      const o = c.ganador === "A" ? c.topT[1] : c.topT[0];
+      const otro = (c.ganador === "A" ? c.sim[1] : c.sim[0]).state();
+      if (o === null) {
+        if (otro.derailed) return "Δ: solo la " + c.ganador + " coronó; la otra perdió contacto a " + fmt(otro.NminAt, 1) + " m";
+        return "Δ: coronó primero la escena " + c.ganador + " (la otra aún va en camino)";
+      }
+      return "Δ: coronó primero la escena " + c.ganador + " · " + fmt(Math.abs(g - o), 2) + " s antes";
+    }
+    const ds = sa.s - sb.s;
+    const finA = sa.completed || sa.derailed, finB = sb.completed || sb.derailed;
+    if (finA !== finB) {
+      const s0 = finA ? sa : sb, letra = finA ? "A" : "B";
+      return "Δ: la " + letra + (s0.derailed ? " perdió contacto a " + fmt(s0.NminAt, 1) + " m" : " ya terminó su vuelta");
+    }
+    return Math.abs(ds) < 0.15 ? "Δ: van a la par en el riel" :
+      (ds > 0 ? "Δ: B lleva " + fmt(ds, 2) + " m de riel atrás" : "Δ: A lleva " + fmt(-ds, 2) + " m de riel atrás");
+  },
+  stateCmp() {
+    const c = this.cmp, sa = c.sim[0].state(), sb = c.sim[1].state();
+    const R = sa.R;
+    return Object.assign({}, sa, {
+      cmp: true, vA: sa.v, vB: sb.v, yA: sa.y, yB: sb.y, sA: sa.s, sB: sb.s, cT: c.t || 0,
+      h0B: sb.h0, NA: sa.N, NB: sb.N, topTA: c.topT[0], topTB: c.topT[1],
+      ganador: c.ganador, apuesta: c.apuesta, delta: this.cmpDelta(sa, sb),
+      reloj: sa.t, hMinima: 2.5 * R, sobra: sa.h0 - 2.5 * R,
+    });
+  },
+  escenaCmp(ctx, w, h, lado, t, info) {
+    const c = this.cmp, sim = c.sim[lado];
+    bgScene(ctx, w, h, this.acento);
+    if (!sim) return;
+    const s = sim.state(), R = s.R;
+    const esc = clamp(Math.min((w * 0.72) / (R * 4 + s.h0 + 3), (h - 64) / (R * 2 + s.h0 + 1.2)), 3, 20);
+    const groundY = h - 30, ox = 16, oy = groundY;
+    const X = (x) => ox + (x + s.h0 * Math.SQRT1_2) * esc;
+    const Y = (y) => oy - y * esc;
+    const x0 = (info && info.x0) || 0;
+    c.cg[lado] = { x0, X, Y, esc, ox, oy, R, h0: s.h0 };
+    groundLine(ctx, 6, Math.max(8, w - 12), groundY, { accent: hexA(C.faint, 0.9) });
+    // riel: rampa de acceso + lazo (mismo trazo fino de la sala)
+    ctx.save();
+    ctx.strokeStyle = hexA(this.acento, 0.85); ctx.lineWidth = 2; ctx.lineCap = "round";
+    ctx.beginPath(); ctx.moveTo(X(-s.h0 * Math.SQRT1_2), Y(s.h0)); ctx.lineTo(X(0), Y(0)); ctx.stroke();
+    ctx.beginPath();
+    for (let i = 0; i <= 64; i++) {
+      const th = -Math.PI / 2 + (i / 64) * TAU;
+      const px = X(R * Math.cos(th)), py = Y(R + R * Math.sin(th));
+      i ? ctx.lineTo(px, py) : ctx.moveTo(px, py);
+    }
+    ctx.stroke(); ctx.restore();
+    // umbral 2,5R (la cuenta que la sala enseña) + h₀ de ESTA escena
+    ctx.save();
+    ctx.setLineDash([4, 4]); ctx.lineWidth = 1.3;
+    ctx.strokeStyle = hexA(C.violet, 0.75);
+    ctx.beginPath(); ctx.moveTo(10, Y(2.5 * R)); ctx.lineTo(52, Y(2.5 * R)); ctx.stroke();
+    ctx.strokeStyle = hexA(C.amber, 0.85);
+    ctx.beginPath(); ctx.moveTo(24, Y(s.h0)); ctx.lineTo(X(-s.h0 * Math.SQRT1_2), Y(s.h0)); ctx.stroke();
+    ctx.setLineDash([]); ctx.restore();
+    text(ctx, "h₀ = " + fmt(s.h0, 2) + " m", 24, Y(s.h0) - 7, { size: 10, color: C.amber, mono: true, bold: true, keep: true });
+    // carrito (orientado a la tangent del riel) + N hacia el centro del lazo
+    const P = { x: X(s.x), y: Y(s.y) };
+    let rot = 0;
+    if (s.phase === "rampa") rot = -Math.PI / 4;
+    else if (s.phase === "lazo") rot = Math.atan2(s.y - R, s.x) + Math.PI / 2;
+    ctx.save();
+    ctx.translate(P.x, P.y); ctx.rotate(rot);
+    body(ctx, -8, -5, 16, 9, { fill: s.derailed ? hexA(C.red, 0.85) : "#ffd9e5", stroke: hexA(this.acento, 0.95), lw: 1.5, r: 2, glow: 8 });
+    ctx.restore();
+    if (s.phase === "lazo" && s.N !== null) {
+      const dir = { x: X(0) - P.x, y: Y(R) - P.y };
+      const mod = Math.hypot(dir.x, dir.y) || 1;
+      const largo = clamp(Math.abs(s.N) * 1.1, 4, 34) * Math.sign(s.N || 1);
+      arrow(ctx, P.x, P.y, dir.x / mod * largo, dir.y / mod * largo, { color: s.N < 0 ? C.red : C.amber, lw: 2, head: 7 });
+    }
+    // chip de estado: la suerte de ESTA escena, de un golpe de vista
+    const st = s.derailed ? (s.phase === "libre" ? "en caída" : "SE CAYÓ") : (s.completed ? (s.rozando ? "PASÓ ROZANDO" : "PASÓ") : "en pista…");
+    const col = s.derailed ? C.red : (s.completed ? C.green : C.amber);
+    CMP.chip(ctx, w - 44, 14, st, { on: true, color: col, size: 9 });
+  },
+  drawCmp(ctx, w, h, t) {
+    const c = this.cmp;
+    const sh = clamp(Math.round(h * 0.26), 82, 112);
+    CMP.duo(ctx, w, h - sh, { t, acento: this.acento, escena: (cx, pw, ph, lado, tt, info) => this.escenaCmp(cx, pw, ph, lado, tt, info) });
+    const sa = c.sim[0] ? c.sim[0].state() : null, sb = c.sim[1] ? c.sim[1].state() : null;
+    if (sa && sb) {
+      const sinTop = c.topT[0] === null && c.topT[1] === null && this.termsPara(c.sim[0]) && this.termsPara(c.sim[1]);
+      const g = CMP.franja(ctx, w, h, sh, {
+        acento: this.acento,
+        vars: ["h = " + fmt(sa.h0, 2) + " m", "h = " + fmt(sb.h0, 2) + " m"],
+        rows: ["v = " + fmt(sa.v, 2) + " m/s · y = " + fmt(sa.y, 1) + " m", "v = " + fmt(sb.v, 2) + " m/s · y = " + fmt(sb.y, 1) + " m"],
+        delta: this.cmpDelta(sa, sb),
+        pregunta: "¿cuál llega primero al tope del lazo?",
+        apuesta: c.apuesta,
+        resuelto: c.ganador ? ("apostaste " + (c.apuesta || "—") + " · coronó primero la escena " + c.ganador + " (sin puntaje)")
+          : (sinTop ? ("apostaste " + (c.apuesta || "—") + " · ninguna llegó al tope (sin puntaje)") : null),
+      });
+      c.hip = g.hip;
+    }
+    CMP.badge(ctx, 8, 8, this.acento);
+    this.slow && this.slow.draw(ctx, w, h);
+  },
+  handlesCmp() {
+    const c = this.cmp, H = [];
+    if (this.rt && this.rt.stage === "A") return [];   // en A el laboratorio está congelado (regla de la casa)
+    for (let lado = 0; lado < 2; lado++) {
+      if (!c.cg[lado]) continue;
+      H.push({
+        id: lado ? "radioB" : "radio", color: this.acento, r: 20, label: "radio R (igual en A y B)",
+        at: () => {
+          const gg = this.cmp.cg[lado];
+          return gg ? { x: gg.x0 + gg.X(gg.R * 2), y: gg.Y(gg.R) } : { x: -80, y: -80 };
+        },
+        onDrag: (p) => {
+          const gg = this.cmp.cg[lado]; if (!gg) return;
+          // inversa de X(2R) = ox + (2R + h₀·√½)·esc
+          const R = (((p.x - gg.x0) - gg.ox) / gg.esc - gg.h0 * Math.SQRT1_2) / 2;
+          this.sim.set({ R: clamp(Math.round(R * 100) / 100, 0.6, 6) });
+        },
+        nudge: { label: "radio R (A y B)", onKey: (d) => this.sim.set({ R: clamp(this.sim.R + d * 0.1, 0.6, 6) }) },
+      });
+    }
+    if (c.hip) {
+      ["A", "B"].forEach((q) => H.push({
+        id: "hip" + q, color: q === "A" ? C.teal : C.amber, r: 22,
+        label: "tu hipótesis: gana " + q + " (sin puntaje)",
+        at: () => (this.cmp.hip && this.cmp.hip[q] ? { x: this.cmp.hip[q].cx, y: this.cmp.hip[q].cy } : { x: -80, y: -80 }),
+        onDrag: () => { this.cmp.apuesta = q; },
+        onEnd: (p, vv, meta) => { if (!meta || (meta.moved || 0) < 12) this.cmp.apuesta = q; },
+        nudge: { label: "hipótesis: gana " + q, onKey: () => { this.cmp.apuesta = q; } },
+      }));
+    }
+    return H;
+  },
+  hudCmp: [
+    { k: "h0", l: "altura h₀ · A | B", u: "m", hi: true, f: (v, s) => fmt(s.h0, 2) + " | " + fmt(s.h0B, 2) },
+    { k: "vA", l: "velocidad · A | B", u: "m/s", f: (v, s) => fmt(s.vA, 2) + " | " + fmt(s.vB, 2) },
+    { k: "NA", l: "normal N · A | B", u: "N", d: 2, f: (v, s) => (s.NA === null ? "—" : fmt(s.NA, 1)) + " | " + (s.NB === null ? "—" : fmt(s.NB, 1)) },
+    { k: "topTA", l: "cima (t) · A | B", u: "s", f: (v, s) => (s.topTA === null ? "—" : fmt(s.topTA, 1)) + " | " + (s.topTB === null ? "—" : fmt(s.topTB, 1)) },
+  ],
+  plotsCmp: [
+    { id: "nt", label: "N · A | B (N)", color: "#ff5d8f", window: 8, zero: true,
+      series: [{ color: "#ff5d8f" }, { color: "#ffb454" }],
+      get: (s) => (s.cmp && s.reloj < 40 ? [[s.reloj, s.NA === null ? 0 : s.NA], [s.reloj, s.NB === null ? 0 : s.NB]] : null) },
+  ],
   solve() {
     // verificado: R = 2,00 m → h mín = 2,5R = 5,00 m → completed, N_cima = 0,0000 (rozando)
     this.sim.set({ R: 2, h0: 5, m: 1 });
@@ -6490,8 +7535,20 @@ LAB.register({
   },
   done() { return this.sim.completed || this.sim.derailed; },
   update(dt) {
+    if (this.cmp && this.cmp.on) return this.updateCmp(dt);
     this.reloj += dt;
     substep(this.sim, dt);
+    // E4 · cámara lenta narrativa: al ACERCARSE al instante crítico (la cima)
+    {
+      const s = this.sim.state();
+      const zona = s.phase === "lazo" && s.y > s.R;
+      if (zona && !this._smZona) {
+        this._smZona = true;
+        this.slow && this.slow.fire("se acerca la cima: el desprendimiento se juega acá");
+      }
+      if (!zona && s.y < s.R) this._smZona = false;
+      this.slow && this.slow.tick();
+    }
     if (this.sim.completed || this.sim.derailed) {
       this.espera += dt;
       if (this.espera > 2.6 && this.rt && this.rt.stage !== "E") this.reset();
@@ -6499,6 +7556,7 @@ LAB.register({
     }
   },
   state() {
+    if (this.cmp && this.cmp.on) return this.stateCmp();
     const s = this.sim.state();
     const vBot = Math.sqrt(2 * G * s.h0);
     return Object.assign({}, s, {
@@ -6510,6 +7568,18 @@ LAB.register({
       alLimite: Math.abs(s.h0 - 2.5 * s.R) < 0.15,
     });
   },
+
+  /* Instrumentos del rail: botón «¿Y SI…?» (insignia) + selector de par.
+     Nota: `on(v)` se invoca sobre el objeto control, no sobre la sala. */
+  controls: [
+    { id: "ysi", kind: "choice", label: "modo experimental",
+      opts: [{ v: "off", t: "apagado" },
+             { v: "on", t: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="vertical-align:-2px"><rect x="3" y="5" width="7" height="14"/><rect x="14" y="5" width="7" height="14"/><path d="M14 9l7 6"/></svg> «¿Y SI…?» A | B' }],
+      on(v) { LAB.byId.lazo.cmpModo(v === "on"); } },
+    { id: "par", kind: "choice", label: "variable comparada (A | B)",
+      opts: LAZO_PARES.map((p, i) => ({ v: String(i), t: p.t })),
+      on(v) { LAB.byId.lazo.cmpPar(+v); } },
+  ],
   hud: [
     { k: "h0", l: "altura de partida", u: "m", hi: true, d: 2 }, { k: "hMinima", l: "h mínima (2,5R)", u: "m", hi: true, d: 2 },
     { k: "v", l: "velocidad", u: "m/s", d: 2 }, { k: "N", l: "fuerza normal", u: "N", hi: true, d: 2 },
@@ -6528,6 +7598,7 @@ LAB.register({
 
   /* ------------------------ dibujo ------------------------ */
   draw(ctx, w, h, t) {
+    if (this.cmp && this.cmp.on) return this.drawCmp(ctx, w, h, t);
     const s = this.state();
     const lod = lodOf(w, h);
     bgScene(ctx, w, h, C.pink);
@@ -6669,9 +7740,12 @@ LAB.register({
     ctx.beginPath(); ctx.moveTo(this.g.bandM.x0, byy); ctx.lineTo(this.g.bandM.x1, byy); ctx.stroke(); ctx.restore();
     if (lod > 0) text(ctx, "masa del carrito", this.g.bandM.x0 + 4, byy - 14, { size: 10, color: C.faint });
     this.g.mx = this.g.bandM.x0 + (clamp(s.m, 0.5, 8) - 0.5) / 7.5 * (this.g.bandM.x1 - this.g.bandM.x0);
+    // E4 · rótulo de cámara lenta narrativa (también con «¿Y SI…?» apagado)
+    this.slow && this.slow.draw(ctx, w, h);
   },
 
   handles() {
+    if (this.cmp && this.cmp.on) return this.handlesCmp();
     if (!this.g) return [];
     const g = this.g;
     if (this.rt && this.rt.stage === "A") return [];
@@ -6769,7 +7843,7 @@ LAB.register({
 "use strict";
 
 LAB.register({
-  id: "colisiones", n: 12, unidad: "semana 11 · momentum I", acento: "#5ad1c8",
+  id: "colisiones", n: 11, unidad: "semana 11 · momentum I", acento: "#5ad1c8",
   titulo: "Sala del Riel sin Fricción", lema: "El momento nunca se pierde; la energía sí se puede ir.",
   fenom: "conservación del momento lineal y restitución",
 
@@ -7072,7 +8146,7 @@ LAB.register({
 "use strict";
 
 LAB.register({
-  id: "balistica", n: 13, unidad: "semana 12 · momentum II", acento: "#f78c6b",
+  id: "balistica", n: 12, unidad: "semana 12 · momentum II", acento: "#f78c6b",
   titulo: "Sala del Péndulo Balístico", lema: "La bala se pesa por la altura que levanta el bloque.",
   fenom: "bala incrustada en bloque colgado que sube hasta h",
 
@@ -7437,7 +8511,7 @@ K: ${fmt(s.Ki, 0)} J → ${fmt(s.Kb, 2)} J  ·  perdida = <i class="num" data-k=
 const GATE_R = 3.0; // tope de reloj de la misión: se mide ω exactamente acá
 
 LAB.register({
-  id: "rotor", n: 14, unidad: "semana 13 · rotación I", acento: "#bd93f9",
+  id: "rotor", n: 13, unidad: "semana 13 · rotación I", acento: "#bd93f9",
   titulo: "Sala del Rotor", lema: "Agarra la manivela: la masa lejos del eje cuesta el doble.",
   fenom: "cuerpo rígido girando con torque constante",
 
@@ -7774,7 +8848,7 @@ function roundRectPath(ctx, x, y, w, h, r) {
 "use strict";
 
 LAB.register({
-  id: "rodadura", n: 15, unidad: "semana 14 · rodadura", acento: "#f9a03f",
+  id: "rodadura", n: 14, unidad: "semana 14 · rodadura", acento: "#f9a03f",
   titulo: "Sala de la Carrera de Pista", lema: "El que rueda llega último: parte de su energía se va en girar.",
   fenom: "rodadura sin deslizamiento y energía rotacional",
 
@@ -8077,7 +9151,7 @@ LAB.register({
 "use strict";
 
 LAB.register({
-  id: "angular", n: 16, unidad: "semana 15 · cinemática angular", acento: "#8be9fd",
+  id: "angular", n: 15, unidad: "semana 15 · cinemática angular", acento: "#8be9fd",
   titulo: "Sala del Vinilo que Frena", lema: "Un disco parado no fue frenado: se frenó dando vueltas.",
   fenom: "cinemática angular, aceleración tangencial y centrípeta",
 
@@ -8450,12 +9524,188 @@ LAB.register({
   K.UNIDADES = ['', 'm', 's', 'm/s', 'm/s²', 'N', 'J', 'W', 'kg', 'kg·m/s', 'N·s', 'N·m', 'N/m',
     '°', 'rad', 'rad/s', 'rad/s²', 'kg·m²', 'kg·m²/s', 'vueltas', 'Hz', '%'];
   K.TEMAS = ['Vectores', 'Estática', 'Torque y equilibrio', 'Cinemática', 'Proyectiles', 'Dinámica',
-    'Movimiento circular', 'Trabajo y energía', 'Momentum y choques', 'Rotación'];
+    'Movimiento circular', 'Trabajo y energía', 'Momentum y choques', 'Rotación', 'Movimiento angular'];
   K.SALAS = ['vectores', 'estatica', 'torque', 'cinematica', 'labg', 'proyectiles', 'velrel', 'dinamica',
     'trabajo', 'energia', 'lazo', 'colisiones', 'balistica', 'rotor', 'rodadura', 'angular'];
 
   window.TallerKit = K;
   window.TALLER_BANCO = window.TALLER_BANCO || [];
+})();
+
+</script>
+<script>
+/* ─── js/taller/banco_vectores.js ─── */
+/* Taller de examen · banco «Vectores» (U1 de la Ruta).
+   Problemas generativos con datos al azar, respuesta con unidades, pistas por pasos y errores típicos.
+   Contrato: tools/TALLER_CONTRATO.md · verificación independiente: tools/verif_banco_vectores.py */
+(function () {
+  'use strict';
+  var K = window.TallerKit, B = window.TALLER_BANCO;
+
+  /* ========== 1. Grados ↔ radianes ↔ vueltas (la trampa de la calculadora) ========== */
+  B.push({
+    id: 'vec-angulo-radianes', tema: 'Vectores', unidad: 'U1', sala: 'vectores', nivel: 1,
+    titulo: 'Grados, radianes y vueltas de un giro',
+    generar: function (rnd) {
+      var o = K.elegir(rnd, ['Un volante de motor', 'Una rueda de bicicleta', 'El rotor de un aerogenerador', 'Un disco de torno']);
+      var gr = K.rango(rnd, 100, 950, 10);
+      var t = K.rango(rnd, 2, 12, 0.5);
+      var rad = gr * Math.PI / 180, w = rad / t, rev = rad / (2 * Math.PI);
+      return {
+        enunciado: o + ' gira un ángulo de ' + K.num(gr, 0) + '° en un tiempo de ' + K.num(t, 1) + ' s, a rapidez angular constante. Determine: (a) el ángulo de giro expresado en radianes, (b) su rapidez angular media en rad/s y (c) el giro expresado en vueltas.',
+        partes: [
+          { pregunta: '(a) Ángulo en radianes', valor: rad, unidad: 'rad', tol: 0.02, errores: K.errores(rad, [
+            { valor: gr * 180 / Math.PI, txt: 'Invertiste el factor: grados → radianes es ·(π/180), no ·(180/π). θ = ' + K.num(gr, 0) + '·π/180 = ' + K.sig(rad) + ' rad.' },
+            { valor: gr / 180, txt: 'Olvidaste el π. 180° equivalen a π rad, así que θ = ' + K.num(gr, 0) + '·π/180 = ' + K.sig(rad) + ' rad.' },
+            { valor: gr / 360, txt: 'Eso son vueltas (grados/360), no radianes. Multiplica por π/180: ' + K.sig(rad) + ' rad.' }]) },
+          { pregunta: '(b) Rapidez angular media', valor: w, unidad: 'rad/s', tol: 0.02, errores: K.errores(w, [
+            { valor: gr / t, txt: 'Dividiste grados por segundo sin convertir: ω = θ_rad/t = ' + K.sig(w) + ' rad/s.' },
+            { valor: rev / t, txt: 'Eso son vueltas por segundo (θ/360/t). En rad/s: ω = θ_rad/t = ' + K.sig(w) + ' rad/s.' },
+            { valor: (gr * 180 / Math.PI) / t, txt: 'Factor invertido al convertir grados a radianes (es ·π/180): ω = ' + K.sig(w) + ' rad/s.' }]) },
+          { pregunta: '(c) Giro en vueltas', valor: rev, unidad: 'vueltas', tol: 0.02, errores: K.errores(rev, [
+            { valor: rad / Math.PI, txt: 'Olvidaste el 2: una vuelta son 2π rad, así que n = θ/(2π) = ' + K.sig(rev) + ' vueltas.' },
+            { valor: rad, txt: 'Ese es el ángulo en radianes; para vueltas divide por 2π: ' + K.sig(rev) + ' vueltas.' },
+            { valor: gr / 180, txt: 'Contaste de a 180°, pero una vuelta son 360°: n = ' + K.sig(rev) + ' vueltas.' }]) }
+        ],
+        pasos: [
+          { tit: 'Conversión a radianes', txt: '180° = π rad → θ_rad = θ_grados·π/180. Es el paso que más se falla: la calculadora debe estar en el modo correcto y el factor es π/180, no 180/π.' },
+          { tit: 'Parte (a)', txt: 'θ = ' + K.num(gr, 0) + '°·π/180 = ' + K.sig(rad) + ' rad.' },
+          { tit: 'Parte (b)', txt: 'A rapidez constante: ω = θ/t = ' + K.sig(rad) + '/' + K.num(t, 1) + ' = ' + K.sig(w) + ' rad/s.' },
+          { tit: 'Parte (c)', txt: 'Una vuelta completa son 360° = 2π rad. n = θ/(2π) = ' + K.sig(rad) + '/(2π) = ' + K.sig(rev) + ' vueltas.' },
+          { tit: 'Resultado', txt: '(a) θ = ' + K.sig(rad) + ' rad. (b) ω = ' + K.sig(w) + ' rad/s. (c) n = ' + K.sig(rev) + ' vueltas.' }
+        ],
+        datos: { grados: gr, t: t, rad: rad, w: w, rev: rev }
+      };
+    }
+  });
+
+  /* ========== 2. Componentes de una fuerza oblicua ========== */
+  B.push({
+    id: 'vec-componentes-fuerza', tema: 'Vectores', unidad: 'U1', sala: 'vectores', nivel: 1,
+    titulo: 'Componentes de una fuerza oblicua',
+    generar: function (rnd) {
+      var o = K.elegir(rnd, [
+        { suj: 'Un remolque', v: 'es tirado por una cuerda' },
+        { suj: 'Un cajón', v: 'se jala con una correa' },
+        { suj: 'Un trineo', v: 'es arrastrado por una cuerda' }
+      ]);
+      var F = K.rango(rnd, 50, 400, 10);
+      var th = K.rango(rnd, 15, 75, 5);
+      var Fx = F * Math.cos(K.rad(th)), Fy = F * Math.sin(K.rad(th)), phi = 90 - th;
+      return {
+        enunciado: o.suj + ' ' + o.v + ' con una fuerza de ' + K.num(F, 0) + ' N que forma un ángulo de ' + th + '° con la horizontal. Determine: (a) la componente horizontal de la fuerza, (b) su componente vertical y (c) el ángulo que forma la fuerza medido desde la vertical.',
+        partes: [
+          { pregunta: '(a) Componente horizontal', valor: Fx, unidad: 'N', tol: 0.02, errores: K.errores(Fx, [
+            { valor: Fy, txt: 'Intercambiaste seno y coseno: la horizontal va con el coseno, Fx = ' + K.num(F, 0) + '·cos ' + th + '° = ' + K.sig(Fx) + ' N.' },
+            { valor: F * Math.cos(th), txt: 'La calculadora estaba en radianes: cos(' + th + ') como radianes no es cos ' + th + '°. Con el ángulo bien convertido, Fx = ' + K.sig(Fx) + ' N.' },
+            { valor: F, txt: 'Esa es toda la fuerza: hay que proyectar sobre el eje, Fx = F·cos θ = ' + K.sig(Fx) + ' N.' }]) },
+          { pregunta: '(b) Componente vertical', valor: Fy, unidad: 'N', tol: 0.02, errores: K.errores(Fy, [
+            { valor: Fx, txt: 'Intercambiaste seno y coseno: la vertical va con el seno, Fy = ' + K.num(F, 0) + '·sen ' + th + '° = ' + K.sig(Fy) + ' N.' },
+            { valor: F * Math.sin(th), txt: 'La calculadora estaba en radianes: sen(' + th + ') como radianes no es sen ' + th + '°. Fy = ' + K.sig(Fy) + ' N.' },
+            { valor: -Fy, txt: 'Mal signo: la cuerda tira hacia arriba, la componente vertical es positiva (+' + K.sig(Fy) + ' N).' }]) },
+          { pregunta: '(c) Ángulo medido desde la vertical', valor: phi, unidad: '°', tol: 0.02, errores: K.errores(phi, [
+            { valor: th, txt: 'Ese es el ángulo con la horizontal. Desde la vertical se mide el complemento: 90° − ' + th + '° = ' + K.num(phi, 0) + '°.' },
+            { valor: 180 - th, txt: 'Mediste hacia el otro lado del eje: desde la vertical el ángulo es 90° − θ = ' + K.num(phi, 0) + '°.' },
+            { valor: 90 + th, txt: 'Ese ángulo rebasa la vertical: medido desde ella es 90° − ' + th + '° = ' + K.num(phi, 0) + '°.' }]) }
+        ],
+        pasos: [
+          { tit: 'Modelo vectorial', txt: 'La fuerza se descompone en dos ejes: horizontal (x) e vertical (y). El ángulo viene dado con la horizontal → Fx usa cos θ y Fy usa sen θ.' },
+          { tit: 'Parte (a)', txt: 'Fx = F·cos θ = ' + K.num(F, 0) + '·cos ' + th + '° = ' + K.sig(Fx) + ' N.' },
+          { tit: 'Parte (b)', txt: 'Fy = F·sen θ = ' + K.num(F, 0) + '·sen ' + th + '° = ' + K.sig(Fy) + ' N. Comprobación: Fx² + Fy² = F².' },
+          { tit: 'Parte (c)', txt: 'Desde la vertical se mide el complemento: 90° − θ = 90° − ' + th + '° = ' + K.num(phi, 0) + '°.' },
+          { tit: 'Resultado', txt: '(a) Fx = ' + K.sig(Fx) + ' N. (b) Fy = ' + K.sig(Fy) + ' N. (c) ángulo desde la vertical = ' + K.num(phi, 0) + '°.' }
+        ],
+        datos: { F: F, th: th, Fx: Fx, Fy: Fy, phi: phi }
+      };
+    }
+  });
+
+  /* ========== 3. Resultante de dos fuerzas en cuadrantes distintos ========== */
+  B.push({
+    id: 'vec-resultante-dos-fuerzas', tema: 'Vectores', unidad: 'U1', sala: 'vectores', nivel: 2,
+    titulo: 'Fuerza resultante de dos tirantes',
+    generar: function (rnd) {
+      var F1 = K.rango(rnd, 80, 300, 10), t1 = K.rango(rnd, 10, 80, 5);
+      var F2 = K.rango(rnd, 60, 250, 10), t2 = K.rango(rnd, 100, 170, 5);
+      var c1 = Math.cos(K.rad(t1)), s1 = Math.sin(K.rad(t1)), c2 = Math.cos(K.rad(t2)), s2 = Math.sin(K.rad(t2));
+      var Rx = F1 * c1 + F2 * c2, Ry = F1 * s1 + F2 * s2;
+      var R = Math.sqrt(Rx * Rx + Ry * Ry);
+      var ph = (K.deg(Math.atan2(Ry, Rx)) + 360) % 360;
+      return {
+        enunciado: 'Sobre un mismo anillo actúan dos fuerzas coplanarias: F1 = ' + K.num(F1, 0) + ' N, que forma θ1 = ' + t1 + '° con la horizontal, y F2 = ' + K.num(F2, 0) + ' N, que forma θ2 = ' + t2 + '° con la horizontal. Ambos ángulos se miden desde el este en sentido antihorario. Determine: (a) la suma de las componentes horizontales, (b) la suma de las componentes verticales, (c) el módulo de la fuerza resultante y (d) el ángulo de la resultante medido desde el este en sentido antihorario.',
+        partes: [
+          { pregunta: '(a) ΣFx', valor: Rx, unidad: 'N', tol: 0.02, errores: K.errores(Rx, [
+            { valor: F1 * c1 - F2 * c2, txt: 'Tomaste la componente de F2 como positiva: θ2 está entre 90° y 180°, su coseno es negativo y esa fuerza tira hacia el oeste.' },
+            { valor: F1 * s1 + F2 * s2, txt: 'Intercambiaste seno y coseno: eso que calculaste es ΣFy. La horizontal usa el coseno de cada ángulo.' },
+            { valor: F1 * c1, txt: 'Olvidaste la componente horizontal de F2 (y es negativa: F2·cos θ2 = ' + K.sig(F2 * c2) + ' N).' }]) },
+          { pregunta: '(b) ΣFy', valor: Ry, unidad: 'N', tol: 0.02, errores: K.errores(Ry, [
+            { valor: F1 * s1 - F2 * s2, txt: 'Restaste la vertical de F2: con θ2 entre 90° y 180° el seno es positivo, ambas fuerzas tiran hacia arriba.' },
+            { valor: F1 * c1 + F2 * c2, txt: 'Intercambiaste seno y coseno: eso es ΣFx. La vertical usa el seno de cada ángulo.' },
+            { valor: F1 * s1, txt: 'Olvidaste la componente vertical de F2 (+' + K.sig(F2 * s2) + ' N).' }]) },
+          { pregunta: '(c) Módulo de la resultante', valor: R, unidad: 'N', tol: 0.02, errores: K.errores(R, [
+            { valor: F1 + F2, txt: 'Sumaste magnitudes: los vectores no se suman así. Con componentes ya calculadas: R = √(Rx² + Ry²) = ' + K.sig(R) + ' N.' },
+            { valor: Math.abs(F1 * c1 + F2 * c2) + Math.abs(F1 * s1 + F2 * s2), txt: 'Sumaste los módulos de las componentes: hay que aplicar Pitágoras, R = √(Rx² + Ry²), no |Rx| + |Ry|.' },
+            { valor: Math.sqrt(Math.abs(F1 * c1 * F1 * c1 - F2 * c2 * F2 * c2)), txt: 'Restaste los cuadrados de unos términos. Los ejes se tratan por separado y se combinan con Pitágoras: R = √(Rx² + Ry²).' }]) },
+          { pregunta: '(d) Ángulo de la resultante (desde el este, antihorario)', valor: ph, unidad: '°', tol: 0.02, errores: K.errores(ph, [
+            { valor: (K.deg(Math.atan2(Rx, Ry)) + 360) % 360, txt: 'Al sacar el ángulo invertiste las componentes (usaste Ry como eje horizontal): θ = atan(Ry/Rx) medido desde el este.' },
+            { valor: (180 - ph + 360) % 360, txt: 'Ese es el ángulo espejo. El ángulo pedido va desde el este en sentido antihorario: θ = ' + K.sig(ph) + '°.' },
+            { valor: (ph + 90) % 360, txt: 'Eso lo mediste desde el eje norte. Desde el este, en sentido antihorario, la resultante queda en ' + K.sig(ph) + '°.' }]) }
+        ],
+        pasos: [
+          { tit: 'Modelo', txt: 'Dos fuerzas concurrentes se suman por componentes. Ángulos medidos desde el este en sentido antihorario: θ2 > 90° deja su componente horizontal negativa (tira hacia el oeste).' },
+          { tit: 'Suma de componentes', txt: 'ΣFx = F1·cos θ1 + F2·cos θ2 = ' + K.sig(F1 * c1) + ' + (' + K.sig(F2 * c2) + ') = ' + K.sig(Rx) + ' N. ΣFy = F1·sen θ1 + F2·sen θ2 = ' + K.sig(Ry) + ' N.' },
+          { tit: 'Parte (c)', txt: 'R = √(Rx² + Ry²) = √(' + K.sig(Rx) + '² + ' + K.sig(Ry) + '²) = ' + K.sig(R) + ' N.' },
+          { tit: 'Parte (d)', txt: 'θ = atan(ΣFy/ΣFx) = atan(' + K.sig(Ry) + '/' + K.sig(Rx) + ') = ' + K.sig(ph) + '° desde el este, en sentido antihorario.' },
+          { tit: 'Resultado', txt: '(a) ΣFx = ' + K.sig(Rx) + ' N. (b) ΣFy = ' + K.sig(Ry) + ' N. (c) R = ' + K.sig(R) + ' N. (d) θ = ' + K.sig(ph) + '°.' }
+        ],
+        datos: { F1: F1, t1: t1, F2: F2, t2: t2, Rx: Rx, Ry: Ry, R: R, ph: ph }
+      };
+    }
+  });
+
+  /* ========== 4. Equilibrio de un punto: dos cuerdas y un letrero ========== */
+  B.push({
+    id: 'vec-equilibrio-cuerdas', tema: 'Vectores', unidad: 'U1', sala: 'estatica', nivel: 2,
+    titulo: 'Letrero colgado de dos cuerdas (equilibrio de un punto)',
+    generar: function (rnd) {
+      var m = K.rango(rnd, 8, 60, 2);
+      var t1 = K.rango(rnd, 25, 65, 5);
+      var t2 = K.rango(rnd, 15, 55, 5);
+      if (t2 === t1) t2 = t2 >= 55 ? t2 - 5 : t2 + 5;
+      var Rmax = K.rango(rnd, 300, 1500, 50);
+      var g = K.G;
+      var tg2 = Math.tan(K.rad(t2));
+      var k = Math.sin(K.rad(t1)) + Math.cos(K.rad(t1)) * tg2;   // ΣFx + ΣFy combinadas: T1·k = m·g
+      var T1 = m * g / k;
+      var T2 = T1 * Math.cos(K.rad(t1)) / Math.cos(K.rad(t2));
+      var mmax = Rmax * k / g;
+      return {
+        enunciado: 'Un letrero de ' + K.num(m, 0) + ' kg cuelga de dos cuerdas amarradas a un mismo anillo: la cuerda 1 forma θ1 = ' + t1 + '° con la horizontal y la cuerda 2 forma θ2 = ' + t2 + '° con la horizontal, cada una hacia su lado. Determine: (a) la tensión de la cuerda 1, (b) la tensión de la cuerda 2 y (c) la masa máxima que podría colgarse de este sistema si la cuerda 1 resiste hasta ' + K.num(Rmax, 0) + ' N. Use g = 9,8 m/s².',
+        partes: [
+          { pregunta: '(a) Tensión de la cuerda 1', valor: T1, unidad: 'N', tol: 0.02, errores: K.errores(T1, [
+            { valor: m * g / 2, txt: 'Repartiste el peso por igual entre las cuerdas: eso solo pasa si θ1 = θ2. Con ángulos distintos cada tensión sale del sistema de equilibrio.' },
+            { valor: T2, txt: 'Esa es la tensión de la cuerda 2 (T2 = ' + K.sig(T2) + ' N). Revisa cuál cuerda corresponde al ángulo θ1 = ' + t1 + '°.' },
+            { valor: m * g / Math.sin(K.rad(t1)), txt: 'Supusiste que la cuerda 1 sostiene todo el peso por sí sola: la cuerda 2 también tira, y además hay equilibrio horizontal entre ambas.' }]) },
+          { pregunta: '(b) Tensión de la cuerda 2', valor: T2, unidad: 'N', tol: 0.02, errores: K.errores(T2, [
+            { valor: T1, txt: 'Las tensiones no son iguales si los ángulos son distintos: T1·cos θ1 = T2·cos θ2 da T2 = ' + K.sig(T2) + ' N.' },
+            { valor: m * g / 2, txt: 'Repartiste el peso por igual: solo válido con cuerdas simétricas. Aquí T2 = ' + K.sig(T2) + ' N.' },
+            { valor: m * g / Math.sin(K.rad(t2)), txt: 'Supusiste que la cuerda 2 soporta sola el peso; el equilibrio horizontal obliga a combinar las dos ecuaciones.' }]) },
+          { pregunta: '(c) Masa máxima con el límite de la cuerda 1', valor: mmax, unidad: 'kg', tol: 0.02, errores: K.errores(mmax, [
+            { valor: Rmax / g, txt: 'Dividiste el límite por g y nada más: la cuerda 1 no soporta todo el peso. m_max = (R/g)·(sen θ1 + cos θ1·tan θ2) = ' + K.sig(mmax) + ' kg.' },
+            { valor: Rmax * (Math.cos(K.rad(t1)) + Math.sin(K.rad(t1)) * tg2) / g, txt: 'Intercambiaste seno y coseno en las ecuaciones de equilibrio: la componente vertical va con el seno.' },
+            { valor: Rmax * Math.sin(K.rad(t1)) / g, txt: 'Usaste solo la vertical de la tensión: hay que despejar el sistema completo (equilibrio en x e y) como en las partes (a) y (b).' }]) }
+        ],
+        pasos: [
+          { tit: 'Modelo', txt: 'El anillo es un punto material en equilibrio: ΣF = 0 en x e y. Incógnitas: T1 y T2. El peso del letrero tira hacia abajo por el anillo (m·g).' },
+          { tit: 'Ecuaciones', txt: 'ΣFx = 0: T1·cos θ1 = T2·cos θ2. ΣFy = 0: T1·sen θ1 + T2·sen θ2 = m·g = ' + K.sig(m * g) + ' N.' },
+          { tit: 'Despeje (a) y (b)', txt: 'De ΣFx: T2 = T1·cos θ1/cos θ2. Sustituyendo en ΣFy: T1·(sen θ1 + cos θ1·tan θ2) = m·g → T1 = ' + K.sig(T1) + ' N y T2 = ' + K.sig(T2) + ' N.' },
+          { tit: 'Parte (c)', txt: 'Todo escala con la masa: si T1 llega a su límite ' + K.num(Rmax, 0) + ' N, el factor es (' + K.num(Rmax, 0) + '/T1) y m_max = (R/g)·(sen θ1 + cos θ1·tan θ2) = ' + K.sig(mmax) + ' kg.' },
+          { tit: 'Resultado', txt: '(a) T1 = ' + K.sig(T1) + ' N. (b) T2 = ' + K.sig(T2) + ' N. (c) m_max = ' + K.sig(mmax) + ' kg.' }
+        ],
+        datos: { m: m, t1: t1, t2: t2, Rmax: Rmax, T1: T1, T2: T2, mmax: mmax }
+      };
+    }
+  });
 })();
 
 </script>
@@ -8870,7 +10120,7 @@ LAB.register({
 
   /* 1 · Encuentro: A con MRU pasa por el origen; B, d metros más adelante, parte del reposo con aceleración a */
   B.push({
-    id: 'cin-encuentro', tema: 'Cinemática', unidad: 'U4', sala: 'cinematica', nivel: 2,
+    id: 'cin-encuentro', tema: 'Cinemática', unidad: 'U3', sala: 'cinematica', nivel: 2,
     titulo: 'Encuentro: un móvil con MRU alcanza a otro que parte del reposo', dcl: [],
     generar: function (rnd) {
       var vA = K.rango(rnd, 15, 25, 1);                  // m/s (54 a 90 km/h)
@@ -8925,7 +10175,7 @@ LAB.register({
 
   /* 2 · Patrullero: el auto pasa a rapidez constante; el patrullero parte del reposo dt segundos después */
   B.push({
-    id: 'cin-patrullero', tema: 'Cinemática', unidad: 'U4', sala: 'cinematica', nivel: 2,
+    id: 'cin-patrullero', tema: 'Cinemática', unidad: 'U3', sala: 'cinematica', nivel: 2,
     titulo: 'El patrullero que persigue a un automóvil', dcl: [],
     generar: function (rnd) {
       var v = K.rango(rnd, 12, 20, 1);                   // m/s (43 a 72 km/h)
@@ -8978,7 +10228,7 @@ LAB.register({
 
   /* 3 · Frenado: distancia en la reacción + distancia de frenado (el clásico error de no convertir km/h) */
   B.push({
-    id: 'cin-frenado', tema: 'Cinemática', unidad: 'U4', sala: 'cinematica', nivel: 1,
+    id: 'cin-frenado', tema: 'Cinemática', unidad: 'U3', sala: 'cinematica', nivel: 1,
     titulo: 'Distancia de frenado con tiempo de reacción', dcl: [],
     generar: function (rnd) {
       var vk = K.rango(rnd, 50, 120, 5);                 // km/h
@@ -9020,7 +10270,7 @@ LAB.register({
 
   /* 4 · Tres tramos: acelera desde el reposo, rapidez constante y frena uniformemente hasta detenerse */
   B.push({
-    id: 'cin-tramos', tema: 'Cinemática', unidad: 'U4', sala: 'cinematica', nivel: 2,
+    id: 'cin-tramos', tema: 'Cinemática', unidad: 'U3', sala: 'cinematica', nivel: 2,
     titulo: 'Viaje en tres tramos: acelera, rapidez constante y frena', dcl: [],
     generar: function (rnd) {
       var a1 = K.rango(rnd, 1.5, 3.0, 0.5);              // m/s²
@@ -9075,7 +10325,7 @@ LAB.register({
 
   /* 5 · Lanzamiento vertical hacia arriba desde una azotea */
   B.push({
-    id: 'cin-lanzamiento-vertical', tema: 'Cinemática', unidad: 'U4', sala: 'labg', nivel: 2,
+    id: 'cin-lanzamiento-vertical', tema: 'Cinemática', unidad: 'U3', sala: 'labg', nivel: 2,
     titulo: 'Lanzamiento vertical desde una azotea', dcl: [],
     generar: function (rnd) {
       var g = K.G;
@@ -9903,6 +11153,420 @@ LAB.register({
 
 </script>
 <script>
+/* ─── js/taller/banco_trabajo.js ─── */
+/* Taller de examen · banco «Trabajo y energía» (U6–U8): 9 problemas generativos.
+   Contrato: tools/TALLER_CONTRATO.md · verificación independiente: tools/verif_banco_trabajo.py */
+(function () {
+  'use strict';
+  var K = window.TallerKit, B = window.TALLER_BANCO;
+
+  /* ── 1 · Trabajo de fuerza inclinada (U6) ────────────────────────────────────── */
+  B.push({
+    id: 'tra-fuerza-inclinada', tema: 'Trabajo y energía', unidad: 'U6', sala: 'trabajo', nivel: 2,
+    titulo: 'Trabajo de una fuerza inclinada sobre desplazamiento horizontal',
+    generar: function (rnd) {
+      var g = K.G;
+      var m = K.rango(rnd, 5, 20, 1), th = K.rango(rnd, 20, 50, 2);
+      var F = K.rango(rnd, 50, 200, 10), d = K.rango(rnd, 3, 15, 0.5);
+      var c = Math.cos(K.rad(th)), s = Math.sin(K.rad(th));
+      var W = F * d * c, N = m * g;
+      return {
+        enunciado: 'Una fuerza de ' + K.num(F, 0) + ' N que forma ' + K.num(th, 0) + '° con la horizontal arrastra una caja sobre un piso horizontal ' +
+          K.num(d, 1) + ' m. Determine: (a) el trabajo que realiza esta fuerza, (b) el trabajo del peso y (c) el trabajo de la fuerza normal.',
+        partes: [
+          { pregunta: '(a) Trabajo de la fuerza F', valor: W, unidad: 'J', tol: 0.02, errores: K.errores(W, [
+            { valor: F * d * s, txt: 'Usaste el seno. La componente de F a lo largo del desplazamiento (horizontal) es F·cos θ; F·sen θ es la componente vertical y no trabaja sobre este desplazamiento.' },
+            { valor: F * d, txt: 'Olvidaste el ángulo: W = F·d·cos θ. Solo la componente horizontal, F·cos ' + K.num(th, 0) + '° = ' + K.sig(F * c) + ' N, hace trabajo sobre el desplazamiento.' },
+            { valor: F * d * Math.cos(th), txt: 'Tu calculadora estaba en radianes: cos ' + K.num(th, 0) + ' (rad) = ' + K.sig(Math.cos(th)) + ', pero necesitas cos ' + K.num(th, 0) + '° = ' + K.sig(c) + '. Cambia a modo grados.' }]) },
+          { pregunta: '(b) Trabajo del peso', valor: 0, unidad: 'J', tol: 0.005, errores: K.errores(0, [
+            { valor: m * g * d, txt: 'Multiplicaste peso por distancia horizontal. El peso es vertical y el desplazamiento horizontal (ángulo 90°): W = m·g·d·cos 90° = 0.' },
+            { valor: m * g, txt: 'Dejaste la masa como trabajo. El trabajo requiere desplazamiento en dirección de la fuerza: m·g·0 = 0 J.' },
+            { valor: -m * g * d, txt: 'Pusiste signo negativo. El peso no hace trabajo porque es perpendicular al desplazamiento: 0 J, no negativo.' }]) },
+          { pregunta: '(c) Trabajo de la fuerza normal', valor: 0, unidad: 'J', tol: 0.005, errores: K.errores(0, [
+            { valor: N, txt: 'Esa es la fuerza normal, no su trabajo. La normal es perpendicular al movimiento (90°): W = N·d·cos 90° = 0.' },
+            { valor: m * g, txt: 'Olvidaste el coseno. La normal es perpendicular al movimiento (90°): W = N·d·cos 90° = 0 J.' },
+            { valor: -m * g * d, txt: 'Sumaste los errores de (b) y (c). Ambas fuerzas (peso y normal) son perpendiculares al desplazamiento: sus trabajos son 0.' }]) }
+        ],
+        pasos: [
+          { tit: 'Concepto de trabajo', txt: 'W = F·d·cos α, donde α es el ángulo entre la fuerza y el desplazamiento. Si la fuerza es perpendicular al desplazamiento (α = 90°), W = 0.' },
+          { tit: 'Trabajo de F', txt: 'La componente de F en la dirección del desplazamiento es F·cos θ = ' + K.num(F, 0) + '·cos ' + K.num(th, 0) + '° = ' + K.sig(F * c) + ' N. W_F = (F·cos θ)·d = ' + K.sig(F * c) + '·' + K.num(d, 1) + ' = ' + K.sig(W) + ' J.' },
+          { tit: 'Trabajo del peso', txt: 'El peso es vertical, el desplazamiento horizontal: α = 90°, cos 90° = 0. W_peso = m·g·d·0 = 0 J.' },
+          { tit: 'Trabajo de la normal', txt: 'La normal es perpendicular al piso (vertical), igual que el peso: W_normal = N·d·cos 90° = 0 J.' },
+          { tit: 'Resultado', txt: '(a) W_F = ' + K.sig(W) + ' J. (b) W_peso = 0 J. (c) W_normal = 0 J.' }
+        ],
+        datos: { F: F, theta: th, d: d, N: N }
+      };
+    }
+  });
+
+  /* ── 2 · Trabajo neto con roce (U6) ────────────────────────────────────────────── */
+  B.push({
+    id: 'tra-trabajo-neto-roce', tema: 'Trabajo y energía', unidad: 'U6', sala: 'trabajo', nivel: 2,
+    titulo: 'Trabajo neto como suma con roce (trabajo negativo)',
+    generar: function (rnd) {
+      var g = K.G;
+      var m = K.rango(rnd, 4, 15, 0.5), d = K.rango(rnd, 5, 20, 0.5);
+      var mu = K.rango(rnd, 0.10, 0.40, 0.05);
+      var N = m * g, f = mu * N, Wf = -f * d;
+      return {
+        enunciado: 'Un bloque de ' + K.num(m, 1) + ' kg se desliza ' + K.num(d, 1) + ' m sobre una superficie horizontal. El coeficiente de roce cinético es μk = ' +
+          K.fix(mu, 2) + '. Determine: (a) el trabajo de la fuerza de roce, (b) el trabajo neto sobre el bloque y (c) el cambio en su energía cinética.',
+        partes: [
+          { pregunta: '(a) Trabajo de la fuerza de roce (con su signo)', valor: Wf, unidad: 'J', tol: 0.02, errores: K.errores(Wf, [
+            { valor: -mu * m * g * d, txt: 'Ese es el valor correcto, pero revisa el cálculo: el roce es f = μk·N = μk·m·g = ' + K.sig(f) + ' N, y W = −f·d = −' + K.sig(f) + '·' + K.num(d, 1) + ' = ' + K.sig(Wf) + ' J.' },
+            { valor: -mu * d, txt: 'Olvidaste el peso: la normal en horizontal es N = m·g, así que f = μk·m·g.' },
+            { valor: mu * N * d, txt: 'El signo está al revés: el roce apunta contra el desplazamiento (ángulo 180°), así que su trabajo es negativo.' }]) },
+          { pregunta: '(b) Trabajo neto sobre el bloque', valor: Wf, unidad: 'J', tol: 0.02, errores: K.errores(Wf, [
+            { valor: 0, txt: 'Pusiste que el trabajo neto es cero. El peso y la normal son perpendiculares al movimiento (W = 0), pero el roce sí hace trabajo: W_neto = W_roce.' },
+            { valor: mu * m * g * d, txt: 'Olvidaste el signo negativo del roce. W_roce = −μk·m·g·d, así que W_neto = −μk·m·g·d.' },
+            { valor: m * g * d, txt: 'Usaste m·g·d como trabajo neto. El peso es perpendicular al desplazamiento: W_peso = 0. Solo el roce contribuye.' }]) },
+          { pregunta: '(c) Cambio en la energía cinética ΔK', valor: Wf, unidad: 'J', tol: 0.02, errores: K.errores(Wf, [
+            { valor: -Wf, txt: 'Cambiaste el signo. El teorema trabajo–energía dice ΔK = W_neto. Como W_neto es negativo (roce frena), ΔK también es negativo.' },
+            { valor: 0, txt: 'Pusiste ΔK = 0. El bloque está frenando, así que su energía cinética disminuye: ΔK = W_neto < 0.' },
+            { valor: mu * m * g, txt: 'Dejaste la masa por gravedad como cambio de energía. El teorema trabajo–energía conecta trabajo neto y ΔK: ΔK = W_neto = −μk·m·g·d.' }]) }
+        ],
+        pasos: [
+          { tit: 'Diagrama de cuerpo libre', txt: 'Actúan el peso m·g (abajo), la normal N (arriba) y el roce cinético f = μk·N (contra el movimiento). En vertical: N = m·g.' },
+          { tit: 'Trabajo de cada fuerza', txt: 'Peso y normal: perpendiculares al desplazamiento → W = 0. Roce: antiparalelo al desplazamiento (α = 180°) → W_roce = f·d·cos 180° = −f·d = −μk·m·g·d.' },
+          { tit: 'Trabajo neto', txt: 'W_neto = W_peso + W_normal + W_roce = 0 + 0 + (−μk·m·g·d) = −' + K.fix(mu, 2) + '·' + K.num(m, 1) + '·9,8·' + K.num(d, 1) + ' = ' + K.sig(Wf) + ' J.' },
+          { tit: 'Teorema trabajo–energía', txt: 'ΔK = K_f − K_i = W_neto. Como el bloque está frenando, K_f < K_i y ΔK < 0. ΔK = W_neto = ' + K.sig(Wf) + ' J.' },
+          { tit: 'Resultado', txt: '(a) W_roce = ' + K.sig(Wf) + ' J. (b) W_neto = ' + K.sig(Wf) + ' J. (c) ΔK = ' + K.sig(Wf) + ' J.' }
+        ],
+        datos: { m: m, d: d, mu: mu }
+      };
+    }
+  });
+
+  /* ── 3 · Trabajo de un resorte (U6) ────────────────────────────────────────────── */
+  B.push({
+    id: 'tra-trabajo-resorte', tema: 'Trabajo y energía', unidad: 'U6', sala: 'trabajo', nivel: 2,
+    titulo: 'Trabajo de un resorte (½kx²) y trabajo para comprimirlo',
+    generar: function (rnd) {
+      var k = K.rango(rnd, 200, 800, 50), x1 = K.rango(rnd, 0.05, 0.20, 0.01);
+      var x2 = K.rango(rnd, x1 + 0.05, x1 + 0.30, 0.01);
+      var W1 = 0.5 * k * x1 * x1, W2 = 0.5 * k * x2 * x2, W_compr = W2 - W1;
+      return {
+        enunciado: 'Un resorte de constante elástica k = ' + K.num(k, 0) + ' N/m se comprime desde su posición de equilibrio hasta ' +
+          K.num(x1, 2) + ' m, y luego hasta ' + K.num(x2, 2) + ' m. Determine: (a) el trabajo realizado por el agente externo para comprimirlo a ' +
+          K.num(x1, 2) + ' m, (b) el trabajo adicional para comprimirlo desde ' + K.num(x1, 2) + ' m hasta ' + K.num(x2, 2) + ' m, y (c) el trabajo neto sobre el resorte.',
+        partes: [
+          { pregunta: '(a) Trabajo para comprimir a ' + K.num(x1, 2) + ' m', valor: W1, unidad: 'J', tol: 0.02, errores: K.errores(W1, [
+            { valor: k * x1, txt: 'Calculaste la fuerza máxima, no el trabajo. La fuerza varía de 0 a k·x1, así que el trabajo es el área del triángulo: ½·k·x1².' },
+            { valor: k * x1 * x1, txt: 'Olvidaste el ½. Para un resorte, W = ½·k·x², no k·x². El promedio de la fuerza es (0 + k·x)/2 = ½·k·x.' },
+            { valor: 0.5 * k * x1, txt: 'Te faltó un factor x1. W = ½·k·x² = ½·' + K.num(k, 0) + '·(' + K.num(x1, 2) + ')² = ' + K.sig(W1) + ' J.' }]) },
+          { pregunta: '(b) Trabajo adicional desde ' + K.num(x1, 2) + ' m hasta ' + K.num(x2, 2) + ' m', valor: W_compr, unidad: 'J', tol: 0.02, errores: K.errores(W_compr, [
+            { valor: 0.5 * k * x2 * x2, txt: 'Ese es el trabajo total hasta x2. El trabajo adicional es la diferencia: W_adicional = ½·k·x2² − ½·k·x1².' },
+            { valor: k * (x2 - x1), txt: 'Calculaste la diferencia de posiciones. El trabajo depende de x², no de x: no es lineal.' },
+            { valor: W2, txt: 'Ese es el trabajo total hasta x2. La pregunta pide el trabajo ADICIONAL entre x1 y x2: W2 − W1.' }]) },
+          { pregunta: '(c) Trabajo neto sobre el resorte para llegar a ' + K.num(x2, 2) + ' m', valor: W2, unidad: 'J', tol: 0.02, errores: K.errores(W2, [
+            { valor: 0, txt: 'Pusiste que el trabajo neto es cero. El resorte es un objeto extenso; la energía se almacena en su deformación. El trabajo neto sobre el resorte es igual al cambio en su energía potencial elástica: ½·k·x².' },
+            { valor: W1, txt: 'Ese es el trabajo hasta x1. El resorte llegó hasta x2, así que el trabajo neto es ½·k·x2² = ' + K.sig(W2) + ' J.' },
+            { valor: -W2, txt: 'Cambiaste el signo. El agente externo hace trabajo positivo sobre el resorte (fuerza y desplazamiento en misma dirección): W = +½·k·x².' }]) }
+        ],
+        pasos: [
+          { tit: 'Concepto', txt: 'El trabajo para comprimir un resorte de 0 a x es igual al área bajo la curva F vs x (triángulo): W = ½·F_max·x = ½·(k·x)·x = ½·k·x².' },
+          { tit: 'Trabajo hasta x1', txt: 'W1 = ½·k·x1² = ½·' + K.num(k, 0) + '·(' + K.num(x1, 2) + ')² = ' + K.sig(W1) + ' J. Este trabajo se almacena como energía potencial elástica.' },
+          { tit: 'Trabajo hasta x2', txt: 'W2 = ½·k·x2² = ½·' + K.num(k, 0) + '·(' + K.num(x2, 2) + ')² = ' + K.sig(W2) + ' J.' },
+          { tit: 'Trabajo adicional (x1 → x2)', txt: 'W_adic = W2 − W1 = ' + K.sig(W2) + ' − ' + K.sig(W1) + ' = ' + K.sig(W_compr) + ' J. Es más trabajo porque la fuerza del resorte aumenta con la compresión.' },
+          { tit: 'Trabajo neto', txt: 'El resorte parte del estado sin deformar (E_elástica = 0) y llega a x2 (E_elástica = ½·k·x2²). Por el teorema trabajo–energía, W_neto = ΔE = ½·k·x2² = ' + K.sig(W2) + ' J.' },
+          { tit: 'Resultado', txt: '(a) W1 = ' + K.sig(W1) + ' J. (b) W_adicional = ' + K.sig(W_compr) + ' J. (c) W_neto = ' + K.sig(W2) + ' J.' }
+        ],
+        datos: { k: k, x1: x1, x2: x2 }
+      };
+    }
+  });
+
+  /* ── 4 · Energía cinética y teorema trabajo-energía (U7) ──────────────────────────── */
+  B.push({
+    id: 'ene-energia-cinetica', tema: 'Trabajo y energía', unidad: 'U7', sala: 'energia', nivel: 2,
+    titulo: 'Energía cinética y teorema trabajo-energía',
+    generar: function (rnd) {
+      var m = K.rango(rnd, 2, 10, 0.5), v0 = K.rango(rnd, 2, 8, 0.5), v1 = K.rango(rnd, v0 + 2, v0 + 12, 1);
+      var K0 = 0.5 * m * v0 * v0, K1 = 0.5 * m * v1 * v1, W = K1 - K0;
+      return {
+        enunciado: 'Un bloque de ' + K.num(m, 1) + ' kg desliza sobre una superficie horizontal sin roce. Inicialmente tiene una rapidez de ' +
+          K.num(v0, 1) + ' m/s y luego, tras aplicar una fuerza neta constante, alcanza ' + K.num(v1, 1) + ' m/s. Determine: (a) su energía cinética inicial, ' +
+          '(b) su energía cinética final y (c) el trabajo neto realizado sobre el bloque.',
+        partes: [
+          { pregunta: '(a) Energía cinética inicial', valor: K0, unidad: 'J', tol: 0.02, errores: K.errores(K0, [
+            { valor: m * v0, txt: 'Calculaste m·v0, que tiene unidades de momentum (kg·m/s), no energía. La energía cinética es K = ½·m·v².' },
+            { valor: 0.5 * m * v0, txt: 'Te faltó un factor v0. K = ½·m·v² = ½·' + K.num(m, 1) + '·(' + K.num(v0, 1) + ')² = ' + K.sig(K0) + ' J.' },
+            { valor: m * v0 * v0, txt: 'Olvidaste el ½. La energía cinética es ½·m·v², no m·v².' }]) },
+          { pregunta: '(b) Energía cinética final', valor: K1, unidad: 'J', tol: 0.02, errores: K.errores(K1, [
+            { valor: m * v1, txt: 'Calculaste m·v1 (momentum), no energía. La energía cinética es K = ½·m·v².' },
+            { valor: 0.5 * m * v1, txt: 'Te faltó un factor v1. K = ½·' + K.num(m, 1) + '·(' + K.num(v1, 1) + ')² = ' + K.sig(K1) + ' J.' },
+            { valor: m * v1 * v1, txt: 'Olvidaste el ½. K = ½·m·v².' }]) },
+          { pregunta: '(c) Trabajo neto realizado sobre el bloque', valor: W, unidad: 'J', tol: 0.02, errores: K.errores(W, [
+            { valor: K1, txt: 'Pusiste solo la energía final. El trabajo neto es el CAMBIO en energía cinética: W = ΔK = K_final − K_inicial.' },
+            { valor: 0, txt: 'Pusiste W = 0. El bloque cambió de rapidez, así que su energía cinética cambió: W = ΔK ≠ 0.' },
+            { valor: -W, txt: 'Cambiaste el signo. El bloque aceleró (v1 > v0), así que ΔK > 0 y W > 0.' }]) }
+        ],
+        pasos: [
+          { tit: 'Energía cinética', txt: 'K = ½·m·v². Cuidado: v se eleva al cuadrado y hay un ½.' },
+          { tit: 'Energía inicial', txt: 'K0 = ½·' + K.num(m, 1) + '·(' + K.num(v0, 1) + ')² = ' + K.sig(K0) + ' J.' },
+          { tit: 'Energía final', txt: 'K1 = ½·' + K.num(m, 1) + '·(' + K.num(v1, 1) + ')² = ' + K.sig(K1) + ' J.' },
+          { tit: 'Teorema trabajo–energía', txt: 'W_neto = ΔK = K1 − K0 = ' + K.sig(K1) + ' − ' + K.sig(K0) + ' = ' + K.sig(W) + ' J. Como el bloque aceleró, el trabajo es positivo.' },
+          { tit: 'Resultado', txt: '(a) K0 = ' + K.sig(K0) + ' J. (b) K1 = ' + K.sig(K1) + ' J. (c) W_neto = ' + K.sig(W) + ' J.' }
+        ],
+        datos: { m: m, v0: v0, v1: v1 }
+      };
+    }
+  });
+
+  /* ── 5 · Energía potencial gravitatoria y elástica (U7) ──────────────────────────── */
+  B.push({
+    id: 'ene-energia-potencial-combinada', tema: 'Trabajo y energía', unidad: 'U7', sala: 'energia', nivel: 3,
+    titulo: 'Energía potencial gravitatoria y elástica en un mismo sistema (resorte vertical con masa)',
+    generar: function (rnd) {
+      var m = K.rango(rnd, 0.5, 3, 0.2), k = K.rango(rnd, 100, 500, 50);
+      var y_eq = m * 9.8 / k, y_max = 2 * y_eq;
+      var U_g_eq = m * 9.8 * y_eq, U_e_eq = 0.5 * k * y_eq * y_eq;
+      var U_g_max = m * 9.8 * y_max, U_e_max = 0.5 * k * y_max * y_max;
+      return {
+        enunciado: 'Un bloque de ' + K.num(m, 1) + ' kg cuelga de un resorte vertical de constante k = ' + K.num(k, 0) + ' N/m. ' +
+          'Toma como nivel de referencia para la energía potencial gravitatoria la posición del extremo inferior del resorte sin deformar. ' +
+          'Determine: (a) la energía potencial gravitatoria cuando el bloque está en el equilibrio, (b) la energía potencial elástica en esa posición, ' +
+          '(c) la energía potencial gravitatoria cuando el bloque ha descendido el doble del equilibrio, y (d) la energía potencial elástica en esa posición.',
+        partes: [
+          { pregunta: '(a) Energía potencial gravitatoria en el equilibrio', valor: -U_g_eq, unidad: 'J', tol: 0.02, errores: K.errores(-U_g_eq, [
+            { valor: 0, txt: 'Pusiste U_g = 0. La energía potencial gravitatoria es U_g = m·g·h, donde h es la altura sobre el nivel de referencia. En el equilibrio el bloque descendió y_eq, así que U_g = −m·g·y_eq (negativa porque está por debajo del nivel).' },
+            { valor: m * 9.8 * y_max, txt: 'Usaste y_max = 2·y_eq. En el equilibrio el desplazamiento es y_eq = m·g/k = ' + K.sig(y_eq) + ' m, no y_max.' },
+            { valor: -m * 9.8 * y_eq, txt: 'Ese es el valor correcto. Revisa el cálculo numérico: m·g·y_eq = ' + K.num(m, 1) + '·9,8·' + K.sig(y_eq) + ' = ' + K.sig(U_g_eq) + ' J, así que U_g = −' + K.sig(U_g_eq) + ' J.' }]) },
+          { pregunta: '(b) Energía potencial elástica en el equilibrio', valor: U_e_eq, unidad: 'J', tol: 0.02, errores: K.errores(U_e_eq, [
+            { valor: 0, txt: 'Pusiste U_e = 0. La energía potencial elástica es U_e = ½·k·x², donde x es la deformación. En el equilibrio el resorte se deformó y_eq ≠ 0, así que U_e = ½·k·y_eq² > 0.' },
+            { valor: k * y_eq * y_eq, txt: 'Olvidaste el ½. U_e = ½·k·x², no k·x².' },
+            { valor: 0.5 * k * y_eq, txt: 'Te faltó un factor y_eq. U_e = ½·' + K.num(k, 0) + '·(' + K.sig(y_eq) + ')² = ' + K.sig(U_e_eq) + ' J.' }]) },
+          { pregunta: '(c) Energía potencial gravitatoria a y = 2·y_eq', valor: -U_g_max, unidad: 'J', tol: 0.02, errores: K.errores(-U_g_max, [
+            { valor: -U_g_eq, txt: 'Pusiste el mismo valor que en (a). Al descender el doble, la altura sobre el nivel de referencia cambia: U_g = −m·g·(2·y_eq) = 2·U_g_eq (más negativa).' },
+            { valor: 0, txt: 'Pusiste U_g = 0. A cualquier descenso h > 0 por debajo del nivel de referencia, U_g = −m·g·h < 0.' },
+            { valor: m * 9.8 * 2 * y_eq, txt: 'Dejaste el signo positivo. La energía potencial gravitatoria es U_g = m·g·h, donde h se mide desde el nivel de referencia hacia arriba. Si el bloque está por debajo, h es negativo.' }]) },
+          { pregunta: '(d) Energía potencial elástica a y = 2·y_eq', valor: U_e_max, unidad: 'J', tol: 0.02, errores: K.errores(U_e_max, [
+            { valor: U_e_eq, txt: 'Pusiste el mismo valor que en (b). La energía elástica depende de x², así que al duplicar la deformación, la energía se multiplica por 4: U_e(2·y_eq) = 4·U_e(y_eq).' },
+            { valor: 0.5 * k * 2 * y_eq, txt: 'Te faltó elevar al cuadrado y factor 2. U_e = ½·k·(2·y_eq)² = 4·(½·k·y_eq²) = 4·U_e(y_eq).' },
+            { valor: k * 2 * y_eq * 2 * y_eq, txt: 'Olvidaste el ½. U_e = ½·k·(2·y_eq)² = 4·(½·k·y_eq²) = ' + K.sig(U_e_max) + ' J.' }]) }
+        ],
+        pasos: [
+          { tit: 'Definiciones', txt: 'U_g = m·g·h (h medida desde el nivel de referencia, hacia arriba positivo). U_e = ½·k·x² (x es la deformación, siempre positiva).' },
+          { tit: 'Equilibrio', txt: 'En el equilibrio: k·y_eq = m·g → y_eq = m·g/k = ' + K.num(m, 1) + '·9,8/' + K.num(k, 0) + ' = ' + K.sig(y_eq) + ' m. El resorte se deformó hacia abajo, así que h = −y_eq.' },
+          { tit: 'Energía gravitatoria en equilibrio', txt: 'U_g = m·g·h = m·g·(−y_eq) = −' + K.num(m, 1) + '·9,8·' + K.sig(y_eq) + ' = −' + K.sig(U_g_eq) + ' J.' },
+          { tit: 'Energía elástica en equilibrio', txt: 'U_e = ½·k·y_eq² = ½·' + K.num(k, 0) + '·(' + K.sig(y_eq) + ')² = ' + K.sig(U_e_eq) + ' J.' },
+          { tit: 'A y = 2·y_eq', txt: 'h = −2·y_eq, x = 2·y_eq. U_g = m·g·(−2·y_eq) = −2·m·g·y_eq = −' + K.sig(2 * U_g_eq) + ' J. U_e = ½·k·(2·y_eq)² = 4·(½·k·y_eq²) = ' + K.sig(4 * U_e_eq) + ' J.' },
+          { tit: 'Resultado', txt: '(a) U_g = −' + K.sig(U_g_eq) + ' J. (b) U_e = ' + K.sig(U_e_eq) + ' J. (c) U_g = −' + K.sig(2 * U_g_eq) + ' J. (d) U_e = ' + K.sig(U_e_max) + ' J.' }
+        ],
+        datos: { m: m, k: k }
+      };
+    }
+  });
+
+  /* ── 6 · Potencia media e instantánea (U7) ──────────────────────────────────────── */
+  B.push({
+    id: 'ene-potencia-media-e-instantanea', tema: 'Trabajo y energía', unidad: 'U7', sala: 'energia', nivel: 2,
+    titulo: 'Potencia media y potencia instantánea (P = F·v) con conversión de unidades',
+    generar: function (rnd) {
+      var m = K.rango(rnd, 50, 200, 10), v_kmh = K.rango(rnd, 5, 20, 1);
+      var v_ms = v_kmh * 1000 / 3600;
+      var W = 0.5 * m * v_ms * v_ms, t = K.rango(rnd, 2, 10, 0.5);
+      var P_media = W / t, P_inst = m * v_ms * v_ms / t;
+      return {
+        enunciado: 'Un automóvil de ' + K.num(m, 0) + ' kg parte del reposo y alcanza una rapidez de ' +
+          K.num(v_kmh, 0) + ' km/h en ' +
+          K.num(t, 1) + ' s. Supón que la aceleración es uniforme. Determine: (a) la potencia media desarrollada por el motor durante ese intervalo, ' +
+          '(b) la potencia instantánea cuando el auto alcanza los ' + K.num(v_kmh, 0) + ' km/h y (c) la fuerza neta que actúa sobre el auto.',
+        partes: [
+          { pregunta: '(a) Potencia media', valor: P_media, unidad: 'W', tol: 0.02, errores: K.errores(P_media, [
+            { valor: W * t, txt: 'Multiplicaste por t en vez de dividir. Potencia es trabajo por unidad de tiempo: P = W/t, no W·t.' },
+            { valor: 0.5 * m * v_ms * v_ms * t, txt: 'Multiplicaste por t en vez de dividir. Potencia es trabajo por unidad de tiempo: P = W/t, no W·t.' },
+            { valor: m * v_ms * v_ms / t, txt: 'Olvidaste el ½. El trabajo neto es ΔK = ½·m·v², no m·v². La energía cinética inicial es 0.' }]) },
+          { pregunta: '(b) Potencia instantánea al alcanzar v', valor: P_inst, unidad: 'W', tol: 0.02, errores: K.errores(P_inst, [
+            { valor: P_media, txt: 'Pusiste la potencia media. Para aceleración uniforme, P_inst = 2·P_media en el instante final (porque v varía linealmente de 0 a v_f).' },
+            { valor: 0.5 * m * v_ms * v_ms / t, txt: 'Ese es la potencia media. La potencia instantánea es P = F·v. Con F = m·a y a = v/t, P_inst = m·(v/t)·v = m·v²/t.' },
+            { valor: m * 9.8 * v_ms, txt: 'Usaste el peso. La fuerza neta es la que causa la aceleración: F = m·a, donde a = (v_f − v_i)/t.' }]) },
+          { pregunta: '(c) Fuerza neta sobre el auto', valor: m * v_ms / t, unidad: 'N', tol: 0.02, errores: K.errores(m * v_ms / t, [
+            { valor: m * v_kmh / t, txt: 'Olvidaste convertir km/h a m/s. v = ' + K.num(v_kmh, 0) + ' km/h = ' + K.num(v_ms, 2) + ' m/s. F = m·a = m·(Δv/Δt) usa velocidades en m/s.' },
+            { valor: m * 9.8, txt: 'Usaste el peso. La fuerza neta es la que causa la aceleración: F = m·a, donde a = (v_f − v_i)/t.' },
+            { valor: 0.5 * m * v_ms * v_ms / t, txt: 'Esa es la potencia media en W, no una fuerza. F = m·a = m·(Δv/Δt).' }]) }
+        ],
+        pasos: [
+          { tit: 'Conversión de unidades', txt: 'v = ' + K.num(v_kmh, 0) + ' km/h = ' + K.num(v_kmh, 0) + '·1000/3600 = ' + K.sig(v_ms) + ' m/s.' },
+          { tit: 'Trabajo neto', txt: 'Teorema trabajo–energía: W_neto = ΔK = ½·m·v² − 0 = ½·' + K.num(m, 0) + '·(' + K.sig(v_ms) + ')² = ' + K.sig(W) + ' J.' },
+          { tit: 'Potencia media', txt: 'P_media = W/t = ' + K.sig(W) + ' J / ' + K.num(t, 1) + ' s = ' + K.sig(P_media) + ' W.' },
+          { tit: 'Potencia instantánea', txt: 'P = F·v. F = m·a = m·(v/t) (a uniforme), así que P_inst = m·(v/t)·v = m·v²/t = ' + K.sig(P_inst) + ' W. Nota: P_inst = 2·P_media porque v varía linealmente.' },
+          { tit: 'Fuerza neta', txt: 'F = m·a = m·(Δv/Δt) = ' + K.num(m, 0) + '·(' + K.sig(v_ms) + ' / ' + K.num(t, 1) + ') = ' + K.sig(m * v_ms / t) + ' N.' },
+          { tit: 'Resultado', txt: '(a) P_media = ' + K.sig(P_media) + ' W. (b) P_inst = ' + K.sig(P_inst) + ' W. (c) F_neta = ' + K.sig(m * v_ms / t) + ' N.' }
+        ],
+        datos: { m: m, v_kmh: v_kmh, t: t }
+      };
+    }
+  });
+
+  /* ── 7 · Conservación sin roce: altura ↔ rapidez (U8) ────────────────────────────── */
+  B.push({
+    id: 'con-sin-roce-altura-rapidez', tema: 'Trabajo y energía', unidad: 'U8', sala: 'energia', nivel: 2,
+    titulo: 'Conservación sin roce: altura ↔ rapidez',
+    generar: function (rnd) {
+      var OBJ = [
+        { nom: 'Un bloque', art: 'el bloque' },
+        { nom: 'Una caja', art: 'la caja' },
+        { nom: 'Un carrito', art: 'el carrito' },
+        { nom: 'Una esfera compacta', art: 'la esfera' },
+        { nom: 'Un cajón', art: 'el cajón' }
+      ];
+      var RAMPA = [
+        { nom: 'un plano inclinado liso', fin: 'plano' },
+        { nom: 'una rampa sin roce', fin: 'recorrido' },
+        { nom: 'una pista lisa inclinada', fin: 'recorrido' }
+      ];
+      var o = OBJ[Math.floor(rnd() * OBJ.length)];
+      var r = RAMPA[Math.floor(rnd() * RAMPA.length)];
+      var h1 = K.rango(rnd, 1, 10, 0.25);
+      var m = K.rango(rnd, 0.5, 12, 0.5);
+      var n = 2 + Math.floor(rnd() * 4);   // (b): h′ = n·h  (n = 2…5)
+      var q = 2 + Math.floor(rnd() * 3);   // (c): v′ = q·v  (q = 2…4)
+      var v1 = Math.sqrt(2 * 9.8 * h1), f_b = Math.sqrt(n), h_c = q * q * h1;
+      return {
+        enunciado: o.nom + ' de ' + K.num(m, 1) + ' kg se suelta desde el reposo en lo alto de ' + r.nom +
+          ' que tiene una altura vertical de ' + K.num(h1, 2) + ' m. Determine: (a) su rapidez en el fondo del ' + r.fin +
+          ', (b) el factor por el que aumenta su rapidez si se suelta desde ' + n +
+          ' veces la altura y (c) la altura desde la que debiera soltarlo para que llegue al fondo con ' + q + ' veces la rapidez.',
+        partes: [
+          { pregunta: '(a) Rapidez en el fondo', valor: v1, unidad: 'm/s', tol: 0.02, errores: K.errores(v1, [
+            { valor: Math.sqrt(2 * h1), txt: 'Olvidaste g. m·g·h = ½·m·v² → v = √(2·g·h), no √(2·h).' },
+            { valor: Math.sqrt(9.8 * h1), txt: 'Olvidaste el 2. v = √(2·g·h) = √(2·9,8·' + K.num(h1, 2) + ') = ' + K.sig(v1) + ' m/s.' },
+            { valor: 2 * 9.8 * h1, txt: 'Te faltó la raíz. 2·g·h = ' + K.sig(2 * 9.8 * h1) + ' es v², no v.' }]) },
+          { pregunta: '(b) Factor de aumento de rapidez al soltar desde ' + n + ' veces la altura', valor: f_b, unidad: '', tol: 0.01, errores: K.errores(f_b, [
+            { valor: n, txt: 'Pusiste ' + n + '. La relación es v ∝ √h: al multiplicar h por ' + n + ', v se multiplica por √' + n + ' ≈ ' + K.sig(f_b) + ', no por ' + n + '.' },
+            { valor: 1 / f_b, txt: 'Invertiste el cociente: el factor es √(h′/h) = √' + n + ', no √(h/h′) = ' + K.sig(1 / f_b) + '.' },
+            { valor: n * n, txt: 'Pusiste ' + (n * n) + ' (' + n + '²). El cuadrado aparece en la energía cinética (K ∝ h) o en h ∝ v², no en v ∝ √h: v′/v = √' + n + '.' }]) },
+          { pregunta: '(c) Altura para llegar con ' + q + ' veces la rapidez', valor: h_c, unidad: 'm', tol: 0.02, errores: K.errores(h_c, [
+            { valor: q * h1, txt: 'Pusiste ' + K.num(q * h1, 2) + ' m (altura · ' + q + '). Como v ∝ √h, entonces h ∝ v²: para multiplicar v por ' + q + ', la altura se multiplica por ' + (q * q) + ' → h′ = ' + K.num(h_c, 2) + ' m.' },
+            { valor: h1 / (q * q), txt: 'Dividiste entre ' + (q * q) + '. Para que ' + o.art + ' llegue más rápido hay que soltarlo más alto: h′ = ' + (q * q) + '·h.' },
+            { valor: q * q * h1 * 9.8, txt: 'Incluiste g. De v = √(2·g·h) se despeja h = v²/(2·g); al llevar ' + q + '·v, la altura es ' + (q * q) + '·h = ' + K.num(h_c, 2) + ' m.' }]) }
+        ],
+        pasos: [
+          { tit: 'Conservación de energía', txt: 'Superficie lisa → sin roce → energía mecánica conservada: E_inicial = E_final. La masa se simplifica (aparece en ambos lados).' },
+          { tit: 'Parte (a)', txt: 'E_inicial = m·g·h (cero en el fondo). E_final = ½·m·v². m·g·h = ½·m·v² → v = √(2·g·h) = √(2·9,8·' + K.num(h1, 2) + ') = ' + K.sig(v1) + ' m/s.' },
+          { tit: 'Parte (b)', txt: 'v = √(2·g·h) implica v ∝ √h. Con h′ = ' + n + '·h: v′ = √(2·g·h′) = √' + n + '·v ≈ ' + K.sig(f_b) + '·v. La rapidez se multiplica por √' + n + '.' },
+          { tit: 'Parte (c)', txt: 'Queremos v′ = ' + q + '·v. Despejando h = v²/(2·g) de la parte (a): h′ = (' + q + '·v)²/(2·g) = ' + (q * q) + '·v²/(2·g) = ' + (q * q) + '·h = ' + K.num(h_c, 2) + ' m.' },
+          { tit: 'Resultado', txt: '(a) v = ' + K.sig(v1) + ' m/s. (b) Factor √' + n + ' ≈ ' + K.sig(f_b) + '. (c) h′ = ' + K.num(h_c, 2) + ' m.' }
+        ],
+        datos: { h1: h1, m: m, n: n, q: q, v1: v1, f_b: f_b, h_c: h_c }
+      };
+    }
+  });
+
+  /* ── 8 · Conservación con roce: energía disipada como calor y distancia de frenado (U8) ───────────────────── */
+  B.push({
+    id: 'con-con-roce-disipacion', tema: 'Trabajo y energía', unidad: 'U8', sala: 'energia', nivel: 3,
+    titulo: 'Conservación CON roce: energía disipada como calor y distancia de frenado',
+    generar: function (rnd) {
+      var m = K.rango(rnd, 2, 8, 0.5), h = K.rango(rnd, 5, 15, 0.5);
+      var mu = K.rango(rnd, 0.10, 0.25, 0.05), d = K.rango(rnd, 2, 8, 0.5);
+      var W_roce = -mu * m * 9.8 * d, E_initial = m * 9.8 * h;
+      var E_final = E_initial + W_roce;
+      // Asegurar E_final > 0
+      while (E_final <= 0) {
+        h = K.rango(rnd, 5, 15, 0.5);
+        mu = K.rango(rnd, 0.10, 0.25, 0.05);
+        d = K.rango(rnd, 2, 8, 0.5);
+        W_roce = -mu * m * 9.8 * d;
+        E_initial = m * 9.8 * h;
+        E_final = E_initial + W_roce;
+      }
+      var k = Math.min(2000, Math.max(200, 100 * Math.round(2 * E_final / (0.3 * 0.3) / 100)));
+      var x = Math.sqrt(2 * E_final / k);
+      return {
+        enunciado: 'Un bloque de ' + K.num(m, 1) + ' kg desliza por una superficie horizontal con roce (μk = ' + K.fix(mu, 2) + ') y choca con un resorte de constante k = ' +
+          K.num(k, 0) + ' N/m. Antes de chocar, el bloque recorrió ' + K.num(d, 1) + ' m sobre la superficie horizontal. Si el bloque parte del reposo desde una altura ' +
+          K.num(h, 1) + ' m sobre la horizontal, determine: (a) la energía potencial inicial, (b) la energía disipada por el roce durante el recorrido horizontal, ' +
+          '(c) la energía cinética al llegar al resorte y (d) la compresión máxima del resorte.',
+        partes: [
+          { pregunta: '(a) Energía potencial inicial', valor: E_initial, unidad: 'J', tol: 0.02, errores: K.errores(E_initial, [
+            { valor: m * 9.8, txt: 'Dejaste solo m·g. La energía potencial gravitatoria es U = m·g·h, donde h es la altura sobre el nivel de referencia.' },
+            { valor: 0.5 * m * 9.8 * h, txt: 'Incluiste un ½ que no corresponde. U = m·g·h, no ½·m·g·h.' },
+            { valor: m * h, txt: 'Olvidaste g. U = m·g·h = ' + K.num(m, 1) + '·9,8·' + K.num(h, 1) + ' = ' + K.sig(E_initial) + ' J.' }]) },
+          { pregunta: '(b) Energía disipada por el roce', valor: -W_roce, unidad: 'J', tol: 0.02, errores: K.errores(-W_roce, [
+            { valor: mu * m * 9.8, txt: 'Dejaste solo f = μk·m·g. La energía disipada es el trabajo del roce, que depende de la distancia: E_disipada = f·d = μk·m·g·d.' },
+            { valor: mu * m * 9.8 * h, txt: 'Usaste h en vez de d. La superficie con roce es horizontal de longitud d, no h. E_disipada = μk·m·g·d.' },
+            { valor: W_roce, txt: 'Ese es el trabajo del roce (negativo). La pregunta pide la energía disipada como calor (positiva): E_disipada = −W_roce = μk·m·g·d.' }]) },
+          { pregunta: '(c) Energía cinética al llegar al resorte', valor: E_final, unidad: 'J', tol: 0.02, errores: K.errores(E_final, [
+            { valor: E_initial, txt: 'Olvidaste la disipación por roce. La energía mecánica no se conserva porque hay roce: E_cinética = E_potencial − E_disipada.' },
+            { valor: 0, txt: 'Pusiste cero. El bloque tiene rapidez cuando llega al resorte: E_cinética > 0. E_cinética = E_initial + W_roce (W_roce < 0).' },
+            { valor: -E_final, txt: 'Cambiaste el signo. E_initial > 0 y |W_roce| < E_initial (de lo contrario el bloque no llegaría al resorte), así que E_final > 0.' }]) },
+          { pregunta: '(d) Compresión máxima del resorte', valor: x, unidad: 'm', tol: 0.02, errores: K.errores(x, [
+            { valor: Math.sqrt(2 * E_initial / k), txt: 'Olvidaste el roce. La energía que llega al resorte es E_initial + W_roce (W_roce < 0), no E_initial.' },
+            { valor: Math.sqrt(E_initial / k), txt: 'Olvidaste el 2 y el roce. x = √(2·(E_initial + W_roce)/k) = √(2·' + K.sig(E_final) + '/' + K.num(k, 0) + ') = ' + K.sig(x) + ' m.' },
+            { valor: (E_initial + W_roce) / k, txt: 'Te faltó la raíz y el 2. E_final = ½·k·x² → x = √(2·E_final/k).' }]) }
+        ],
+        pasos: [
+          { tit: 'Parte (a) - Energía potencial inicial', txt: 'U_initial = m·g·h = ' + K.num(m, 1) + '·9,8·' + K.num(h, 1) + ' = ' + K.sig(E_initial) + ' J. Nivel cero en la superficie horizontal.' },
+          { tit: 'Parte (b) - Energía disipada por roce', txt: 'W_roce = −f·d = −μk·m·g·d = −' + K.fix(mu, 2) + '·' + K.num(m, 1) + '·9,8·' + K.num(d, 1) + ' = ' + K.sig(W_roce) + ' J. La energía disipada como calor es el valor absoluto: E_disipada = ' + K.sig(-W_roce) + ' J.' },
+          { tit: 'Parte (c) - Energía cinética al llegar al resorte', txt: 'E_cinética = E_initial + W_roce = ' + K.sig(E_initial) + ' + (' + K.sig(W_roce) + ') = ' + K.sig(E_final) + ' J. (La normal y el peso no hacen trabajo en el tramo horizontal.)' },
+          { tit: 'Parte (d) - Compresión máxima del resorte', txt: 'En la compresión máxima, toda la energía cinética se transforma en energía potencial elástica: ½·k·x² = E_cinética → x = √(2·E_cinética/k) = √(2·' + K.sig(E_final) + '/' + K.num(k, 0) + ') = ' + K.sig(x) + ' m.' },
+          { tit: 'Resultado', txt: '(a) U_initial = ' + K.sig(E_initial) + ' J. (b) E_disipada = ' + K.sig(-W_roce) + ' J. (c) E_cinética = ' + K.sig(E_final) + ' J. (d) x = ' + K.sig(x) + ' m.' }
+        ],
+        datos: { m: m, h: h, mu: mu, d: d, k: k }
+      };
+    }
+  });
+
+  /* ── 9 · Tipo PEP encadenado: plano inclinado + resorte (U6–U8) ──────────────────── */
+  B.push({
+    id: 'con-plano-inclinado-resorte-completo', tema: 'Trabajo y energía', unidad: 'U8', sala: 'energia', nivel: 3,
+    titulo: 'Tipo PEP encadenado: plano inclinado + resorte, calcular compresión máxima y luego la altura de retorno con roce',
+    generar: function (rnd) {
+      var m = K.rango(rnd, 1, 5, 0.5), th = K.rango(rnd, 20, 45, 2);
+      var mu = K.rango(rnd, 0.10, 0.30, 0.05), d = K.rango(rnd, 1.5, 4, 0.2);
+      var c = Math.cos(K.rad(th)), s = Math.sin(K.rad(th));
+      var h = d * s, N = m * 9.8 * c, f = mu * N, W_roce = -f * d;
+      var E_initial = m * 9.8 * h, E_final = E_initial + W_roce;
+      // Asegurar E_final > 0
+      if (E_final <= 0) {
+        m = K.rango(rnd, 2, 6, 0.5);
+        th = K.rango(rnd, 30, 50, 2);
+        d = K.rango(rnd, 2, 5, 0.2);
+        mu = K.rango(rnd, 0.10, 0.25, 0.05);
+        c = Math.cos(K.rad(th)), s = Math.sin(K.rad(th));
+        h = d * s, N = m * 9.8 * c, f = mu * N, W_roce = -f * d;
+        E_initial = m * 9.8 * h, E_final = E_initial + W_roce;
+      }
+      var k = Math.min(2000, Math.max(200, 100 * Math.round(2 * E_final / (0.3 * 0.3) / 100)));
+      var x = Math.sqrt(2 * E_final / k);
+      var dr = E_final / (m * 9.8 * (s + mu * c));
+      return {
+        enunciado: 'Un bloque de ' + K.num(m, 1) + ' kg se suelta desde el reposo en lo alto de un plano inclinado ' + K.num(th, 0) +
+          '° que tiene una longitud de ' + K.num(d, 1) + ' m. El coeficiente de roce cinético en el plano es μk = ' + K.fix(mu, 2) +
+          '. En el pie del plano hay un resorte horizontal de constante k = ' + K.num(k, 0) + ' N/m. Determine: (a) la compresión máxima del resorte, ' +
+          '(b) la energía disipada por el roce en el plano inclinado y (c) la distancia que sube el bloque cuando el resorte lo devuelve (si se queda unido al resorte).',
+        partes: [
+          { pregunta: '(a) Compresión máxima del resorte', valor: x, unidad: 'm', tol: 0.02, errores: K.errores(x, [
+            { valor: Math.sqrt(2 * E_initial / k), txt: 'Olvidaste el roce. La energía que llega al resorte es E_initial + W_roce (W_roce < 0), no E_initial.' },
+            { valor: Math.sqrt(E_initial / k), txt: 'Olvidaste el 2 y el roce. x = √(2·(E_initial + W_roce)/k) = √(2·' + K.sig(E_final) + '/' + K.num(k, 0) + ') = ' + K.sig(x) + ' m.' },
+            { valor: (E_initial + W_roce) / k, txt: 'Te faltó la raíz y el 2. E_final = ½·k·x² → x = √(2·E_final/k).' }]) },
+          { pregunta: '(b) Energía disipada por el roce', valor: -W_roce, unidad: 'J', tol: 0.02, errores: K.errores(-W_roce, [
+            { valor: mu * m * 9.8 * d, txt: 'Olvidaste el coseno en la normal. En el plano inclinado N = m·g·cos θ, así que f = μk·m·g·cos θ y W_roce = −f·d.' },
+            { valor: m * 9.8 * h, txt: 'Ese es el trabajo del peso (energía potencial perdida). La energía disipada por roce es f·d = μk·N·d = μk·m·g·cos θ·d.' },
+            { valor: W_roce, txt: 'Ese es el trabajo del roce (negativo). La pregunta pide la energía disipada como calor (positiva): E_disipada = −W_roce = μk·m·g·cos θ·d.' }]) },
+          { pregunta: '(c) Distancia que sube al regresar', valor: dr, unidad: 'm', tol: 0.02, errores: K.errores(dr, [
+            { valor: d, txt: 'Pusiste la distancia de bajada. Al subir, tanto la componente del peso como el roce frenan al bloque: la desaceleración es mayor y la distancia recorrida es menor.' },
+            { valor: d * s, txt: 'Esa es la altura que sube (d′·sen θ). La pregunta pide la distancia medida sobre el plano inclinado.' },
+            { valor: E_final / (m * 9.8 * s), txt: 'Olvidaste el roce en la subida. Con roce, la energía se disipa tanto al bajar como al subir: m·g·h = (m·g·sen θ + f)·d′.' }]) }
+        ],
+        pasos: [
+          { tit: 'Parte (a) - Compresión máxima', txt: 'E_inicial = m·g·h = m·g·d·sen θ = ' + K.num(m, 1) + '·9,8·' + K.num(d, 1) + '·sen ' + K.num(th, 0) + '° = ' + K.sig(E_initial) + ' J. W_roce = −μk·m·g·cos θ·d = −' + K.fix(mu, 2) + '·' + K.num(m, 1) + '·9,8·cos ' + K.num(th, 0) + '°·' + K.num(d, 1) + ' = ' + K.sig(W_roce) + ' J. E_cinética_al_llegar = E_initial + W_roce = ' + K.sig(E_final) + ' J. ½·k·x² = E_cinética → x = √(2·' + K.sig(E_final) + '/' + K.num(k, 0) + ') = ' + K.sig(x) + ' m.' },
+          { tit: 'Parte (b) - Energía disipada', txt: 'E_disipada = −W_roce = μk·m·g·cos θ·d = ' + K.sig(-W_roce) + ' J. El trabajo del roce es negativo porque la fuerza se opone al desplazamiento.' },
+          { tit: 'Parte (c) - Distancia de retorno', txt: 'Al regresar, el bloque tiene E_cinética = ' + K.sig(E_final) + ' J. Al subir, el trabajo neto contra las fuerzas conservativas y disipativas es: E_cinética = (m·g·sen θ + μk·m·g·cos θ)·d′ → d′ = E_cinética/[m·g·(sen θ + μk·cos θ)] = ' + K.sig(dr) + ' m.' },
+          { tit: 'Resultado', txt: '(a) x = ' + K.sig(x) + ' m. (b) E_disipada = ' + K.sig(-W_roce) + ' J. (c) d′ = ' + K.sig(dr) + ' m.' }
+        ],
+        datos: { m: m, theta: th, mu: mu, d: d, k: k }
+      };
+    }
+  });
+
+  // @@FIN@@
+})();
+
+</script>
+<script>
 /* ─── js/taller/banco_momentum.js ─── */
 /* Taller de examen · banco «Momentum y choques» (U9–U10 de la Ruta · PEP 2).
    Contrato: tools/TALLER_CONTRATO.md · verificación independiente: tools/verif_banco_momentum.py
@@ -10531,7 +12195,7 @@ LAB.register({
 
   /* ========== 1. Balancín/barra horizontal con dos cargas (U3, nivel 1) ========== */
   B.push({
-    id: 'torq-balancin-dos-cargas', tema: 'Torque y equilibrio', unidad: 'U3', sala: 'torque', nivel: 1, dcl: ['peso', 'normal'],
+    id: 'torq-balancin-dos-cargas', tema: 'Torque y equilibrio', unidad: 'U2', sala: 'torque', nivel: 1, dcl: ['peso', 'normal'],
     titulo: 'Balancín con dos cargas: hallar masa o distancia para equilibrio',
     generar: function (rnd) {
       var g = K.G;
@@ -10570,7 +12234,7 @@ LAB.register({
 
   /* ========== 2. Barra homogénea apoyada en un pivote con peso propio (U3, nivel 2) ========== */
   B.push({
-    id: 'torq-barra-pivote-peso', tema: 'Torque y equilibrio', unidad: 'U3', sala: 'torque', nivel: 2, dcl: ['peso', 'normal'],
+    id: 'torq-barra-pivote-peso', tema: 'Torque y equilibrio', unidad: 'U2', sala: 'torque', nivel: 2, dcl: ['peso', 'normal'],
     titulo: 'Barra homogénea apoyada en un pivote: reacción en el apoyo',
     generar: function (rnd) {
       var g = K.G;
@@ -10612,7 +12276,7 @@ LAB.register({
 
   /* ========== 3. Viga apoyada en dos puntos con carga puntual (U3, nivel 2) ========== */
   B.push({
-    id: 'torq-viga-dos-apoyos', tema: 'Torque y equilibrio', unidad: 'U3', sala: 'torque', nivel: 2, dcl: ['peso', 'normal'],
+    id: 'torq-viga-dos-apoyos', tema: 'Torque y equilibrio', unidad: 'U2', sala: 'torque', nivel: 2, dcl: ['peso', 'normal'],
     titulo: 'Viga apoyada en dos puntos: reacciones en A y B',
     generar: function (rnd) {
       var g = K.G;
@@ -10654,7 +12318,7 @@ LAB.register({
 
   /* ========== 4. Escalera apoyada en pared con roce (U3, nivel 2) ========== */
   B.push({
-    id: 'torq-escalera-pared-roce', tema: 'Torque y equilibrio', unidad: 'U3', sala: 'torque', nivel: 2, dcl: ['peso', 'normal', 'roce'],
+    id: 'torq-escalera-pared-roce', tema: 'Torque y equilibrio', unidad: 'U2', sala: 'torque', nivel: 2, dcl: ['peso', 'normal', 'roce'],
     titulo: 'Escalera apoyada en pared: fuerza de roce y condición de deslizamiento',
     generar: function (rnd) {
       var g = K.G;
@@ -10703,7 +12367,7 @@ LAB.register({
 
   /* ========== 5. Momento de una fuerza inclinada (U3, nivel 1) ========== */
   B.push({
-    id: 'torq-fuerza-inclinada', tema: 'Torque y equilibrio', unidad: 'U3', sala: 'torque', nivel: 1, dcl: ['peso', 'normal', 'aplicada'],
+    id: 'torq-fuerza-inclinada', tema: 'Torque y equilibrio', unidad: 'U2', sala: 'torque', nivel: 1, dcl: ['peso', 'normal', 'aplicada'],
     titulo: 'Momento de una fuerza inclinada: brazo de palanca y torque neto',
     generar: function (rnd) {
       var g = K.G;
@@ -10741,7 +12405,7 @@ LAB.register({
 
   /* ========== 6. Sistema polea + barra con tres fuerzas concurrentes (U3, nivel 3) ========== */
   B.push({
-    id: 'torq-polea-barra-tres-fuerzas', tema: 'Torque y equilibrio', unidad: 'U3', sala: 'torque', nivel: 3, dcl: ['peso', 'tension', 'normal'],
+    id: 'torq-polea-barra-tres-fuerzas', tema: 'Torque y equilibrio', unidad: 'U2', sala: 'torque', nivel: 3, dcl: ['peso', 'tension', 'normal'],
     titulo: 'Barra en equilibrio con polea: tres fuerzas concurrentes y teorema de Lamy',
     generar: function (rnd) {
       var g = K.G;
@@ -10790,6 +12454,300 @@ LAB.register({
           { tit: 'Resultado', txt: '(a) T2 = ' + sg(T2, 3) + ' N. (b) T1 = ' + sg(T1, 3) + ' N. (c) Rx = −' + sg(T1, 3) + ' N, Ry = 0 N.' }
         ],
         datos: { m: m, alpha: al, theta: th }
+      };
+    }
+  });
+
+})();
+
+</script>
+<script>
+/* ─── js/taller/banco_angular.js ─── */
+/* Taller de examen · banco de MOVIMIENTO ANGULAR (U12 de la Ruta · Física I USACH, PEP 2).
+   Seis problemas generativos: cinemática angular con ω media, frenado hasta detenerse, relación v=ωR y a_t=αR,
+   aceleración centrípeta vs tangencial, periodo/frecuencia y conversión rpm→rad/s,
+   y problema tipo PEP combinado (rueda que arrastra cinta). Contrato: tools/TALLER_CONTRATO.md ·
+   Verificación independiente: tools/verif_banco_angular.py */
+(function () {
+  'use strict';
+  var K = window.TallerKit, B = window.TALLER_BANCO;
+  var PI = Math.PI;
+  var RPM = 2 * PI / 60;          // rad/s por cada rpm
+
+  /* ───────────────────────────────────────────────────────────────
+     1 · ω media y ángulo recorrido en MCUV: problema directo
+     ─────────────────────────────────────────────────────────────── */
+  B.push({
+    id: 'ang-cinematica-omega', tema: 'Movimiento angular', unidad: 'U12', sala: 'angular', nivel: 1,
+    titulo: 'Aceleración angular constante y ángulo recorrido',
+    generar: function (rnd) {
+      var w0 = K.rango(rnd, 2, 6, 0.5), w1 = w0 + K.rango(rnd, 4, 10, 0.5);     // rad/s
+      var t = K.rango(rnd, 3, 12, 0.5);
+      var al = (w1 - w0) / t, th = 0.5 * (w0 + w1) * t, vueltas = th / (2 * PI);
+      return {
+        enunciado: 'Una rueda gira con aceleración angular constante y aumenta su rapidez angular de ' +
+          K.num(w0, 1) + ' rad/s a ' + K.num(w1, 1) + ' rad/s en ' + K.fix(t, 1) + ' s. Determine: (a) la aceleración angular, ' +
+          '(b) el ángulo barrido durante ese tiempo y (c) el número de vueltas que da.',
+        partes: [
+          { pregunta: '(a) Aceleración angular de la rueda', valor: al, unidad: 'rad/s²', tol: 0.02, errores: K.errores(al, [
+            { valor: (w1 - w0) * t, txt: 'Multiplicaste por t. La aceleración angular es la variación de ω dividida por el tiempo: α = (ω1 − ω0)/t.' },
+            { valor: w1 / t, txt: 'Olvidaste que la rueda ya giraba a ' + K.num(w0, 1) + ' rad/s: usa la variación completa (ω1 − ω0).' },
+            { valor: w0 / t, txt: 'Usaste solo la rapidez angular inicial. La aceleración usa la diferencia (ω1 − ω0).' },
+            { valor: (w1 - w0) / (2 * t), txt: 'Dividiste por el doble del tiempo. α = (ω1 − ω0)/t, no entre 2t.' }]) },
+          { pregunta: '(b) Ángulo barrido en ' + K.fix(t, 1) + ' s', valor: th, unidad: 'rad', tol: 0.02, errores: K.errores(th, [
+            { valor: w1 * t, txt: 'Usaste ω1 constante. La rapidez cambia linealmente, así que θ = ½·(ω0 + ω1)·t.' },
+            { valor: w0 * t, txt: 'Usaste solo ω0 constante. La rapidez aumenta, así que θ = ½·(ω0 + ω1)·t > ω0·t.' },
+            { valor: 0.5 * al * t * t, txt: 'Usaste θ = ½·α·t², que vale solo si ω0 = 0. Aquí ω0 = ' + K.num(w0, 1) + ' rad/s.' },
+            { valor: (w1 - w0) * t * t, txt: 'Olvidaste el denominador t y el ½: θ = ½·(ω0 + ω1)·t = ½·(ω0 + ω0 + αt)·t.' }]) },
+          { pregunta: '(c) Número de vueltas en ese tiempo', valor: vueltas, unidad: 'vueltas', tol: 0.02, errores: K.errores(vueltas, [
+            { valor: th, txt: 'Ese número es el ángulo en radianes. Una vuelta completa son 2π rad: divide por 2π.' },
+            { valor: th / PI, txt: 'Dividiste por π. Una vuelta completa son 2π rad, no π.' },
+            { valor: w1 / (2 * PI), txt: 'Usaste ω1 constante sin considerar el intervalo de tiempo.' },
+            { valor: (w1 - w0) / (2 * PI), txt: 'Calculaste la variación en vueltas por segundo sin multiplicar por el tiempo.' }]) }
+        ],
+        pasos: [
+          { tit: 'Modelo', txt: 'Aceleración angular constante ⇒ valen las ecuaciones del MCUV: ω = ω0 + α·t, θ = ½·(ω0 + ω1)·t, ω² = ω0² + 2·α·θ, θ = ω0·t + ½·α·t².' },
+          { tit: 'Aceleración angular', txt: 'α = (ω1 − ω0)/t = (' + K.num(w1, 1) + ' − ' + K.num(w0, 1) + ')/' + K.fix(t, 1) + ' = ' + K.sig(al) + ' rad/s².' },
+          { tit: 'Ángulo barrido', txt: 'θ = ½·(ω0 + ω1)·t = ½·(' + K.num(w0, 1) + ' + ' + K.num(w1, 1) + ')·' + K.fix(t, 1) + ' = ' + K.sig(th) + ' rad.' },
+          { tit: 'Número de vueltas', txt: '1 vuelta = 2π rad ⇒ vueltas = θ/(2π) = ' + K.sig(th) + '/(2π) = ' + K.sig(vueltas) + ' vueltas.' },
+          { tit: 'Resultado', txt: '(a) α = ' + K.sig(al) + ' rad/s². (b) θ = ' + K.sig(th) + ' rad. (c) ' + K.sig(vueltas) + ' vueltas.' }
+        ],
+        datos: { w0: w0, w1: w1, t: t }
+      };
+    }
+  });
+
+  /* ───────────────────────────────────────────────────────────────
+     2 · Frenado con α constante hasta detenerse: vueltas que da
+     ─────────────────────────────────────────────────────────────── */
+  B.push({
+    id: 'ang-frenado-detener', tema: 'Movimiento angular', unidad: 'U12', sala: 'angular', nivel: 1,
+    titulo: 'Frenado uniforme hasta detenerse: vueltas totales',
+    generar: function (rnd) {
+      var n0 = K.rango(rnd, 60, 240, 20);                 // rpm
+      var tStop = K.rango(rnd, 5, 20, 1);                  // s
+      var w0 = n0 * RPM;
+      var al = -w0 / tStop;                                // α negativo (frenado)
+      var th = w0 * tStop + 0.5 * al * tStop * tStop;      // θ = w0·t + ½·α·t² (con α<0)
+      var vueltas = th / (2 * PI);
+      return {
+        enunciado: 'Una polea gira a ' + n0 + ' rpm y se frena con aceleración angular constante, deteniéndose en ' +
+          tStop + ' s. Determine: (a) la aceleración angular (incluye el signo), (b) el ángulo barrido durante el frenado, ' +
+          '(c) el número de vueltas que da antes de detenerse.',
+        partes: [
+          { pregunta: '(a) Aceleración angular (signo incluido)', valor: al, unidad: 'rad/s²', tol: 0.02, errores: K.errores(al, [
+            { valor: w0 / tStop, txt: 'Olvidaste el signo negativo. Al frenar, α debe ser negativo: α = −ω0/t.' },
+            { valor: (n0 / 60) / tStop, txt: 'Usaste vueltas por segundo en lugar de rad/s. Convierte primero: ω0 = n0·2π/60.' },
+            { valor: -w0 * tStop, txt: 'Multiplicaste por t. La aceleración es la variación de ω dividida por el tiempo: α = (0 − ω0)/t.' },
+            { valor: -w0 / (2 * tStop), txt: 'Dividiste por el doble del tiempo. α = −ω0/t, no entre 2t.' }]) },
+          { pregunta: '(b) Ángulo barrido durante el frenado', valor: th, unidad: 'rad', tol: 0.02, errores: K.errores(th, [
+            { valor: w0 * tStop, txt: 'Olvidaste el término de aceleración. Con α constante: θ = ω0·t + ½·α·t². Como α es negativo, θ < ω0·t.' },
+            { valor: 0.5 * w0 * tStop, txt: 'Ese es el ángulo que daría con velocidad media (ω0/2). Pero con α constante, la fórmula exacta es θ = ω0·t + ½·α·t².' },
+            { valor: w0 * tStop * tStop, txt: 'Falta un denominador t y el ½. θ = ω0·t + ½·α·t², y α = −ω0/t.' },
+            { valor: (n0 / 60) * tStop, txt: 'Usaste rpm/60 sin multiplicar por 2π, y no aplicaste la fórmula de θ con α.' }]) },
+          { pregunta: '(c) Número de vueltas antes de detenerse', valor: vueltas, unidad: 'vueltas', tol: 0.02, errores: K.errores(vueltas, [
+            { valor: th, txt: 'Ese número es el ángulo en radianes. Divide por 2π para obtener vueltas.' },
+            { valor: th / PI, txt: 'Dividiste por π. Una vuelta completa son 2π rad.' },
+            { valor: n0 * tStop / 60, txt: 'Calculaste vueltas como si girara a velocidad constante. Aquí la rapidez baja linealmente a cero: usa θ/(2π) con θ calculado correctamente.' },
+            { valor: 0.5 * n0 * tStop / 60, txt: 'Aplicaste el ½ pero usaste rpm. Primero calcula θ en radianes con ω0 en rad/s y luego divide por 2π.' }]) }
+        ],
+        pasos: [
+          { tit: 'Modelo y conversión', txt: 'Frenado uniforme ⇒ α constante y negativo. ω0 = ' + n0 + ' rpm = ' + K.sig(w0, 4) + ' rad/s. En t = tStop, ω = 0 ⇒ α = (0 − ω0)/tStop = −ω0/tStop.' },
+          { tit: 'Ecuaciones', txt: 'ω = ω0 + α·t ⇒ 0 = ω0 − (ω0/tStop)·t ⇒ tStop = ω0/|α|. θ = ω0·t + ½·α·t². 1 vuelta = 2π rad.' },
+          { tit: 'Cálculo de α y θ', txt: 'α = −' + K.sig(w0, 4) + '/' + tStop + ' = ' + K.sig(al, 4) + ' rad/s². θ = ' + K.sig(w0, 4) + '·' + tStop + ' + ½·' + K.sig(al, 4) + '·' + tStop + '² = ' + K.sig(th) + ' rad.' },
+          { tit: 'Número de vueltas', txt: 'vueltas = θ/(2π) = ' + K.sig(th) + '/(2π) = ' + K.sig(vueltas) + ' vueltas.' },
+          { tit: 'Resultado', txt: '(a) α = ' + K.sig(al, 4) + ' rad/s². (b) θ = ' + K.sig(th) + ' rad. (c) ' + K.sig(vueltas) + ' vueltas.' }
+        ],
+        datos: { n0_rpm: n0, tStop: tStop }
+      };
+    }
+  });
+
+  /* ───────────────────────────────────────────────────────────────
+     3 · Relación v = ωR y a_t = αR en una rueda/polería de radio dado
+     ─────────────────────────────────────────────────────────────── */
+  B.push({
+    id: 'ang-relacion-lineal', tema: 'Movimiento angular', unidad: 'U12', sala: 'angular', nivel: 1,
+    titulo: 'Relación entre magnitudes lineales y angulares en una rueda',
+    generar: function (rnd) {
+      var R = K.rango(rnd, 0.15, 0.45, 0.05);
+      var w = K.rango(rnd, 3, 8, 0.5);
+      var al = K.rango(rnd, 0.5, 3, 0.2);
+      var v = w * R, at = al * R, ac = w * w * R;
+      return {
+        enunciado: 'Una rueda de radio R = ' + K.fix(R, 2) + ' m gira en torno a su eje fijo. En un instante dado, su rapidez angular es ω = ' +
+          K.num(w, 1) + ' rad/s y su aceleración angular es α = ' + K.num(al, 1) + ' rad/s². Determine: (a) la rapidez de un punto del borde, ' +
+          '(b) la aceleración tangencial de ese punto, (c) la aceleración centrípeta de ese punto.',
+        partes: [
+          { pregunta: '(a) Rapidez de un punto del borde', valor: v, unidad: 'm/s', tol: 0.02, errores: K.errores(v, [
+            { valor: w / R, txt: 'Dividiste ω por R. La relación es v = ω·R (multiplica, no divide).' },
+            { valor: w * 2 * R, txt: 'Usaste el diámetro. El punto del borde está a un radio R = ' + K.fix(R, 2) + ' m del eje: v = ω·R.' },
+            { valor: w * R * R, txt: 'Multiplicaste por R². La relación lineal-angul ar es v = ω·R.' },
+            { valor: K.sig(w), txt: 'Olvidaste el radio. La rapidez lineal depende de dónde midas: v = ω·R.' }]) },
+          { pregunta: '(b) Aceleración tangencial del punto del borde', valor: at, unidad: 'm/s²', tol: 0.02, errores: K.errores(at, [
+            { valor: al / R, txt: 'Dividiste α por R. La relación es a_t = α·R (multiplica, no divide).' },
+            { valor: al * 2 * R, txt: 'Usaste el diámetro. El brazo de palanca es el radio R = ' + K.fix(R, 2) + ' m: a_t = α·R.' },
+            { valor: al, txt: 'Olvidaste el radio. La aceleración tangencial es a_t = α·R, no α.' },
+            { valor: w * w * R, txt: 'Calculaste la aceleración centrípeta. La tangencial, que cambia el módulo de la velocidad, es a_t = α·R.' }]) },
+          { pregunta: '(c) Aceleración centrípeta del punto del borde', valor: ac, unidad: 'm/s²', tol: 0.02, errores: K.errores(ac, [
+            { valor: w * R, txt: 'Calculaste ω·R, que es la rapidez (m/s), no la aceleración. La centrípeta es a_c = ω²·R = v²/R.' },
+            { valor: w * w * 2 * R, txt: 'Usaste el diámetro. a_c = ω²·R con R = ' + K.fix(R, 2) + ' m.' },
+            { valor: w, txt: 'Olvidaste el radio y la elevación al cuadrado. a_c = ω²·R.' },
+            { valor: al * R, txt: 'Calculaste la aceleración tangencial (α·R). La centrípeta apunta hacia el eje y vale ω²·R.' }]) }
+        ],
+        pasos: [
+          { tit: 'Modelo', txt: 'Para puntos rígidamente conectados al cuerpo que gira: v = ω·R (tangente a la trayectoria), a_t = α·R (cambia el módulo de v), a_c = ω²·R = v²/R (hacia el eje, cambia la dirección de v).' },
+          { tit: 'Cálculo de v', txt: 'v = ω·R = ' + K.num(w, 1) + '·' + K.fix(R, 2) + ' = ' + K.sig(v) + ' m/s.' },
+          { tit: 'Cálculo de a_t', txt: 'a_t = α·R = ' + K.num(al, 1) + '·' + K.fix(R, 2) + ' = ' + K.sig(at) + ' m/s².' },
+          { tit: 'Cálculo de a_c', txt: 'a_c = ω²·R = (' + K.num(w, 1) + ')²·' + K.fix(R, 2) + ' = ' + K.sig(ac) + ' m/s².' },
+          { tit: 'Resultado', txt: '(a) v = ' + K.sig(v) + ' m/s. (b) a_t = ' + K.sig(at) + ' m/s². (c) a_c = ' + K.sig(ac) + ' m/s².' }
+        ],
+        datos: { R: R, w: w, al: al }
+      };
+    }
+  });
+
+  /* ───────────────────────────────────────────────────────────────
+     4 · Aceleración centrípeta a_c = ω²R comparada con a_t
+     ─────────────────────────────────────────────────────────────── */
+  B.push({
+    id: 'ang-comparacion-ac-at', tema: 'Movimiento angular', unidad: 'U12', sala: 'angular', nivel: 2,
+    titulo: 'Comparación entre aceleración centrípeta y tangencial',
+    generar: function (rnd) {
+      var R = K.rango(rnd, 0.10, 0.30, 0.05);
+      var w = K.rango(rnd, 5, 15, 1);
+      var al = K.rango(rnd, 1, 8, 0.5);
+      var ac = w * w * R, at = al * R, ratio = ac / at;
+      return {
+        enunciado: 'Un disco de radio R = ' + K.fix(R, 2) + ' m gira con rapidez angular ω = ' + K.num(w, 0) + ' rad/s y aceleración angular α = ' +
+          K.num(al, 1) + ' rad/s². Determine: (a) la aceleración centrípeta de un punto del borde, (b) la aceleración tangencial, ' +
+          '(c) la relación a_c/a_t.',
+        partes: [
+          { pregunta: '(a) Aceleración centrípeta del punto del borde', valor: ac, unidad: 'm/s²', tol: 0.02, errores: K.errores(ac, [
+            { valor: w * R, txt: 'Calculaste ω·R, que es la rapidez (m/s), no la aceleración. La centrípeta es a_c = ω²·R = v²/R.' },
+            { valor: w * w * 2 * R, txt: 'Usaste el diámetro. a_c = ω²·R con R = ' + K.fix(R, 2) + ' m.' },
+            { valor: al * R, txt: 'Calculaste la aceleración tangencial (α·R). La centrípeta vale ω²·R.' },
+            { valor: w / R, txt: 'Dividiste. La relación es a_c = ω²·R (multiplica ω² por R).' }]) },
+          { pregunta: '(b) Aceleración tangencial del punto del borde', valor: at, unidad: 'm/s²', tol: 0.02, errores: K.errores(at, [
+            { valor: al / R, txt: 'Dividiste α por R. La relación es a_t = α·R (multiplica).' },
+            { valor: al * 2 * R, txt: 'Usaste el diámetro. El brazo de palanca es el radio R = ' + K.fix(R, 2) + ' m: a_t = α·R.' },
+            { valor: al, txt: 'Olvidaste el radio. a_t = α·R, no α.' },
+            { valor: w * w * R, txt: 'Calculaste la aceleración centrípeta. La tangencial, que cambia el módulo de la velocidad, es a_t = α·R.' }]) },
+          { pregunta: '(c) Relación a_c/a_t', valor: ratio, unidad: '', tol: 0.02, errores: K.errores(ratio, [
+            { valor: w / al, txt: 'Ese es el valor correcto (a_c/a_t = ω²R / αR = ω²/α), pero olvidaste elevar al cuadrado ω.' },
+            { valor: w * w / (al * al), txt: 'Elevaste ambos al cuadrado. La relación es a_c/a_t = ω²R / αR = ω²/α.' },
+            { valor: w * w * R * R, txt: 'Multiplicaste por R² de más. El radio se simplifica: a_c/a_t = ω²/α.' },
+            { valor: al / (w * w), txt: 'Invertiste la relación. Es a_c/a_t, no a_t/a_c.' }]) }
+        ],
+        pasos: [
+          { tit: 'Modelo', txt: 'a_c = ω²·R (hacia el eje, cambia dirección de v), a_t = α·R (tangente, cambia módulo de v). Ambas dependen de R, pero su relación no.' },
+          { tit: 'Cálculo de a_c y a_t', txt: 'a_c = ω²·R = (' + K.num(w, 0) + ')²·' + K.fix(R, 2) + ' = ' + K.sig(ac) + ' m/s². a_t = α·R = ' + K.num(al, 1) + '·' + K.fix(R, 2) + ' = ' + K.sig(at) + ' m/s².' },
+          { tit: 'Relación a_c/a_t', txt: 'a_c/a_t = (ω²·R) / (α·R) = ω²/α = (' + K.num(w, 0) + ')²/' + K.num(al, 1) + ' = ' + K.sig(ratio) + '.' },
+          { tit: 'Resultado', txt: '(a) a_c = ' + K.sig(ac) + ' m/s². (b) a_t = ' + K.sig(at) + ' m/s². (c) a_c/a_t = ' + K.sig(ratio) + '.' }
+        ],
+        datos: { R: R, w: w, al: al }
+      };
+    }
+  });
+
+  /* ───────────────────────────────────────────────────────────────
+     5 · Periodo/frecuencia y conversión rpm → rad/s
+     ─────────────────────────────────────────────────────────────── */
+  B.push({
+    id: 'ang-periodo-frecuencia', tema: 'Movimiento angular', unidad: 'U12', sala: 'angular', nivel: 1,
+    titulo: 'Periodo, frecuencia y conversión entre rpm y rad/s',
+    generar: function (rnd) {
+      var n = K.rango(rnd, 30, 300, 10);            // rpm
+      var w = n * RPM;
+      var T = 2 * PI / w, f = 1 / T;
+      return {
+        enunciado: 'Una polea gira a ' + n + ' rpm. Determine: (a) su rapidez angular en rad/s, (b) su periodo (tiempo por vuelta), ' +
+          '(c) su frecuencia (vueltas por segundo), (d) el ángulo que barre en ' + K.fix(5, 0) + ' s.',
+        partes: [
+          { pregunta: '(a) Rapidez angular en rad/s', valor: w, unidad: 'rad/s', tol: 0.02, errores: K.errores(w, [
+            { valor: n / 60, txt: 'Calculaste vueltas por segundo. Convierte a rad/s multiplicando por 2π: ω = n·2π/60.' },
+            { valor: n * 60, txt: 'Multiplicaste por 60. Convierte dividiendo por 60 (min a s) y multiplicando por 2π (vueltas a rad).' },
+            { valor: n, txt: 'No convertiste unidades. rpm son vueltas por minuto; rad/s requiere multiplicar por 2π/60.' },
+            { valor: n * PI / 60, txt: 'Usaste π en lugar de 2π. Cada vuelta son 2π rad: ω = n·2π/60.' }]) },
+          { pregunta: '(b) Periodo (tiempo por vuelta)', valor: T, unidad: 's', tol: 0.02, errores: K.errores(T, [
+            { valor: 60 / n, txt: 'Ese es el periodo en minutos por vuelta. Convierte a segundos: T = 60/n minutos = (60/n)·60 segundos, o directamente T = 2π/ω.' },
+            { valor: 1 / n, txt: 'Calculaste 1/n (minutos por vuelta). Convierte a segundos: T = 60·(1/n) o usa T = 2π/ω.' },
+            { valor: n / 60, txt: 'Calculaste vueltas por segundo (frecuencia). El periodo es el inverso: T = 1/f = 60/n minutos, o T = 2π/ω en segundos.' },
+            { valor: 2 * PI / n, txt: 'Dividiste por n en lugar de por (n/60). ω = n·2π/60 ⇒ T = 2π/ω = 60/n minutos = 3600/n segundos.' }]) },
+          { pregunta: '(c) Frecuencia (vueltas por segundo)', valor: f, unidad: 'Hz', tol: 0.02, errores: K.errores(f, [
+            { valor: n / 60, txt: 'Ese es el valor correcto (rpm/60 = vueltas por segundo), pero olvidaste que la frecuencia también es f = ω/(2π).' },
+            { valor: 60 / n, txt: 'Calculaste el inverso. Si gira a n rpm, la frecuencia es n/60 vueltas por segundo, no 60/n.' },
+            { valor: n, txt: 'No convertiste unidades. rpm son vueltas por minuto; para Hz (vueltas por segundo) divide por 60.' },
+            { valor: n * 60, txt: 'Multiplicaste por 60. Para convertir rpm a Hz divide por 60: f = n/60.' }]) },
+          { pregunta: '(d) Ángulo barrido en ' + K.fix(5, 0) + ' s', valor: w * 5, unidad: 'rad', tol: 0.02, errores: K.errores(w * 5, [
+            { valor: n * 5, txt: 'Multiplicaste rpm por segundos. Convierte primero a rad/s (ω = n·2π/60) y luego calcula θ = ω·t.' },
+            { valor: (n / 60) * 5, txt: 'Calculaste vueltas (n/60 = f), no ángulo en radianes. Multiplica por 2π para obtener radianes.' },
+            { valor: (n * 60) * 5, txt: 'Multiplicaste por 60 de más. f = n/60 Hz, no n·60.' },
+            { valor: w * 5 * 5, txt: 'Multiplicaste por t². θ = ω·t (con ω constante), no ω·t².' }]) }
+        ],
+        pasos: [
+          { tit: 'Conversión rpm → rad/s', txt: '1 vuelta = 2π rad, 1 min = 60 s ⇒ ω = n·(2π rad)/(60 s) = n·2π/60 = ' + K.num(n, 0) + '·2π/60 = ' + K.sig(w, 4) + ' rad/s.' },
+          { tit: 'Periodo y frecuencia', txt: 'T = 2π/ω = 2π/' + K.sig(w, 4) + ' = ' + K.sig(T) + ' s/vuelta. f = 1/T = ω/(2π) = ' + K.sig(f, 4) + ' Hz (vueltas/s).' },
+          { tit: 'Ángulo barrido', txt: 'θ = ω·t = ' + K.sig(w, 4) + '·' + K.fix(5, 0) + ' = ' + K.sig(w * 5) + ' rad.' },
+          { tit: 'Resultado', txt: '(a) ω = ' + K.sig(w, 4) + ' rad/s. (b) T = ' + K.sig(T) + ' s. (c) f = ' + K.sig(f, 4) + ' Hz. (d) θ = ' + K.sig(w * 5) + ' rad.' }
+        ],
+        datos: { n_rpm: n }
+      };
+    }
+  });
+
+  /* ───────────────────────────────────────────────────────────────
+     6 · Problema tipo PEP combinado: rueda que arrastra cinta
+     ─────────────────────────────────────────────────────────────── */
+  B.push({
+    id: 'ang-combinado-cinta', tema: 'Movimiento angular', unidad: 'U12', sala: 'angular', nivel: 3, mezcla: ['Rotación', 'Cinemática'],
+    titulo: 'Rueda que arrastra cinta: MCUV con movimiento lineal',
+    generar: function (rnd) {
+      var R = K.rango(rnd, 0.15, 0.35, 0.05);
+      var w0 = 0; // parte del reposo
+      var w1 = K.rango(rnd, 5, 15, 1); // rad/s final
+      var t = K.rango(rnd, 3, 10, 0.5);
+      var al = (w1 - w0) / t; // α = w1/t
+      var th = 0.5 * (w0 + w1) * t; // θ = ½ w1 t
+      var vueltas = th / (2 * PI);
+      var L = th * R; // longitud de cinta desenrollada (arco barrido)
+      var v0 = w0 * R, v1 = w1 * R;
+      var a_t = al * R; // aceleración tangencial = aceleración de la cinta
+      return {
+        enunciado: 'Una rueda de radio R = ' + K.fix(R, 2) + ' m tiene una cinta enrollada en su borde. La rueda parte del reposo y acelera uniformemente hasta alcanzar una rapidez angular final de ' +
+          K.num(w1, 1) + ' rad/s en ' + K.fix(t, 1) + ' s, desenrollando la cinta sin deslizar. Determine: (a) la aceleración angular de la rueda, (b) el ángulo barrido y el número de vueltas, ' +
+          '(c) la longitud de cinta desenrollada, (d) la aceleración tangencial de la cinta.',
+        partes: [
+          { pregunta: '(a) Aceleración angular de la rueda', valor: al, unidad: 'rad/s²', tol: 0.02, errores: K.errores(al, [
+            { valor: w1 / t, txt: 'Olvidaste que la rueda parte del reposo: ω0 = 0, así que α = (ω1 − 0)/t = ω1/t. Ese es tu valor, pero faltó verificar el enunciado: "parte del reposo" ⇒ ω0 = 0.' },
+            { valor: w1 * t, txt: 'Multiplicaste por t. La aceleración angular es la variación de ω dividida por el tiempo: α = (ω1 − ω0)/t.' },
+            { valor: (w1 - w0) / (2 * t), txt: 'Dividiste por el doble del tiempo. α = (ω1 − ω0)/t, no entre 2t.' },
+            { valor: w1 / (2 * t), txt: 'Dividiste por 2t y usaste ω1. Con ω0 = 0, α = ω1/t.' }]) },
+          { pregunta: '(b) Ángulo barrido y número de vueltas', valor: th, unidad: 'rad', tol: 0.02, errores: K.errores(th, [
+            { valor: w1 * t, txt: 'Usaste ω1 constante. La rapidez angular crece linealmente de 0 a ω1, así que θ = ½·(0 + ω1)·t = ½·ω1·t.' },
+            { valor: 0.5 * w1 * t * t, txt: 'Olvidaste que α es constante y usaste θ = ½·α·t² sin calcular α primero. Con α = ω1/t, θ = ½·(ω1/t)·t² = ½·ω1·t.' },
+            { valor: w1 * t * t, txt: 'Falta el ½ y el denominador t: θ = ½·α·t² = ½·(ω1/t)·t² = ½·ω1·t.' },
+            { valor: (w1 - w0) * t * t, txt: 'Faltan divisiones: α = (w1-w0)/t y θ = ½·α·t².' }]) },
+          { pregunta: '(c) Longitud de cinta desenrollada', valor: L, unidad: 'm', tol: 0.02, errores: K.errores(L, [
+            { valor: th * 2 * R, txt: 'Usaste el diámetro. La longitud de arco es s = θ·R con R = ' + K.fix(R, 2) + ' m.' },
+            { valor: th / R, txt: 'Dividiste por R. La relación es s = θ·R (multiplica).' },
+            { valor: w1 * t, txt: 'Calculaste ω1·t, que tiene unidades de rad, no metros. Multiplica por R para obtener longitud: s = θ·R.' },
+            { valor: 0.5 * w1 * t, txt: 'Olvidaste el radio. s = θ·R = ½·ω1·t·R.' }]) },
+          { pregunta: '(d) Aceleración tangencial de la cinta', valor: a_t, unidad: 'm/s²', tol: 0.02, errores: K.errores(a_t, [
+            { valor: al / R, txt: 'Dividiste α por R. La relación es a_t = α·R (multiplica).' },
+            { valor: al * 2 * R, txt: 'Usaste el diámetro. a_t = α·R con R = ' + K.fix(R, 2) + ' m.' },
+            { valor: al, txt: 'Olvidaste el radio. La aceleración tangencial es a_t = α·R.' },
+            { valor: w1 * R / t, txt: 'Ese es el valor correcto (a_t = α·R = (w1/t)·R), pero olvidaste que α = (w1 − 0)/t = w1/t.' }]) }
+        ],
+        pasos: [
+          { tit: 'Modelo y datos', txt: 'Rueda parte del reposo: ω0 = 0. Aceleración angular constante: α = (ω1 − ω0)/t, θ = ½·(ω0 + ω1)·t = ½·ω1·t. Cinta sin deslizar: s = θ·R, a_t = α·R.' },
+          { tit: 'Aceleración angular', txt: 'α = (ω1 − 0)/t = ' + K.num(w1, 1) + '/' + K.fix(t, 1) + ' = ' + K.sig(al) + ' rad/s².' },
+          { tit: 'Ángulo y vueltas', txt: 'θ = ½·ω1·t = ½·' + K.num(w1, 1) + '·' + K.fix(t, 1) + ' = ' + K.sig(th) + ' rad. Vueltas = θ/(2π) = ' + K.sig(th) + '/(2π) = ' + K.sig(vueltas) + ' vueltas.' },
+          { tit: 'Longitud de cinta', txt: 'L = s = θ·R = ' + K.sig(th) + '·' + K.fix(R, 2) + ' = ' + K.sig(L) + ' m.' },
+          { tit: 'Aceleración tangencial', txt: 'a_t = α·R = ' + K.sig(al) + '·' + K.fix(R, 2) + ' = ' + K.sig(a_t) + ' m/s². Es también la aceleración lineal de la cinta.' },
+          { tit: 'Resultado', txt: '(a) α = ' + K.sig(al) + ' rad/s². (b) θ = ' + K.sig(th) + ' rad (' + K.sig(vueltas) + ' vueltas). (c) L = ' + K.sig(L) + ' m. (d) a_t = ' + K.sig(a_t) + ' m/s².' }
+        ],
+        datos: { R: R, w0: w0, w1: w1, t: t }
       };
     }
   });
