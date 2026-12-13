@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<!-- =====================================================================
+     EXPEDIENTES · Unidad de Reconstrucción del Complejo
+     Caso 04 — «El ascensor que subió solo»
+     Prototipo autocontenido (cero dependencias externas, funciona offline).
+     Reglas de la casa: iconos SVG inline (prohibido el emoji como ícono),
+     español neutro sin voseo, física auditada manda, g = 9,8 m/s².
+     Mismos IDs de DOM que el resto de la serie: el arnés qa_caso04.py los exige.
+     ==================================================================== -->
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Expediente 04 · El ascensor que subió solo — Unidad de Reconstrucción</title>
+<link rel="stylesheet" href="caso04.css">
+</head>
+<body>
+
+<div class="fondo-noche" aria-hidden="true">
+  <div class="niebla"></div>
+  <div class="lluvia-fina"></div>
+</div>
+
+<main class="carpeta" id="carpeta">
+
+  <header class="carpeta-tapa">
+    <div class="tapa-izq">
+      <p class="marca-menor">
+        <svg class="ico-sello" viewBox="0 0 48 48" aria-hidden="true">
+          <circle cx="24" cy="24" r="21" fill="none" stroke="currentColor" stroke-width="1.6"/>
+          <circle cx="24" cy="24" r="15" fill="none" stroke="currentColor" stroke-width="1"/>
+          <path d="M24 12v24M12 24h24M17 17l14 14M31 17L17 31" stroke="currentColor" stroke-width="1"/>
+          <circle cx="24" cy="24" r="4.5" fill="none" stroke="currentColor" stroke-width="1.4"/>
+        </svg>
+        Unidad de Reconstrucción del Complejo de Newton
+      </p>
+      <h1 class="titulo-caso">Caso 04 · El ascensor que subió solo</h1>
+      <p class="subtitulo">Montacargas desbocado · guías inclinadas · contrapeso mal balanceado · amortiguador superior</p>
+    </div>
+    <div class="tapa-der">
+      <div class="stamp stamp-giro">CONFIDENCIAL</div>
+      <div class="ficha-codigo">
+        <span>EXPEDIENTE</span>
+        <strong id="nro-exp">N.º 2026-004</strong>
+        <span id="gen-exp">generación 1</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- ============================ 1 · EXPEDIENTE ABIERTO ============================ -->
+  <section class="hoja hoja-narrativa" id="sec-expediente" aria-labelledby="h-exp">
+    <div class="hoja-cabecera">
+      <h2 id="h-exp"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M7 12h10M7 15h6" stroke="currentColor" stroke-width="1.6"/></svg>
+        1 · Expediente abierto</h2>
+      <span class="stamp stamp-chico">RECEPCIÓN 04:55</span>
+    </div>
+
+    <div class="ficha">
+      <p class="narrativa">
+        Turno nocturno del almacén frutícola. El montacargas de la nave 3 quedó estacionado en el nivel de
+        muelle con la cabina cargada y su contrapeso desbalanceado por la reparación de la tarde. Sin nadie
+        a bordo, el freno de seguridad cedió: la cabina ARRANCÓ SOLA hacia arriba por las guías inclinadas,
+        subió desbocada toda la carrera y se clavó contra el amortiguador superior con estruendo. Nadie salió
+        herido, pero el tope quedó abollado. La escena quedó intacta: la cota de falla marcada en la pared,
+        el amortiguador con sus dos marcas de pintura y la inclinación real de las guías.
+      </p>
+      <p class="objetivo">
+        <strong>Consigna.</strong> Reconstruir los hechos: medir la carrera recorrida hasta el golpe, el ángulo
+        de la guía inclinada y la compresión del amortiguador; con las masas del panel del ascensor, redactar el
+        informe pericial paso a paso y firmarlo.
+      </p>
+      <dl class="ficha-datos">
+        <div><dt>Lugar</dt><dd>Almacén frutícola · nave 3 · montacargas</dd></div>
+        <div><dt>Hora del hecho</dt><dd>04:55 · nocturno, nave vacía</dd></div>
+        <div><dt>Falla</dt><dd>Freno de seguridad cedido + contrapeso mal balanceado</dd></div>
+        <div><dt>Cabina + carga</dt><dd id="ficha-masa">—</dd></div>
+        <div><dt>Contrapeso</dt><dd id="ficha-cp">—</dd></div>
+        <div><dt>Amortiguador</dt><dd id="ficha-dis">—</dd></div>
+        <div><dt>Gravedad del Complejo</dt><dd>g = 9,8 m/s²</dd></div>
+      </dl>
+      <p class="cierre-ficha" id="ficha-estado">Expediente en instrucción · esperando diligencias de medición.</p>
+    </div>
+  </section>
+
+  <!-- ============================ 2 · ESCENA INTERACTIVA ============================ -->
+  <section class="hoja hoja-escena" id="sec-escena" aria-labelledby="h-esc">
+    <div class="hoja-cabecera">
+      <h2 id="h-esc"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M12 3.5v17M3.5 12h17" stroke="currentColor" stroke-width="1"/><circle cx="12" cy="12" r="2" fill="currentColor"/></svg>
+        2 · Escena del suceso</h2>
+      <span class="stamp stamp-chico">ALZADO D–D · CARRERA DEL MONTACARGAS</span>
+    </div>
+
+    <div class="perimetro" role="presentation">PRECAUCIÓN · ESCENA DE SUCESO · NO CRUZAR · PRECAUCIÓN · ESCENA DE SUCESO · NO CRUZAR · PRECAUCIÓN · ESCENA DE SUCESO</div>
+
+    <div class="escena-lienzo">
+      <canvas id="cv" aria-label="Alzado de la escena: guía inclinada del montacargas, cota de falla, carrera y amortiguador superior"></canvas>
+    </div>
+
+    <!-- BARRIL DE TIEMPO -->
+    <div class="barril" id="barril">
+      <div class="barril-cabecera">
+        <strong><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M12 7v5l3.5 2.5" stroke="currentColor" stroke-width="1.6" fill="none"/></svg>
+          Barril de tiempo</strong>
+        <span class="barril-lectura"><span id="lect-t">t = 0,00 s</span><span class="sep">·</span><span id="lect-v">v = 0 km/h</span><span class="sep">·</span><span id="lect-fase">—</span></span>
+      </div>
+      <div class="via" id="via" role="slider" tabindex="0" aria-label="Instante t" aria-valuemin="0" aria-valuemax="10" aria-valuenow="0">
+        <div class="via-pista"></div>
+        <div class="via-marca" id="marca-critica" title="choque contra el amortiguador · instante crítico"></div>
+        <div class="via-lleno" id="via-lleno"></div>
+        <div class="via-tapo" id="tapo"></div>
+      </div>
+      <div class="barril-controles">
+        <button id="btn-play" class="btn btn-redondo" aria-label="Reproducir o pausar">
+          <svg class="ico" id="ico-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z" fill="currentColor"/></svg>
+          <svg class="ico" id="ico-pausa" viewBox="0 0 24 24" aria-hidden="true" hidden><rect x="7" y="5.5" width="3.4" height="13" fill="currentColor"/><rect x="13.6" y="5.5" width="3.4" height="13" fill="currentColor"/></svg>
+        </button>
+        <button id="btn-reset-t" class="btn btn-redondo" aria-label="Reiniciar el tiempo">
+          <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12a7 7 0 1 0 2.05-4.95" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M4.5 4.5v4h4" stroke="currentColor" stroke-width="1.8"/></svg>
+        </button>
+        <div class="velos" role="group" aria-label="Velocidad de reproducción">
+          <button class="btn btn-velo" data-velo="0.25">0,25×</button>
+          <button class="btn btn-velo activo" data-velo="1">1×</button>
+        </div>
+        <span class="slowmo" id="slowmo" hidden>CÁMARA LENTA · INSTANTE CRÍTICO</span>
+        <span class="barril-ayuda">Arrastra el tapó cualquier instante · al retroceder, todo se revierte</span>
+      </div>
+    </div>
+
+    <!-- INSTRUMENTOS -->
+    <div class="instrumentos">
+      <div class="herramientas" role="group" aria-label="Instrumentos de peritaje">
+        <button class="btn btn-her" id="btn-cinta" aria-pressed="false">
+          <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="8" width="19" height="8" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M7 8v4M11 8v3M15 8v4M19 8v3" stroke="currentColor" stroke-width="1.4"/><circle cx="6" cy="16" r="1.3" fill="currentColor"/></svg>
+          Cinta métrica
+        </button>
+        <button class="btn btn-her" id="btn-transportador" aria-pressed="false">
+          <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 15a9 9 0 0 1 18 0z" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M7 15v-2M12 15v-3M17 15v-2" stroke="currentColor" stroke-width="1.4"/><path d="M3 15h18" stroke="currentColor" stroke-width="1.4"/></svg>
+          Transportador
+        </button>
+        <button class="btn btn-her" id="btn-sensor" aria-pressed="false">
+          <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="2.2" fill="currentColor"/><path d="M7.5 12a4.5 4.5 0 0 1 4.5-4.5M12 7.5A4.5 4.5 0 0 1 16.5 12" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M4.8 12A7.2 7.2 0 0 1 12 4.8M12 4.8A7.2 7.2 0 0 1 19.2 12" fill="none" stroke="currentColor" stroke-width="1.2"/></svg>
+          Sensor de fuerza (DCL)
+        </button>
+        <span class="her-ayuda" id="her-ayuda">Elige un instrumento y arrástralo sobre el alzado. Los imanes lo enganchan a los puestos topográficos.</span>
+      </div>
+
+      <div class="mediciones" aria-label="Mediciones registradas">
+        <h3>Registro de diligencias</h3>
+        <ul>
+          <li><span class="med-ico"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M12 4v16M4 12h16" stroke="currentColor" stroke-width="1"/></svg></span>
+            Carrera hasta el amortiguador <strong id="med-R">—</strong></li>
+          <li><span class="med-ico"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 16a8 8 0 0 1 16 0z" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M4 16h16" stroke="currentColor" stroke-width="1.3"/></svg></span>
+            Ángulo de la guía <strong id="med-th">—</strong></li>
+          <li><span class="med-ico"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="9" width="19" height="6" rx="1" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 9v3M12 9v2.5M16 9v3" stroke="currentColor" stroke-width="1.2"/></svg></span>
+            Compresión del amortiguador <strong id="med-d">—</strong></li>
+        </ul>
+        <p class="med-obs">Amortiguador del expediente: <strong id="med-mu">—</strong></p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================ 3 · INFORME PERICIAL ============================ -->
+  <section class="hoja hoja-informe" id="sec-informe" aria-labelledby="h-inf">
+    <div class="hoja-cabecera">
+      <h2 id="h-inf"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M8.5 8h7M8.5 12h7M8.5 16h4" stroke="currentColor" stroke-width="1.4"/></svg>
+        3 · Informe pericial</h2>
+      <span class="stamp stamp-chico">PROBLEMA PEP · SIN ALTERNATIVAS</span>
+    </div>
+
+    <div class="pep-candado" id="pep-candado">
+      <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="11" width="12" height="9" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M8.5 11V8a3.5 3.5 0 0 1 7 0v3" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>
+      <p>Para redactar el informe primero se miden las tres diligencias en la escena (carrera, ángulo de la guía y
+         compresión del amortiguador). El informe se construye <strong>con lo que usted midió</strong>: si mide mal, su informe discrepará del peritaje oficial.</p>
+    </div>
+
+    <div class="pep" id="pep" hidden>
+      <div class="pep-enunciado">
+        <p><strong>Informe pericial — Unidad de Reconstrucción del Complejo.</strong>
+        El montacargas tiene cabina con carga <span id="p-masa">—</span> y contrapeso <span id="p-cp">—</span>,
+        unidos por cuerda de masa despreciable sobre polea ideal; las guías están inclinadas un ángulo θ respecto de la
+        vertical (solo la componente de cada peso paralela a la guía empuja el movimiento). El freno cedió y el conjunto
+        arrancó desde el reposo. Al llegar al amortiguador lo comprimió en un golpe único.
+        Considere <strong>g = 9,8 m/s²</strong> y redacte su informe con unidades. Consignas:</p>
+        <div class="pep-datos">
+          <span class="estiqueta">Diligencias medidas por el perito</span>
+          <ul>
+            <li><strong id="p-am">—</strong></li>
+            <li>Carrera s (cota de falla → amortiguador): <strong id="p-R">—</strong></li>
+            <li>Ángulo de la guía θ: <strong id="p-th">—</strong></li>
+            <li>Compresión Δ del amortiguador: <strong id="p-d">—</strong></li>
+          </ul>
+          <span class="estiqueta">Atención</span>
+          <p class="pep-cuidado">Las guías están inclinadas: la componente que empuja el ascenso es <strong>g·cos θ</strong>,
+          no g completo. Y el sistema completo —cabina, carga Y contrapeso— es el que acelera.</p>
+        </div>
+      </div>
+
+      <fieldset class="parte" id="parte-a">
+        <legend>Parte (a) · Aceleración del ascenso</legend>
+        <p class="enunciado">Determine la aceleración con la que el conjunto arrancó hacia arriba al ceder el freno.
+        Modelo: cuerda ligera inextensible sobre polea ideal; guías sin roce; θ medido desde la vertical.</p>
+        <div class="respuesta">
+          <label for="in-a">Aceleración del ascenso</label>
+          <input id="in-a" class="campo-num" inputmode="decimal" autocomplete="off" placeholder="—">
+          <span class="unidad">m/s²</span>
+          <button class="btn btn-entregar" data-parte="a">Entregar</button>
+          <button class="btn btn-pista" data-parte="a">Pista</button>
+        </div>
+        <div class="pistas" id="pistas-a" hidden></div>
+        <div class="feedback" id="fb-a" role="status"></div>
+      </fieldset>
+
+      <fieldset class="parte" id="parte-b">
+        <legend>Parte (b) · Rapidez de choque contra el amortiguador</legend>
+        <p class="enunciado">El conjunto partió del reposo y recorrió la carrera medida hasta clavarse contra el
+        amortiguador. Determine la rapidez con la que llegó al golpe.</p>
+        <div class="respuesta">
+          <label for="in-b">Rapidez al golpear el amortiguador</label>
+          <input id="in-b" class="campo-num" inputmode="decimal" autocomplete="off" placeholder="—">
+          <span class="unidad">m/s</span>
+          <button class="btn btn-entregar" data-parte="b">Entregar</button>
+          <button class="btn btn-pista" data-parte="b">Pista</button>
+        </div>
+        <div class="pistas" id="pistas-b" hidden></div>
+        <div class="feedback" id="fb-b" role="status"></div>
+      </fieldset>
+
+      <fieldset class="parte" id="parte-c">
+        <legend>Parte (c) · Veredicto</legend>
+        <p class="enunciado">El informe debe concluir. (i) Determine la fuerza media que el amortiguador ejerció para
+        detener el conjunto sobre la compresión medida Δ. (ii) Determine la fuerza media que habría ejercido si el
+        contrapeso hubiera sido un 20 % MAYOR (más tirón desde el arranque). Con esos dos valores, declare en su
+        veredicto si el amortiguador habría resistido su fuerza de diseño (justifique).</p>
+        <div class="respuesta">
+          <label for="in-c1">(i) Fuerza media absorbida (hecho real)</label>
+          <input id="in-c1" class="campo-num" inputmode="decimal" autocomplete="off" placeholder="—">
+          <span class="unidad">N</span>
+        </div>
+        <div class="respuesta">
+          <label for="in-c2">(ii) Fuerza media con contrapeso 20 % mayor</label>
+          <input id="in-c2" class="campo-num" inputmode="decimal" autocomplete="off" placeholder="—">
+          <span class="unidad">N</span>
+          <button class="btn btn-entregar" data-parte="c">Entregar</button>
+          <button class="btn btn-pista" data-parte="c">Pista</button>
+        </div>
+        <div class="pistas" id="pistas-c" hidden></div>
+        <div class="feedback" id="fb-c" role="status"></div>
+      </fieldset>
+
+      <div class="firmar-zona">
+        <button class="btn btn-firmar" id="btn-firmar" disabled>
+          <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17c4 1 5-9 8-9s2 6 4 6 3-4 6-4" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M3 20.5h18" stroke="currentColor" stroke-width="1.4"/></svg>
+          Firmar informe pericial
+        </button>
+        <span class="firmar-ayuda">Se firma con las tres partes encadenadas en orden.</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================ 4 · VEREDICTO Y SELLO ============================ -->
+  <section class="hoja hoja-veredicto" id="sec-veredicto" aria-labelledby="h-ver" hidden>
+    <div class="hoja-cabecera">
+      <h2 id="h-ver"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M8 12.5l2.8 2.8L16.5 9.5" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>
+        4 · Veredicto y sello</h2>
+      <span class="stamp stamp-chico" id="stamp-veredicto-tipo">COTEJO CON FOTOGRAMETRÍA</span>
+    </div>
+
+    <div class="veredicto-cuerpo">
+      <div class="sello-zona">
+        <div class="sello-final" id="sello-final" hidden>INFORME APROBADO</div>
+        <div class="sello-final sello-rojo" id="sello-reabierto" hidden>CASO REABIERTO</div>
+      </div>
+      <div class="veredicto-texto" id="veredicto-texto"></div>
+      <div class="firmas">
+        <div class="firma-linea"><span>Perito en prácticas</span></div>
+        <div class="firma-linea"><span>Jefatura de Reconstrucción</span></div>
+      </div>
+      <div class="veredicto-acciones">
+        <button class="btn btn-reabrir" id="btn-reabrir">
+          <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12a7 7 0 1 0 2.05-4.95" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M4.5 4.5v4h4" stroke="currentColor" stroke-width="1.8"/></svg>
+          Reabrir expediente con nuevos datos
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <footer class="carpeta-pie">
+    <span>El Complejo de Newton · Unidad de Reconstrucción · expedientes autocontenidos</span>
+    <span>g = 9,8 m/s² · la física auditada manda</span>
+  </footer>
+</main>
+
+<div class="aviso-flotante" id="toast" role="status" aria-live="polite"></div>
+
+<script src="caso04.js"></script>
+</body>
+</html>
