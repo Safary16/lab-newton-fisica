@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<!-- =====================================================================
+     EXPEDIENTES · Unidad de Reconstrucción del Complejo
+     Caso 07 — «El derrape de la cisterna en la bajada del Portezuelo»
+     Prototipo autocontenido (cero dependencias externas, funciona offline).
+     Reglas de la casa: iconos SVG inline (prohibido el emoji como ícono),
+     español neutro sin voseo, física auditada manda, g = 9,8 m/s².
+     ===================================================================== -->
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Expediente 07 · El derrape de la cisterna en la bajada del Portezuelo — Unidad de Reconstrucción</title>
+<link rel="stylesheet" href="caso07.css">
+</head>
+<body>
+
+<div class="fondo-noche" aria-hidden="true">
+  <div class="niebla"></div>
+  <div class="lluvia-fina"></div>
+</div>
+
+<main class="carpeta" id="carpeta">
+
+  <!-- PORTADA DE LA CARPETA -->
+  <header class="carpeta-tapa">
+    <div class="tapa-izq">
+      <p class="marca-menor">
+        <!-- sello circular dibujado como SVG (nunca emoji) -->
+        <svg class="ico-sello" viewBox="0 0 48 48" aria-hidden="true">
+          <circle cx="24" cy="24" r="21" fill="none" stroke="currentColor" stroke-width="1.6"/>
+          <circle cx="24" cy="24" r="15" fill="none" stroke="currentColor" stroke-width="1"/>
+          <path d="M24 12v24M12 24h24M17 17l14 14M31 17L17 31" stroke="currentColor" stroke-width="1"/>
+          <circle cx="24" cy="24" r="4.5" fill="none" stroke="currentColor" stroke-width="1.4"/>
+        </svg>
+        Unidad de Reconstrucción del Complejo de Newton
+      </p>
+      <h1 class="titulo-caso">Caso 07 · El derrape de la cisterna en la bajada del Portezuelo</h1>
+      <p class="subtitulo">Frenada en pendiente descendente con roce · ruedas bloqueadas · cisterna semivacía</p>
+    </div>
+    <div class="tapa-der">
+      <div class="stamp stamp-giro">CONFIDENCIAL</div>
+      <div class="ficha-codigo">
+        <span>EXPEDIENTE</span>
+        <strong id="nro-exp">N.º 2026-007</strong>
+        <span id="gen-exp">generación 1</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- ============================ 1 · EXPEDIENTE ABIERTO ============================ -->
+  <section class="hoja hoja-narrativa" id="sec-expediente" aria-labelledby="h-exp">
+    <div class="hoja-cabecera">
+      <h2 id="h-exp"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M7 12h10M7 15h6" stroke="currentColor" stroke-width="1.6"/></svg>
+        1 · Expediente abierto</h2>
+      <span class="stamp stamp-chico">RECEPCIÓN 07:12</span>
+    </div>
+
+    <div class="ficha">
+      <p class="narrativa">
+        Amanece sobre la bajada cordillerana del Portezuelo, rumbo a Santiago. Una garúa de altura
+        ha dejado el pavimento mojado. Un camión cisterna semivacío —el operador declaró, al
+        declarar la carga, «sentí la ola» cada vez que frenaba— viene descendiendo la pendiente.
+        A mitad de la bajada el conductor pisó los frenos: las ruedas se bloquearon, el conjunto
+        derrapó con roce ladera abajo dejando dos huellas largas y negras sobre el mojado y se
+        detuvo contra el badén de seguridad del borde. La escena quedó casi intacta: el largo de
+        las huellas, el ángulo de la pendiente y la caída vertical entre el inicio de las huellas
+        y la detención siguen medibles sobre el terreno, y la placa de la carretera aún muestra
+        el coeficiente de adherencia del tramo y el límite de rapidez.
+      </p>
+      <p class="objetivo">
+        <strong>Consigna.</strong> Reconstruir los hechos: medir en la escena el largo de las
+        huellas de frenada, el ángulo de la pendiente y la caída vertical; con esas tres
+        mediciones, el coeficiente de adherencia y la masa del cartel, redactar el informe
+        pericial paso a paso y firmarlo.
+      </p>
+      <dl class="ficha-datos">
+        <div><dt>Lugar</dt><dd>Bajada del Portezuelo, carretera a Santiago</dd></div>
+        <div><dt>Hora del hecho</dt><dd>06:41 · primer amanecer</dd></div>
+        <div><dt>Clima</dt><dd>Garúa de altura · pavimento mojado</dd></div>
+        <div><dt>Vehículo</dt><dd>Camión cisterna · semivacío («sentí la ola»)</dd></div>
+        <div><dt>Masa periciada (cartel de la ficha técnica, cargado)</dt><dd id="ficha-masa">—</dd></div>
+        <div><dt>Coeficiente de adherencia (placa de la carretera)</dt><dd id="ficha-mu">—</dd></div>
+        <div><dt>Límite de rapidez del tramo (cartel de la carretera)</dt><dd id="ficha-fp">—</dd></div>
+        <div><dt>Gravedad del Complejo</dt><dd>g = 9,8 m/s²</dd></div>
+      </dl>
+      <p class="cierre-ficha" id="ficha-estado">Expediente en instrucción · esperando diligencias de medición.</p>
+    </div>
+  </section>
+
+  <!-- ============================ 2 · ESCENA INTERACTIVA ============================ -->
+  <section class="hoja hoja-escena" id="sec-escena" aria-labelledby="h-esc">
+    <div class="hoja-cabecera">
+      <h2 id="h-esc"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M12 3.5v17M3.5 12h17" stroke="currentColor" stroke-width="1"/><circle cx="12" cy="12" r="2" fill="currentColor"/></svg>
+        2 · Escena del suceso</h2>
+      <span class="stamp stamp-chico">ALZADO DE LA BAJADA · PENDIENTE DESCENDENTE</span>
+    </div>
+
+    <!-- cinta de perímetro amarilla -->
+    <div class="perimetro" role="presentation">PRECAUCIÓN · ESCENA DE SUCESO · NO CRUZAR · PRECAUCIÓN · ESCENA DE SUCESO · NO CRUZAR · PRECAUCIÓN · ESCENA DE SUCESO</div>
+
+    <div class="escena-lienzo">
+      <canvas id="cv" aria-label="Alzado de la escena: bajada del Portezuelo, huellas de frenada, cisterna detenida contra el badén y perfil de la pendiente"></canvas>
+    </div>
+
+    <!-- BARRIL DE TIEMPO -->
+    <div class="barril" id="barril">
+      <div class="barril-cabecera">
+        <strong><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M12 7v5l3.5 2.5" stroke="currentColor" stroke-width="1.6" fill="none"/></svg>
+          Barril de tiempo</strong>
+        <span class="barril-lectura"><span id="lect-t">t = 0,00 s</span><span class="sep">·</span><span id="lect-v">v = 0 km/h</span><span class="sep">·</span><span id="lect-fase">—</span></span>
+      </div>
+      <div class="via" id="via" role="slider" tabindex="0" aria-label="Instante t" aria-valuemin="0" aria-valuemax="10" aria-valuenow="0">
+        <div class="via-pista"></div>
+        <div class="via-marca" id="marca-critica" title="instante de la frenada · instante crítico"></div>
+        <div class="via-lleno" id="via-lleno"></div>
+        <div class="via-tapo" id="tapo"></div>
+      </div>
+      <div class="barril-controles">
+        <button id="btn-play" class="btn btn-redondo" aria-label="Reproducir o pausar">
+          <!-- icono SVG play (se cambia a pausa por JS) -->
+          <svg class="ico" id="ico-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z" fill="currentColor"/></svg>
+          <svg class="ico" id="ico-pausa" viewBox="0 0 24 24" aria-hidden="true" hidden><rect x="7" y="5.5" width="3.4" height="13" fill="currentColor"/><rect x="13.6" y="5.5" width="3.4" height="13" fill="currentColor"/></svg>
+        </button>
+        <button id="btn-reset-t" class="btn btn-redondo" aria-label="Reiniciar el tiempo">
+          <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12a7 7 0 1 0 2.05-4.95" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M4.5 4.5v4h4" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>
+        </button>
+        <div class="velos" role="group" aria-label="Velocidad de reproducción">
+          <button class="btn btn-velo" data-velo="0.25">0,25×</button>
+          <button class="btn btn-velo activo" data-velo="1">1×</button>
+        </div>
+        <span class="slowmo" id="slowmo" hidden>CÁMARA LENTA · INSTANTE CRÍTICO</span>
+        <span class="barril-ayuda">Arrastra el tapo: cualquier instante · al retroceder, todo se revierte</span>
+      </div>
+    </div>
+
+    <!-- INSTRUMENTOS -->
+    <div class="instrumentos">
+      <div class="herramientas" role="group" aria-label="Instrumentos de peritaje">
+        <button class="btn btn-her" id="btn-cinta" aria-pressed="false">
+          <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="8" width="19" height="8" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M7 8v4M11 8v3M15 8v4M19 8v3" stroke="currentColor" stroke-width="1.4"/><circle cx="6" cy="16" r="1.3" fill="currentColor"/></svg>
+          Cinta métrica
+        </button>
+        <button class="btn btn-her" id="btn-transportador" aria-pressed="false">
+          <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 15a9 9 0 0 1 18 0z" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M7 15v-2M12 15v-3M17 15v-2" stroke="currentColor" stroke-width="1.4"/><path d="M3 15h18" stroke="currentColor" stroke-width="1.4"/></svg>
+          Transportador
+        </button>
+        <button class="btn btn-her" id="btn-sensor" aria-pressed="false">
+          <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="2.2" fill="currentColor"/><path d="M7.5 12a4.5 4.5 0 0 1 4.5-4.5M12 7.5A4.5 4.5 0 0 1 16.5 12" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M4.8 12A7.2 7.2 0 0 1 12 4.8M12 4.8A7.2 7.2 0 0 1 19.2 12" fill="none" stroke="currentColor" stroke-width="1.2"/></svg>
+          Sensor de fuerzas (roce)
+        </button>
+        <span class="her-ayuda" id="her-ayuda">Elige un instrumento y arrástralo sobre el alzado. Los imanes lo enganchan a los puestos topográficos.</span>
+      </div>
+
+      <div class="mediciones" aria-label="Mediciones registradas">
+        <h3>Registro de diligencias</h3>
+        <ul>
+          <li><span class="med-ico"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="9" width="19" height="6" rx="1" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 9v3M12 9v2.5M16 9v3" stroke="currentColor" stroke-width="1.2"/></svg></span>
+            Largo de las huellas de frenada (O→A) <strong id="med-R">—</strong></li>
+          <li><span class="med-ico"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 16a8 8 0 0 1 16 0z" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M4 16h16" stroke="currentColor" stroke-width="1.3"/></svg></span>
+            Ángulo de la pendiente <strong id="med-th">—</strong></li>
+          <li><span class="med-ico"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M12 4v16M4 12h16" stroke="currentColor" stroke-width="1"/></svg></span>
+            Caída vertical entre O y A (P₁→P₂) <strong id="med-d">—</strong></li>
+        </ul>
+        <p class="med-obs">La placa del pavimento cierra el expediente: <strong id="med-mu">—</strong></p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================ 3 · INFORME PERICIAL ============================ -->
+  <section class="hoja hoja-informe" id="sec-informe" aria-labelledby="h-inf">
+    <div class="hoja-cabecera">
+      <h2 id="h-inf"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M8.5 8h7M8.5 12h7M8.5 16h4" stroke="currentColor" stroke-width="1.4"/></svg>
+        3 · Informe pericial</h2>
+      <span class="stamp stamp-chico">PROBLEMA PEP · SIN ALTERNATIVAS</span>
+    </div>
+
+    <div class="pep-candado" id="pep-candado">
+      <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="11" width="12" height="9" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M8.5 11V8a3.5 3.5 0 0 1 7 0v3" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>
+      <p>Para redactar el informe primero se miden las tres diligencias en la escena (huellas de frenada,
+         pendiente y caída vertical). El informe se construye <strong>con lo que usted midió</strong>:
+         si mide mal, su informe discrepará del peritaje oficial.</p>
+    </div>
+
+    <div class="pep" id="pep" hidden>
+      <div class="pep-enunciado">
+        <p><strong>Informe pericial — Unidad de Reconstrucción del Complejo.</strong>
+        Un camión cisterna de masa <span id="p-masa">—</span> (cartel de la ficha técnica, cargado)
+        desciende la bajada del Portezuelo y, al pisar los frenos, sus ruedas se bloquean:
+        el conjunto derrapa dejando huellas largas de frenada sobre el pavimento mojado.
+        El modelo del peritaje es <strong>ruedas bloqueadas</strong>:
+        sobre el plano inclinado actúan solo el peso, la normal y el roce cinético pleno
+        (coeficiente <strong>μ = <span id="p-mu">—</span></strong>, placa de la carretera).
+        Considere <strong>g = 9,8 m/s²</strong> y redacte su informe en <strong>m/s</strong> y
+        <strong>m</strong> salvo conversión explícita. Consignas:</p>
+        <div class="pep-datos">
+          <span class="estiqueta">Diligencias medidas por el perito</span>
+          <ul>
+            <li>Largo de las huellas de frenada (O→A): <strong id="p-d">—</strong></li>
+            <li>Ángulo de la pendiente respecto del horizontal: <strong id="p-th">—</strong></li>
+            <li>Caída vertical entre el inicio de las huellas y la detención (P₁→P₂): <strong id="p-dh">—</strong></li>
+          </ul>
+          <span class="estiqueta">Atención</span>
+          <p class="pep-cuidado">El cartel del tramo trae el límite de rapidez en <strong>km/h
+          (<span id="p-vlim">—</span>)</strong>; el informe se redacta en <strong>m/s</strong>.
+          La masa del cisterna está en el cartel: el operador contó que <strong>«sentí la ola»</strong>
+          del líquido al frenar —un asunto de estabilidad y comodidad, no de distancia de frenada en recta—.</p>
+        </div>
+      </div>
+
+      <!-- (a) -->
+      <fieldset class="parte" id="parte-a">
+        <legend>Parte (a) · Desaceleración del conjunto durante la frenada</legend>
+        <p class="enunciado">Modele el conjunto como una partícula con las <strong>ruedas bloqueadas</strong>
+        sobre la pendiente descendente (ángulo θ respecto del horizontal). Además del peso, actúa el roce
+        cinético pleno μ·N opuesto al derrape… y ojo con la gravedad: <strong>en la bajada la componente
+        del peso m·g·sen θ apunta ladera abajo</strong>, en el sentido del movimiento. Determine la
+        desaceleración del conjunto durante la frenada, en m/s².</p>
+        <div class="respuesta">
+          <label for="in-a">Desaceleración del conjunto durante la frenada</label>
+          <input id="in-a" class="campo-num" inputmode="decimal" autocomplete="off" placeholder="—">
+          <span class="unidad">m/s²</span>
+          <button class="btn btn-entregar" data-parte="a">Entregar</button>
+          <button class="btn btn-pista" data-parte="a">Pista</button>
+        </div>
+        <div class="pistas" id="pistas-a" hidden></div>
+        <div class="feedback" id="fb-a" role="status"></div>
+      </fieldset>
+
+      <!-- (b) -->
+      <fieldset class="parte" id="parte-b">
+        <legend>Parte (b) · Rapidez del conjunto al pisar los frenos</legend>
+        <p class="enunciado">La huella <strong>d</strong> es la firma de esa frenada con ruedas bloqueadas:
+        el conjunto partió de esa rapidez y quedó en reposo al final de las huellas. Por el teorema
+        trabajado al revés («reposo fechado inverso»), la rapidez al pisar los frenos se recupera del
+        largo de la huella. Determine v en <strong>m/s</strong> usando <strong>su</strong> desaceleración
+        de la parte (a) y <strong>su</strong> largo de huellas medido.</p>
+        <div class="respuesta">
+          <label for="in-b">Rapidez del conjunto al pisar los frenos</label>
+          <input id="in-b" class="campo-num" inputmode="decimal" autocomplete="off" placeholder="—">
+          <span class="unidad">m/s</span>
+          <button class="btn btn-entregar" data-parte="b">Entregar</button>
+          <button class="btn btn-pista" data-parte="b">Pista</button>
+        </div>
+        <div class="pistas" id="pistas-b" hidden></div>
+        <div class="feedback" id="fb-b" role="status"></div>
+      </fieldset>
+
+      <!-- (c) -->
+      <fieldset class="parte" id="parte-c">
+        <legend>Parte (c) · Veredicto numérico</legend>
+        <p class="enunciado">El informe debe concluir. (i) El límite del tramo está en el <strong>cartel en km/h</strong>:
+        ¿en cuántos <strong>m/s</strong> excedía el conjunto, al pisar los frenos, a ese límite?
+        (ii) Si el mismo conjunto hubiera frenado igual en terreno <strong>plano</strong> (θ = 0, mismo μ,
+        misma rapidez al pisar los frenos), ¿cuál habría sido su distancia de frenada hipotética, en metros?</p>
+        <div class="respuesta">
+          <label for="in-c1">(i) Exceso de esa rapidez sobre el límite del tramo</label>
+          <input id="in-c1" class="campo-num" inputmode="decimal" autocomplete="off" placeholder="—">
+          <span class="unidad">m/s</span>
+        </div>
+        <div class="respuesta">
+          <label for="in-c2">(ii) Distancia de frenada hipotética en terreno plano</label>
+          <input id="in-c2" class="campo-num" inputmode="decimal" autocomplete="off" placeholder="—">
+          <span class="unidad">m</span>
+          <button class="btn btn-entregar" data-parte="c">Entregar</button>
+          <button class="btn btn-pista" data-parte="c">Pista</button>
+        </div>
+        <div class="pistas" id="pistas-c" hidden></div>
+        <div class="feedback" id="fb-c" role="status"></div>
+      </fieldset>
+
+      <div class="firmar-zona">
+        <button class="btn btn-firmar" id="btn-firmar" disabled>
+          <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17c4 1 5-9 8-9s2 6 4 6 3-4 6-4" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M3 20.5h18" stroke="currentColor" stroke-width="1.4"/></svg>
+          Firmar informe pericial
+        </button>
+        <span class="firmar-ayuda">Se firma con las tres partes encadenadas en orden.</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================ 4 · VEREDICTO Y SELLO ============================ -->
+  <section class="hoja hoja-veredicto" id="sec-veredicto" aria-labelledby="h-ver" hidden>
+    <div class="hoja-cabecera">
+      <h2 id="h-ver"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M8 12.5l2.8 2.8L16.5 9.5" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>
+        4 · Veredicto y sello</h2>
+      <span class="stamp stamp-chico" id="stamp-veredicto-tipo">COTEJO CON LA CINTA DEL PERFIL</span>
+    </div>
+
+    <div class="veredicto-cuerpo">
+      <div class="sello-zona">
+        <div class="sello-final" id="sello-final" hidden>INFORME APROBADO</div>
+        <div class="sello-final sello-rojo" id="sello-reabierto" hidden>CASO REABIERTO</div>
+      </div>
+      <div class="veredicto-texto" id="veredicto-texto"></div>
+      <div class="firmas">
+        <div class="firma-linea"><span>Perito en prácticas</span></div>
+        <div class="firma-linea"><span>Jefatura de Reconstrucción</span></div>
+      </div>
+      <div class="veredicto-acciones">
+        <button class="btn btn-reabrir" id="btn-reabrir">
+          <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12a7 7 0 1 0 2.05-4.95" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M4.5 4.5v4h4" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>
+          Reabrir expediente con nuevos datos
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <footer class="carpeta-pie">
+    <span>El Complejo de Newton · Unidad de Reconstrucción · expedientes autocontenidos</span>
+    <span>g = 9,8 m/s² · la física auditada manda</span>
+  </footer>
+</main>
+
+<div class="aviso-flotante" id="toast" role="status" aria-live="polite"></div>
+
+<script src="caso07.js"></script>
+</body>
+</html>
