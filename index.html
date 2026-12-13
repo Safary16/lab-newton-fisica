@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- Laboratorio de Newton v2 · bundle offline generado 2026-12-12 · 21 módulos + 16 salas · sin dependencias externas -->
+<!-- Laboratorio de Newton v2 · bundle offline generado 2026-12-13 · 21 módulos + 16 salas · sin dependencias externas -->
 
 <html lang="es">
 <head>
@@ -3548,10 +3548,14 @@ function unidadHTML() {
         tituloLargo: "La curva de la Alameda", falta: false, estado: "LISTO PARA PERITAJE",
         desc: "Derrape en curva peraltada bajo lluvia en la Alameda. Dos huellas de frenado cruzan el pavimento mojado: peralte, radio y huellas son la evidencia.",
         chips: ["U5–U8", "curva peraltada", "trabajo del roce", "informe PEP"] })}
-      ${casillero({ nro: "02", href: "expedientes/caso02.html", titulo: "El lazo que falló",
+      ${casillero({ nro: "02", href: "expedientes/caso02/caso02.html", titulo: "El lazo que falló",
         tituloLargo: "El lazo que falló", falta: false, estado: "LISTO PARA PERITAJE",
         desc: "Feria nocturna: un lazo de montaña rusa falló justo en el tope. Energía y condición de contacto, reconstruidas desde la evidencia del recinto.",
         chips: ["U7–U8", "lazo vertical", "energía", "informe PEP"] })}
+      ${casillero({ nro: "03", href: "expedientes/caso03/caso03.html", titulo: "La grúa del muelle",
+        tituloLargo: "La grúa del muelle", falta: false, estado: "LISTO PARA PERITAJE",
+        desc: "Muelle nocturno: la grúa pórtico se volcó al izar el contenedor con la pluma al tope. El borde de volcamiento, la pluma y el contrapeso son la evidencia.",
+        chips: ["U2 · U11", "torque", "borde de volcamiento", "informe PEP"] })}
     </div>
     <p class="ur-pie">Los expedientes usan la física auditada de las salas y los problemas generativos del Taller.
       El caso que esté en diligencia se abre apenas llegue al archivo.</p>
@@ -10986,7 +10990,7 @@ LAB.register({
 </script>
 <script>
 /* ─── js/taller/banco_energia.js ─── */
-/* Taller de examen · banco «Trabajo y energía» (U6–U8): 8 problemas generativos.
+/* Taller de examen · banco «Trabajo y energía» (U6–U8): 3 problemas generativos.
    Contrato: tools/TALLER_CONTRATO.md · verificación independiente: tools/verif_banco_energia.py */
 (function () {
   'use strict';
@@ -11472,7 +11476,7 @@ LAB.register({
         E_initial = m * 9.8 * h;
         E_final = E_initial + W_roce;
       }
-      var k = Math.min(2000, Math.max(200, 100 * Math.round(2 * E_final / (0.3 * 0.3) / 100)));
+      var k = Math.min(32000, Math.max(400, 100 * Math.round(2 * E_final / (0.3 * 0.3) / 100)));
       var x = Math.sqrt(2 * E_final / k);
       return {
         enunciado: 'Un bloque de ' + K.num(m, 1) + ' kg desliza por una superficie horizontal con roce (μk = ' + K.fix(mu, 2) + ') y choca con un resorte de constante k = ' +
@@ -11529,7 +11533,7 @@ LAB.register({
         h = d * s, N = m * 9.8 * c, f = mu * N, W_roce = -f * d;
         E_initial = m * 9.8 * h, E_final = E_initial + W_roce;
       }
-      var k = Math.min(2000, Math.max(200, 100 * Math.round(2 * E_final / (0.3 * 0.3) / 100)));
+      var k = Math.min(32000, Math.max(400, 100 * Math.round(2 * E_final / (0.3 * 0.3) / 100)));
       var x = Math.sqrt(2 * E_final / k);
       var dr = E_final / (m * 9.8 * (s + mu * c));
       return {
@@ -11572,8 +11576,7 @@ LAB.register({
    Contrato: tools/TALLER_CONTRATO.md · verificación independiente: tools/verif_banco_momentum.py
    Una sola IIFE (el portal ya declara globales como G, deg, rad, fmt, text, C).
    Ids: mom-impulso-rebote · mom-airbag · mom-bate-triangular · mom-choque-plastico-roce ·
-        mom-pendulo-balistico · mom-choque-elastico · mom-retroceso · mom-explosion-plano ·
-        mom-centro-masa-sistema */
+        mom-pendulo-balistico · mom-choque-elastico */
 (function () {
   'use strict';
   var K = window.TallerKit, B = window.TALLER_BANCO;
@@ -11899,8 +11902,8 @@ LAB.register({
 <script>
 /* ─── js/taller/banco_rotacion.js ─── */
 /* Taller de examen · banco de ROTACIÓN y MOMENTO ANGULAR (U11–U12 de la Ruta · Física I USACH, PEP 2).
-   Ocho problemas generativos: cinemática angular, freno con roce, polea masiva, Atwood con polea masiva,
-   rodadura por un plano, patinadora (L = cte), disco sobre disco y volante (energía y potencia).
+   Cinco problemas generativos: polea masiva, Atwood con polea masiva,
+   rodadura por un plano, patinadora (L = cte) y volante (energía y potencia).
    Momentos de inercia usados (se declaran siempre en el enunciado): disco/cilindro macizo ½·M·R²,
    esfera maciza (2/5)·M·R², aro M·R². Contrato: tools/TALLER_CONTRATO.md ·
    Verificación independiente: tools/verif_banco_rotacion.py */
