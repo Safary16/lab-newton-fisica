@@ -194,13 +194,13 @@
         Considere <strong>g = 9,8 m/s²</strong> y redacte su informe en <strong>m/s</strong> y
         <strong>m</strong> salvo conversión explícita. Consignas:</p>
         <div class="pep-datos">
-          <span class="estiqueta">Diligencias medidas por el perito</span>
+          <span class="etiqueta">Diligencias medidas por el perito</span>
           <ul>
             <li>Largo de las huellas de frenada (O→A): <strong id="p-d">—</strong></li>
             <li>Ángulo de la pendiente respecto del horizontal: <strong id="p-th">—</strong></li>
             <li>Caída vertical entre el inicio de las huellas y la detención (P₁→P₂): <strong id="p-dh">—</strong></li>
           </ul>
-          <span class="estiqueta">Atención</span>
+          <span class="etiqueta">Atención</span>
           <p class="pep-cuidado">El cartel del tramo trae el límite de rapidez en <strong>km/h
           (<span id="p-vlim">—</span>)</strong>; el informe se redacta en <strong>m/s</strong>.
           La masa del cisterna está en el cartel: el operador contó que <strong>«sentí la ola»</strong>
@@ -268,6 +268,13 @@
         <div class="pistas" id="pistas-c" hidden></div>
         <div class="feedback" id="fb-c" role="status"></div>
       </fieldset>
+
+      <div class="ctf" aria-live="polite">
+        <p class="ctf-titulo"><strong>¿Y si…?</strong> Mueva la pendiente y vea cómo cambia la distancia de frenada con la misma rapidez. Es un contrafáctico: no entra en el informe.</p>
+        <label class="ctf-label" for="ctf-th">Pendiente de <span id="ctf-th-v"></span>°</label>
+        <input type="range" id="ctf-th" min="0" max="12" step="1" value="6">
+        <p class="ctf-out" id="ctf-out"></p>
+      </div>
 
       <div class="firmar-zona">
         <button class="btn btn-firmar" id="btn-firmar" disabled>

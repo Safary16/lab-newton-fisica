@@ -41,6 +41,7 @@
    ===================================================================== */
 (function () {
   'use strict';
+  var OK_ICO = '<svg class="ok-ico" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 6.5l2.6 2.5L10 3.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   var G = 9.8;
 
   /* ---------------- mini kit determinista (semilla) ---------------- */
@@ -302,19 +303,22 @@
   }
 
   function dibujarDCL(st) {
-    /* DCL de la maza en el instante t: peso, tensión y la tangencial restauradora */
+    /* DCL de la maza en el instante t. Pantalla: el eje queda ARRIBA de la maza.
+       Escala: peso M·g = 30 px; tensión T = M·(g·cos θ + v²/L); tangencial M·g·sen θ.
+       Sentidos: peso ↓ · tensión HACIA el eje (↑) · restauradora hacia la vertical. */
     var pm = px(pendXY(st.th));
-    var mg = C.M * G;
+    var a = rad(st.th), mg = C.M * G;
+    var v = C.L * rad(st.om);                              // rapidez de la maza, v = L·ω (m/s)
+    var T = C.M * (G * Math.cos(a) + v * v / C.L);         // tensión (N)
+    var k = 30 / mg;                                       // px por newton
     flecha(pm.x, pm.y, pm.x, pm.y + 30, '#ff7d7d', 'M·g = ' + sig(mg) + ' N');
-    var a = rad(st.th);
-    var tx = 26 * Math.sin(a), ty = -26 * Math.cos(a) * 1;   // tensión hacia el eje
-    flecha(pm.x, pm.y, pm.x - tx, pm.y - ty, '#7ddcff', 'tensión T (hacia el eje)');
-    var tang = mg * Math.sin(a);
-    var gx = -26 * Math.cos(a), gy = -26 * Math.sin(a);
+    flecha(pm.x, pm.y, pm.x - k * T * Math.sin(a), pm.y - k * T * Math.cos(a), '#7ddcff', 'T = ' + sig(T) + ' N (hacia el eje)');
+    var tang = mg * Math.sin(a);                           // restauradora tangencial (N)
     if (Math.abs(deg(a)) > 1) {
-      flecha(pm.x, pm.y, pm.x + Math.sign(-st.th || 1) * gx * 0 + (st.th > 0 ? -Math.abs(gx) * 0.9 : Math.abs(gx) * 0.9), pm.y + gy * 0.6, '#ffd489', 'tangencial restauradora M·g·sen θ = ' + sig(tang) + ' N');
+      // dirección tangencial hacia la vertical: (−cos θ, +sen θ) en pantalla, largo ∝ M·g·sen θ
+      flecha(pm.x, pm.y, pm.x - k * tang * Math.cos(a), pm.y + k * tang * Math.sin(a), '#ffd489', 'restauradora M·g·sen θ = ' + sig(tang) + ' N');
     }
-    texto('DCL: la restauradora vuelve a la vertical · el armario NO empuja', pm.x + 40, pm.y - 34, 'rgba(255,210,137,.75)', 9);
+    texto('DCL · peso ↓ · tensión hacia el eje · restauradora hacia la vertical · el armario NO empuja', 12, 20, 'rgba(255,210,137,.85)', 9);
   }
 
   /* ---- panel del alzado del péndulo: transportador ---- */
@@ -450,14 +454,14 @@
       { v: (1 / 3) * M * Lm * Lm, txt: 'Usaste (1/3)·M·L² para la MAZA: esa fórmula corresponde a una VARILLA que gira por su extremo. La maza (r ≪ L) es masa puntual en la punta y aporta M·L².' },
       { v: (1 / 3) * (m + M) * Lm * Lm, txt: 'Trataste todo el sistema como una varilla homogénea: la masa de la maza está CONCENTRADA en la punta, no repartida: va M·L², no (1/3)·M·L².' },
       { v: (1 / 3) * m * Lm * Lm + M * (Lm / 2) * (Lm / 2), txt: 'Ese es el I′ del contrafáctico de (c2): aquí la maza está en la PUNTA (distancia L del eje), no a media varilla.' },
-      { v: m * Lm * Lm / 2 + M * Lm * Lm, txt: 'La varilla homogénea aporta I_cm + m·d² = (1/12)m·L² + m·(L/2)² = (1/3)·m·L² respecto del extremo… tu primer término quedó a medias.' }
+      { v: (1 / 12) * m * Lm * Lm + M * Lm * Lm, txt: 'Olvidaste el teorema de Steiner: (1/12)·m·L² es el momento de inercia de la varilla respecto de su CENTRO. Para el eje en el extremo hay que sumar m·(L/2)²: I_varilla = (1/12)·m·L² + m·(L/2)² = (1/3)·m·L². Sin ese término el I sale demasiado chico.' }
     ];
     if (parte === 'b') return [
       { v: 2 * Math.PI * Math.sqrt(I_tot(m, M, Lm) / ((m + M) * G * Lm)), txt: 'Pusiste h_cm = L: el centro de mases del CONJUNTO es ponderado (la varilla pesa a L/2 y la maza a L): h_cm = (m·L/2 + M·L)/(m+M) = ' + num(hm, 1) + ' m.' },
       { v: 2 * Math.PI * Math.sqrt(Lm / G), txt: 'Trataste el péndulo como SIMPLE colgado de la maza (T = 2π√(L/g)): aquí el sistema es un PÉNDULO FÍSICO: entra el momento de inercia compuesto de varilla + maza girando juntas.' },
       { v: 1 / E.b, txt: 'Esa es la FRECUENCIA f = 1/T. El informe pide el PERIODO T: el tiempo de una oscilación completa.' },
       { v: Math.sqrt(I_tot(m, M, Lm) / ((m + M) * G * hm)), txt: 'Te faltó el 2π del periodo: T = 2π·√(I / ((m+M)·g·h_cm)), no solo la raíz.' },
-      { v: 2 * Math.PI * Math.sqrt(M * Lm * Lm / ((m + M) * G * hm)), txt: 'El I del periodo es el COMPUESTO varilla + maza: I = (1/3)·m·L² + M·L² = ' + sig(E.a) + ' kg·m² — tu I dejó fuera a la varilla.' }
+      { v: 2 * Math.PI * Math.sqrt(M * Lm * Lm / ((m + M) * G * hm)), txt: 'El I del periodo es el COMPUESTO varilla + maza: I = (1/3)·m·L² + M·L² = ' + sig(E.a) + ' kg·m² — su I dejó fuera a la varilla.' }
     ];
     if (parte === 'c1') return [
       { v: Math.sqrt(2 * (m + M) * G * hm * (1 - Math.cos(tm)) / I_tot(m, M, Lm)), txt: 'Esa es la rapidez ANGULAR ω. La rapidez de la maza es la del arco de radio L: v = ω·L.' },
@@ -491,9 +495,9 @@
       'Con L = ' + Lm + ' m: I = (1/3)·' + mS + '·' + Lm + '² + ' + MS + '·' + Lm + '² = ' + sig(E.a) + ' kg·m².'
     ];
     if (parte === 'b') return [
-      'Modelo: péndulo físico en pequeñas oscilaciones. Su periodo se juega entre el I del sistema y la ubicación de su centro de mases: nadas contra tu propio peso.',
+      'Modelo: péndulo físico en pequeñas oscilaciones. Su periodo depende del momento de inercia I del sistema y de la ubicación h_cm de su centro de mases, que NO es el largo L de la varilla.',
       'Ecuación: T = 2π·√(I / ((m+M)·g·h_cm)), con I el COMPUESTO de la parte (a) y h_cm el centro de mases PONDERADO pintado por el relojero.',
-      'Cuidado con la trampa clásica: h_cm ≠ L — la varilla pesa a L/2. Su medición pintada es h_cm = ' + hm + ' m (chequeo: ' + hm + ' cae entre L/2 = ' + num(med.R / 2, 1) + ' y L = ' + Lm + ' m ✔).',
+      'Cuidado con la trampa clásica: h_cm ≠ L — la varilla pesa a L/2. Su medición pintada es h_cm = ' + hm + ' m (chequeo: ' + hm + ' cae entre L/2 = ' + num(med.R / 2, 1) + ' y L = ' + Lm + ' m ' + OK_ICO + ').',
       'Con I = ' + sig(E.a) + ' kg·m² y h_cm = ' + hm + ' m: T = 2π·√(' + sig(E.a) + ' / ((' + mS + '+' + MS + ')·9,8·' + hm + ')) = ' + sig(E.b) + ' s.'
     ];
     return [
@@ -519,8 +523,8 @@
     if (correcto(parte)) {
       resuelto[parte] = true;
       var extra = parte === 'c'
-        ? ' ✓ (i) v_maza ' + num(E.c1, 3) + ' m/s · (ii) T′ ' + num(E.c2, 3) + ' s'
-        : ' ✓ ' + num(E[parte], 3) + (parte === 'a' ? ' kg·m²' : ' s') + ' · correcto al intento ' + intentos[parte];
+        ? ' ' + OK_ICO + ' (i) v_maza ' + num(E.c1, 3) + ' m/s · (ii) T′ ' + num(E.c2, 3) + ' s'
+        : ' ' + OK_ICO + ' ' + num(E[parte], 3) + (parte === 'a' ? ' kg·m²' : ' s') + ' · correcto al intento ' + intentos[parte];
       fb.innerHTML = '<strong>Correcto.</strong>' + extra;
       fb.style.color = '#57e0c8';
       if (parte === 'a') $('in-b').disabled = false;
@@ -555,9 +559,9 @@
   function firmar() {
     var secV = $('sec-veredicto'); secV.hidden = false;
     var filas = [
-      ['Largo L del péndulo', med.R, C.L, ' m'],
-      ['Ángulo máximo θ_max', med.th, C.th, '°'],
-      ['Distancia pintada h_cm', med.d, C.hc, ' m']
+      ['Largo L del péndulo', med.R, C.L, ' m', 'L entra al cuadrado en I y en h_cm: el error se propaga a (a) I, a (b) T y a (c) v y T′.'],
+      ['Ángulo máximo θ_max', med.th, C.th, '°', 'θ_max solo entra en la caída Δh y en ω: el error cae en (c)(i) v, no en I ni en T (pequeñas oscilaciones).'],
+      ['Distancia pintada h_cm', med.d, C.hc, ' m', 'h_cm está en el denominador de T y en Δh: el error afecta a (b) T y a (c)(i) v.']
     ];
     var todoBien = true, txt = '<p><strong>Cotejo con las marcas pintadas del relojero.</strong> Sus diligencias frente a la medición oficial de la escena:</p><ul>';
     filas.forEach(function (f) {
@@ -565,7 +569,7 @@
       var bien = desv <= 0.05;
       if (!bien) todoBien = false;
       txt += '<li>' + f[0] + ': usted ' + num(f[1], 1) + f[3] + ' · oficial ' + num(f[2], 1) + f[3] +
-        ' — <strong>' + (bien ? 'coincide' : 'discrepa') + '</strong> (' + num(desv * 100, 1) + ' %)</li>';
+        ' — <strong>' + (bien ? 'coincide' : 'discrepa') + '</strong> (' + num(desv * 100, 1) + ' %)' + (bien ? '' : '. <em>Dónde se equivocó:</em> ' + f[4]) + '</li>';
     });
     txt += '</ul>';
     txt += '<p><strong>Lo que pasó.</strong> El soporte cedió y el péndulo se soltó con θ_max = ' + num(C.th, 0) +
@@ -590,6 +594,7 @@
   function nuevoExpediente() {
     gen++; t = 0; jugando = false; iconosPlay();
     C = generarCaso((Date.now() ^ (gen * 2654435761)) >>> 0);
+    actualizarCtf();
     med = { R: null, th: null, d: null };
     intentos = { a: 0, b: 0, c: 0 };
     resuelto = { a: false, b: false, c: false };
@@ -697,8 +702,22 @@
     return m2 ? (parseInt(m2[1], 10) >>> 0) : ((Date.now() & 0xffffffff) >>> 0);
   }
 
+  /* ---- ¿y si…?: contrafáctico en vivo (no entra en el informe) ---- */
+  function actualizarCtf() {
+    var sl = $('ctf-x'); if (!sl || !C) return;
+    var pct = parseFloat(sl.value), x = pct / 100, L = C.L, m = C.m, M = C.M;
+    var Ix = m * L * L / 3 + M * Math.pow(x * L, 2);            // maza a x·L del eje
+    var hx = (m * L / 2 + M * x * L) / (m + M);                  // centro de mases del conjunto
+    var Tx = 2 * Math.PI * Math.sqrt(Ix / ((m + M) * G * hx));
+    var dT = Tx - C.T;
+    $('ctf-x-v').textContent = num(pct, 0) + ' %';
+    $('ctf-out').innerHTML = 'I = ' + sig(Ix) + ' kg·m² · h_cm = ' + num(hx, 2) + ' m · <strong>T = ' + sig(Tx) + ' s</strong>' +
+      (Math.abs(dT) < 0.005 ? ' (igual al periodo original)' : ' · Δ = ' + (dT > 0 ? '+' : '') + sig(dT) + ' s respecto de T = ' + sig(C.T) + ' s');
+  }
+
   function init() {
     cv = $('cv'); ctx = cv.getContext('2d');
+    var slCtf = $('ctf-x'); if (slCtf) slCtf.addEventListener('input', actualizarCtf);
     function medirLienzo() {
       dpr = Math.min(2, window.devicePixelRatio || 1);
       W = cv.clientWidth; H = Math.max(340, Math.min(450, Math.round(W * 0.55)));

@@ -450,21 +450,21 @@
   }
   function erroresDe(parte, E) {
     if (parte === 'a') return [
-      { v: G * med.R, t: 'Te faltó la raíz: g·R = ' + num(G * med.R, 0) + ' es v². En el tope: N + m·g = m·v²/R con N = 0 → v = √(g·R).' },
-      { v: Math.sqrt(2 * G * med.R), t: 'Usaste la energía de una caída (√(2g·R)). Aquí la condición es del equilibrio radial en el tope: N + m·g = m·v²/R → v = √(g·R).' },
-      { v: Math.sqrt(G * 2 * med.R), t: 'Tomaste el diámetro del lazo (2R) en vez del radio R en la condición del tope.' },
-      { v: E.a * 3.6, t: 'Diste la rapidez en km/h. El informe se redacta en m/s.' }
+      { v: G * med.R, t: 'Le faltó la raíz: g·R = ' + num(G * med.R, 0) + ' es v². En el tope: N + m·g = m·v²/R con N = 0 → v = √(g·R).' },
+      { v: Math.sqrt(2 * G * med.R), t: 'Usó la energía de una caída (√(2g·R)). Aquí la condición es del equilibrio radial en el tope: N + m·g = m·v²/R → v = √(g·R).' },
+      { v: Math.sqrt(G * 2 * med.R), t: 'Tomó el diámetro del lazo (2R) en vez del radio R en la condición del tope.' },
+      { v: E.a * 3.6, t: 'Entregó la rapidez en km/h. El informe se redacta en m/s.' }
     ];
     if (parte === 'b') return [
       { v: 2.5 * med.R, t: 'Esa es sin la disipación de los rieles. Con mojado: 0,85·m·g·h = m·g·2R + ½·m·v² y v² = g·R → h = 2,5·R/0,85 (hay que DIVIDIR: se necesita más altura).' },
-      { v: 2.5 * med.R * 0.85, t: 'Multiplicaste por 0,85. Como los rieles disipan, la suelta necesita MÁS altura, no menos: h = 2,5·R/0,85.' },
-      { v: 2 * med.R, t: 'Te falta la energía cinética mínima del tope (½·m·v² con v² = g·R). Con ella: h = 2,5·R.' },
+      { v: 2.5 * med.R * 0.85, t: 'Multiplicó por 0,85. Como los rieles disipan, la suelta necesita MÁS altura, no menos: h = 2,5·R/0,85.' },
+      { v: 2 * med.R, t: 'Le falta la energía cinética mínima del tope (½·m·v² con v² = g·R). Con ella: h = 2,5·R.' },
       { v: E.b * 3.6, t: 'Eso es una rapidez en km/h; aquí se pide una altura en metros.' }
     ];
     return [
-      { v: E.b + med.d, t: 'Sumaste las alturas; el faltante es mínimo − medida: ' + num(E.c1, 2) + ' m.' },
-      { v: med.d - E.b, t: 'Invertiste la resta (te dio negativo). El faltante es h_mín − h_medida = ' + num(E.c1, 2) + ' m.' },
-      { v: 2.5 * med.R - med.d, t: 'Tomaste la altura mínima de rieles SANOS (sin disipación) — esa es la pregunta (ii).' },
+      { v: E.b + med.d, t: 'Sumó las alturas; el faltante es mínimo − medida: ' + num(E.c1, 2) + ' m.' },
+      { v: med.d - E.b, t: 'Invirtió la resta (le dio negativo). El faltante es h_mín − h_medida = ' + num(E.c1, 2) + ' m.' },
+      { v: 2.5 * med.R - med.d, t: 'Tomó la altura mínima de rieles SANOS (sin disipación) — esa es la pregunta (ii).' },
       { v: E.c2, t: 'Esa es la altura mínima sin disipación (parte ii). La (i) pide cuánto FALTÓ con los rieles mojados.' }
     ];
   }
@@ -545,6 +545,43 @@
   }
 
   /* ---------------- firma y veredicto ---------------- */
+  /* A6 · dónde se desvió: efecto AISLADO de cada diligencia discrepante sobre (a)/(b)/(c).
+     Recalcula con el mismo esperados() del motor, dejando las otras diligencias en su valor oficial. */
+  function esperadosCon(R, th, d) { var m0 = med; med = { R: R, th: th, d: d }; var E = esperados(); med = m0; return E; }
+  /* ---- ¿y si…?: disipación k de los rieles en vivo (A8; contrafáctico, no entra en el informe) ---- */
+  function actualizarCtf() {
+    var sl = $('ctf-k'); if (!sl || !C) return;
+    var k = parseFloat(sl.value) / 100, kR = 0.15;             // kR: disipación del caso (rieles mojados)
+    var hMin = 2.5 * C.R / (1 - k), hMinR = 2.5 * C.R / (1 - kR), dH = hMin - hMinR;
+    $('ctf-k-v').textContent = num(k * 100, 0) + ' %';
+    $('ctf-out').innerHTML = 'Altura mínima para completar el lazo = ' + num(hMin, 2) + ' m (suelta del caso: ' + num(C.h, 2) + ' m) · <strong>' +
+      (C.h >= hMin ? 'completa el lazo' : 'se desprende del riel en el tope') + '</strong> · Δ vs real = ' +
+      (dH >= 0 ? '+' : '') + num(dH, 2) + ' m.';
+  }
+
+  function fmt(x) { var s = num(Number(x.toPrecision(4)), 4), p = s.split(','); p[0] = p[0].replace(/\B(?=(\d{3})+(?!\d))/g, '.'); return p.join(','); }
+  function desvioTexto(filas, claves) {
+    var DONDE = {"R": "la cinta O→A no cubre el radio real del lazo: el puesto quedó desplazado sobre el alzado", "d": "el puesto de suelta se marcó a otra altura: el carro no se midió desde la plataforma", "th": "el transportador no se alineó con la rampa de subida"};
+    var of = {}, us = {};
+    filas.forEach(function (f, i) { of[claves[i]] = f[2]; us[claves[i]] = f[1]; });
+    var E0 = esperadosCon(of.R, of.th, of.d);
+    var partes = [['a', 'parte (a)'], ['b', 'parte (b)'], ['c1', 'parte (c)(i)'], ['c2', 'parte (c)(ii)']].filter(function (p) { return E0[p[0]] !== undefined; });
+    var out = '';
+    filas.forEach(function (f, i) {
+      var k = claves[i];
+      if (Math.abs(f[1] - f[2]) / f[2] <= 0.05) return;
+      var sol = { R: of.R, th: of.th, d: of.d }; sol[k] = us[k];
+      var E1 = esperadosCon(sol.R, sol.th, sol.d);
+      var lista = partes.map(function (p) {
+        var dif = (E1[p[0]] - E0[p[0]]) / E0[p[0]] * 100;
+        if (Math.abs(dif) < 0.05) return p[1] + ': sin efecto';
+        return p[1] + ': ' + fmt(E1[p[0]]) + ' en vez de ' + fmt(E0[p[0]]) + ' (' + (dif >= 0 ? '+' : '') + num(dif, 1) + ' %)';
+      }).join('; ');
+      out += '<li><strong>' + f[0] + '</strong> — causa probable: ' + DONDE[k] + '. Efecto aislado: ' + lista + '.</li>';
+    });
+    if (!out) return '';
+    return '<p><strong>Dónde se desvió.</strong> Cada diligencia discrepante, con las demás en su valor oficial:</p><ul>' + out + '</ul>';
+  }
   function firmar() {
     var secV = $('sec-veredicto'); secV.hidden = false;
     var filas = [['Radio R', med.R, C.R, ' m'], ['Altura de lanzamiento', med.d, C.h, ' m'], ['Ángulo de la rampa', med.th, C.th, '°']];
@@ -557,6 +594,7 @@
         ' — <strong>' + (bien ? 'coincide' : 'discrepa') + '</strong> (' + num(desv * 100, 1) + ' %)</li>';
     });
     txt += '</ul>';
+    txt += desvioTexto(filas, ['R','d','th']);
     txt += '<p><strong>Lo que pasó.</strong> El carrito se soltó desde ' + num(C.h, 1) + ' m (' + num(C.xa, 0) + ' m al oeste del pie de la rampa). ' +
       'Con los rieles mojados, la altura mínima para completar el lazo era ' + num(C.base.hMinMojado, 1) + ' m: el carrito NO la alcanzó. ' +
       'Perdió contacto con el riel a ' + deg(C.phiStar).toFixed(0) + '° antes del tope (ese es el instante crítico t₁ del barril: N pasó a 0) y voló ' +
@@ -596,6 +634,8 @@
     $('in-b').disabled = true; $('in-c1').disabled = true; $('in-c2').disabled = true;
     $('btn-firmar').disabled = true;
     $('sec-veredicto').hidden = true;
+    if ($('ctf-k')) $('ctf-k').value = 15;
+    actualizarCtf();
     pintarLecturas(); dibujar();
   }
 
@@ -608,7 +648,7 @@
     if (herramienta === 'cinta') { cinta = null; $('her-ayuda').textContent = 'Cinta: toque un puesto topográfico (O, A, P₁, P₂) y arrastre hasta otro; al soltar se registra la diligencia.'; }
     else if (herramienta === 'transportador') { trans = { brazo: 180 }; if (typeof dibujar === 'function') dibujar(); $('her-ayuda').textContent = 'Transportador: en el alzado B–B, arrastre el brazo amarillo hasta alinearse con la rampa. Al acercarse, se engancha y registra θ.'; }
     else if (herramienta === 'sensor') { $('her-ayuda').textContent = 'Sensor: haga clic sobre el carrito para ver el DCL del instante elegido con el barril.'; }
-    else $('her-ayuda').textContent = 'Elige un instrumento y arrástralo sobre el alzado. Los imanes lo enganchan a los puestos topográficos.';
+    else $('her-ayuda').textContent = 'Elija un instrumento y arrástrelo sobre el alzado. Los imanes lo enganchan a los puestos topográficos.';
   }
   function posEnCanvas(ev) {
     var r = cv.getBoundingClientRect();
@@ -716,9 +756,12 @@
       b.addEventListener('click', function () { pista(b.getAttribute('data-parte')); });
     });
     $('btn-firmar').addEventListener('click', firmar);
+    var slCtf = $('ctf-k'); if (slCtf) slCtf.addEventListener('input', actualizarCtf);
     $('btn-reabrir').addEventListener('click', nuevoExpediente);
 
     C = generarCaso((Date.now() & 0xffffffff) >>> 0);
+    if ($('ctf-k')) $('ctf-k').value = 15;
+    actualizarCtf();
     $('ficha-masa').textContent = num(C.m, 0) + ' kg';
     medirLienzo();
   }

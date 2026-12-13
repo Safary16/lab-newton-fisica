@@ -18,14 +18,17 @@
    · Carrera hasta el amortiguador (medida s, la cinta O→A, sobre la guía):
        v² = 2·a·s     (cinemática de MRUA desde el reposo)
    · Parada en el amortiguador, compresión medida Δ (P₁→P₂ entre marcas de
-     pintura). Teorema trabajo–energía sobre el golpe:
-       F_media·Δ = ½·(m₁ + m₂)·v²  →  F_media = (m₁ + m₂)·a·s / Δ
-     (es también (masa total)·(deceleración media), coherente).
+     pintura). Mientras frena, el contrapeso SIGUE trabajando a favor del
+     movimiento (su componente g·cos θ). Trabajo–energía sobre el golpe, con
+     D = (m₂ − m₁)·g·cos θ (trabajo motor del peso por metro de compresión):
+       F_media·Δ = ½·(m₁ + m₂)·v² + D·Δ
+       F_media = (m₁ + m₂)·a·s / Δ + D = D·(s + Δ)/Δ      (porque (m₁+m₂)·a = D)
+     Omitir D subestima F en un factor (1 + Δ/s): error P0 corregido 13-12.
    · Contrafáctico del informe — contrapeso 20 % MAYOR (m₂' = 1,2·m₂):
-       a' = (m₂' − m₁)·g·cos θ / (m₁ + m₂')  y  F' = (m₁ + m₂')·a'·s / Δ.
-     Con nuestras generaciones F' siempre supera el F de diseño del
-     amortiguador (por eso el veredicto cae como martillo): la pendiente
-     (1+1,2r)(1,2r−1)/((1+r)(r−1)) en r = m₂/m₁ ∈ [1,15; 1,45] va de ≈1,8 a 2,8.
+       a' = (m₂' − m₁)·g·cos θ / (m₁ + m₂')  y  F' = (m₁ + m₂')·a'·s / Δ + D'.
+     F'/F = D'/D = (1,2r − 1)/(r − 1) con r = m₂/m₁ ∈ [1,15; 1,45]: va de
+     ≈2,5 a ≈1,6. Como el diseño del amortiguador es ≤ 1,35·F, F' siempre
+     lo supera: por eso el veredicto cae como martillo.
    ===================================================================== */
 (function () {
   'use strict';
@@ -74,10 +77,12 @@
     var t1 = Math.sqrt(2 * s / a);                    // impacto
     var vImp = a * t1;
     var t2 = 2 * Delta / vImp;                        // parada sobre Δ (deceleración media)
-    var F = (m1 + m2) * a * s / Delta;                // fuerza media absorbida (N)
+    var Dm = (m2 - m1) * G * Math.cos(rad(th));       // trabajo motor del peso por metro de compresión (N)
+    var F = (m1 + m2) * a * s / Delta + Dm;           // fuerza media absorbida (N): trabajo–energía con el peso
     var m2p = m2 * 1.2;                               // contrafáctico: +20 % de contrapeso
     var ap = ace(m1, m2p);
-    var Fp = (m1 + m2p) * ap * s / Delta;
+    var Dp = (m2p - m1) * G * Math.cos(rad(th));
+    var Fp = (m1 + m2p) * ap * s / Delta + Dp;
     var Fdis = Math.round(F * rango(r, 1.15, 1.35, 0.05) / 50) * 50;   // diseño del amortiguador
     var T = t1 + t2 + 1.0;
     return {
@@ -360,29 +365,43 @@
     var cs = Math.cos(rad(med.th));
     var a = (C.m2 - C.m1) * G * cs / (C.m1 + C.m2);
     var b = Math.sqrt(2 * a * med.R);
-    var c1 = (C.m1 + C.m2) * a * med.R / med.d;
+    var c1 = (C.m1 + C.m2) * a * med.R / med.d + (C.m2 - C.m1) * G * cs;
     var ap = (C.m2p - C.m1) * G * cs / (C.m1 + C.m2p);
-    var c2 = (C.m1 + C.m2p) * ap * med.R / med.d;
+    var c2 = (C.m1 + C.m2p) * ap * med.R / med.d + (C.m2p - C.m1) * G * cs;
     return { a: a, b: b, c1: c1, c2: c2 };
   }
+  /* ---- ¿y si…?: masa del contrapeso en vivo (A8; contrafáctico, no entra en el informe) ---- */
+  function actualizarCtf() {
+    var sl = $('ctf-m2'); if (!sl || !C) return;
+    var mP = C.m2 * parseFloat(sl.value) / 100, cs = Math.cos(rad(C.th));
+    var ap = (mP - C.m1) * G * cs / (C.m1 + mP);
+    var Fp = (C.m1 + mP) * ap * C.s / C.Delta + (mP - C.m1) * G * cs;
+    var dF = Fp - C.F, sup = Fp > C.Fdis;
+    $('ctf-m2-v').textContent = num(mP, 0);
+    $('ctf-out').innerHTML = 'a = ' + num(ap, 2) + ' m/s² · <strong>F = ' + fmt(Fp) + ' N</strong> (diseño ≤ ' + fmt(C.Fdis) + ' N) · Δ vs real = ' +
+      (dF >= 0 ? '+' : '') + fmt(dF) + ' N (' + (dF >= 0 ? '+' : '') + num(100 * dF / C.F, 1) + ' %). ' +
+      (sup ? '<strong>Supera el diseño.</strong>' : 'Dentro del diseño.');
+  }
+
   function erroresDe(parte, E) {
     var cs = Math.cos(rad(med.th)), sn = Math.sin(rad(med.th));
     if (parte === 'a') return [
-      { v: G * cs, txt: 'Arrancaste con g·cos θ sin el balance de masas. El contrapeso tira en contra: a = (m₂ − m₁)·g·cos θ/(m₁ + m₂) = ' + sig(E.a) + ' m/s².' },
-      { v: (C.m2 - C.m1) * G * cs / C.m1, txt: 'Dividiste solo entre la masa de la cabina: acelera TODO el sistema (cabina, carga Y contrapeso): a = (m₂ − m₁)·g·cos θ/(m₁ + m₂).' },
-      { v: (C.m2 - C.m1) * G / (C.m1 + C.m2), txt: 'Olvidaste el cos θ de la guía inclinada: solo la componente paralela a la guía empuja. La otra la soporta la guía (N = m·g·sen θ).' },
+      { v: G * cs, txt: 'Arrancó con g·cos θ sin el balance de masas. El contrapeso tira en contra: a = (m₂ − m₁)·g·cos θ/(m₁ + m₂) = ' + sig(E.a) + ' m/s².' },
+      { v: (C.m2 - C.m1) * G * cs / C.m1, txt: 'Dividió solo entre la masa de la cabina: acelera TODO el sistema (cabina, carga Y contrapeso): a = (m₂ − m₁)·g·cos θ/(m₁ + m₂).' },
+      { v: (C.m2 - C.m1) * G / (C.m1 + C.m2), txt: 'Olvidó el cos θ de la guía inclinada: solo la componente paralela a la guía empuja. La otra la soporta la guía (N = m·g·sen θ).' },
       { v: E.a * 3.6, txt: 'Eso convierte rapideces, no aceleraciones: la respuesta va en m/s².' }
     ];
     if (parte === 'b') return [
-      { v: Math.sqrt(2 * G * med.R), txt: 'Usaste caída libre (v² = 2·g·s): aquí no cae nada, el contrapeso MODERA el ascenso. Con la aceleración de (a): v² = 2·a·s.' },
-      { v: Math.sqrt(E.a * med.R), txt: 'Te faltó el 2 de la cinemática: v² = 2·a·s.' },
+      { v: Math.sqrt(2 * G * med.R), txt: 'Usó caída libre (v² = 2·g·s): aquí no cae nada, el contrapeso MODERA el ascenso. Con la aceleración de (a): v² = 2·a·s.' },
+      { v: Math.sqrt(E.a * med.R), txt: 'Le faltó el 2 de la cinemática: v² = 2·a·s.' },
       { v: E.b * 3.6, txt: 'Velocímetro en km/h: convierta a m/s (÷3,6).' },
-      { v: E.b / 3.6, txt: 'Convertiste al revés: ya estás en el SI.' }
+      { v: E.b / 3.6, txt: 'Convirtió al revés: ya está en el SI.' }
     ];
     return [
-      { v: (C.m1 + C.m2) * G, txt: 'Ese es el peso estático (m·g). El amortiguador frena un GOLPE: con trabajo–energía sobre Δ, F_media = ½·(m₁+m₂)·v²/Δ = ' + sig(E.c1) + ' N.' },
-      { v: 0.5 * (C.m1 + C.m2) * E.b * E.b, txt: 'Confundiste energía cinética con fuerza: esa es ½·m·v² (julios). Divide sobre la compresión Δ para obtener la fuerza media.' },
-      { v: 0.5 * (C.m1 + C.m2) * E.b * E.b * med.d, txt: 'Multiplicaste por Δ en vez de dividir: la fuerza media F_media·Δ = ½·m·v².' },
+      { v: (C.m1 + C.m2) * G, txt: 'Ese es el peso estático (m·g). El amortiguador frena un GOLPE: con trabajo–energía sobre Δ, F_media = ½·(m₁+m₂)·v²/Δ + (m₂−m₁)·g·cos θ = ' + sig(E.c1) + ' N.' },
+      { v: (C.m1 + C.m2) * E.a * med.R / med.d, txt: 'Olvidó el trabajo del contrapeso durante la compresión: mientras el amortiguador frena, el peso sigue empujando a favor (g·cos θ). F_media = (m₁+m₂)·a·s/Δ + (m₂−m₁)·g·cos θ.' },
+      { v: 0.5 * (C.m1 + C.m2) * E.b * E.b, txt: 'Confundió energía cinética con fuerza: esa es ½·m·v² (julios). Divida sobre la compresión Δ para obtener la fuerza media.' },
+      { v: 0.5 * (C.m1 + C.m2) * E.b * E.b * med.d, txt: 'Multiplicó por Δ en vez de dividir: la fuerza media F_media·Δ = ½·m·v².' },
       { v: E.c1, txt: 'Esa es la fuerza del HECHO REAL (parte i). La (ii) pide lo que habría pasado con el contrapeso 20 % mayor (m₂·1,2).' }
     ];
   }
@@ -409,10 +428,10 @@
       'Resultado: v = ' + sig(E.b) + ' m/s.'
     ];
     return [
-      'Modelo: el amortiguador detiene el conjunto sobre la compresión Δ (marcas P₁→P₂): trabajo–energía sobre el golpe.',
-      'Ecuaciones: F_media·Δ = ½·(m₁ + m₂)·v². Para el contrafáctico: repita todo con m₂′ = 1,2·m₂ = ' + num(C.m2p, 0) + ' kg (la aceleración también cambia).',
-      '(i) F_media = ½·' + num(C.m1 + C.m2, 0) + '·' + sig(E.b) + '² / ' + dS + ' = ' + sig(E.c1) + ' N. (ii) F′ = ' + sig(E.c2) + ' N.',
-      'Compare con el diseño del amortiguador (' + num(C.Fdis, 0) + ' N): el golpe real lo aguantó por poco, pero F′ lo supera con creces — con +20 % de contrapeso el tope habría fallado.'
+      'Modelo: el amortiguador detiene el conjunto sobre la compresión Δ (marcas P₁→P₂). Mientras frena, el contrapeso SIGUE trabajando a favor (g·cos θ): trabajo–energía sobre el golpe.',
+      'Ecuaciones: F_media·Δ = ½·(m₁ + m₂)·v² + (m₂ − m₁)·g·cos θ·Δ. Para el contrafáctico: repita todo con m₂′ = 1,2·m₂ = ' + num(C.m2p, 0) + ' kg (la aceleración también cambia).',
+      '(i) F_media = ½·' + num(C.m1 + C.m2, 0) + '·' + sig(E.b) + '² / ' + dS + ' + ' + num(C.m2 - C.m1, 0) + '·9,8·cos ' + thS + '° = ' + sig(E.c1) + ' N. (ii) F′ = ' + sig(E.c2) + ' N.',
+      'Compare con el diseño del amortiguador (' + num(C.Fdis, 0) + ' N): el golpe real quedó dentro de ese diseño, pero F′ lo supera con creces — con +20 % de contrapeso el tope habría fallado.'
     ];
   }
   function entregar(parte) {
@@ -463,9 +482,35 @@
   }
 
   /* ---------------- firma y veredicto ---------------- */
+  /* A6 · dónde se desvió: efecto AISLADO de cada diligencia discrepante sobre (a)/(b)/(c).
+     Recalcula con el mismo esperados() del motor, dejando las otras diligencias en su valor oficial. */
+  function esperadosCon(R, th, d) { var m0 = med; med = { R: R, th: th, d: d }; var E = esperados(); med = m0; return E; }
+  function fmt(x) { var s = num(Number(x.toPrecision(4)), 4), p = s.split(','); p[0] = p[0].replace(/\B(?=(\d{3})+(?!\d))/g, '.'); return p.join(','); }
+  function desvioTexto(filas, claves) {
+    var DONDE = {"R": "la cinta O→A quedó con el puesto de partida o el tope mal imantado", "th": "el transportador no se alineó con la guía inclinada", "d": "las marcas de pintura P₁/P₂ se ubicaron mal sobre el amortiguador"};
+    var of = {}, us = {};
+    filas.forEach(function (f, i) { of[claves[i]] = f[2]; us[claves[i]] = f[1]; });
+    var E0 = esperadosCon(of.R, of.th, of.d);
+    var partes = [['a', 'parte (a)'], ['b', 'parte (b)'], ['c1', 'parte (c)(i)'], ['c2', 'parte (c)(ii)']].filter(function (p) { return E0[p[0]] !== undefined; });
+    var out = '';
+    filas.forEach(function (f, i) {
+      var k = claves[i];
+      if (Math.abs(f[1] - f[2]) / f[2] <= 0.05) return;
+      var sol = { R: of.R, th: of.th, d: of.d }; sol[k] = us[k];
+      var E1 = esperadosCon(sol.R, sol.th, sol.d);
+      var lista = partes.map(function (p) {
+        var dif = (E1[p[0]] - E0[p[0]]) / E0[p[0]] * 100;
+        if (Math.abs(dif) < 0.05) return p[1] + ': sin efecto';
+        return p[1] + ': ' + fmt(E1[p[0]]) + ' en vez de ' + fmt(E0[p[0]]) + ' (' + (dif >= 0 ? '+' : '') + num(dif, 1) + ' %)';
+      }).join('; ');
+      out += '<li><strong>' + f[0] + '</strong> — causa probable: ' + DONDE[k] + '. Efecto aislado: ' + lista + '.</li>';
+    });
+    if (!out) return '';
+    return '<p><strong>Dónde se desvió.</strong> Cada diligencia discrepante, con las demás en su valor oficial:</p><ul>' + out + '</ul>';
+  }
   function firmar() {
     var secV = $('sec-veredicto'); secV.hidden = false;
-    var filas = [['Carrera s', med.R, C.s, ' m'], ['Ángulo de la guía θ', med.th, C.th, '°'], ['Compresión Δ', med.d, C.Delta, ' m']];
+    var filas = [['Carrera del ascensor s', med.R, C.s, ' m'], ['Ángulo de la guía θ', med.th, C.th, '°'], ['Compresión del amortiguador Δ', med.d, C.Delta, ' m']];
     var todoBien = true, txt = '<p><strong>Cotejo con fotogrametría del Complejo.</strong> Sus diligencias frente a la medición oficial de la escena:</p><ul>';
     filas.forEach(function (f) {
       var desv = Math.abs(f[1] - f[2]) / f[2];
@@ -475,6 +520,7 @@
         ' — <strong>' + (bien ? 'coincide' : 'discrepa') + '</strong> (' + num(desv * 100, 1) + ' %)</li>';
     });
     txt += '</ul>';
+    txt += desvioTexto(filas, ['R','th','d']);
     txt += '<p><strong>Lo que pasó.</strong> Con el freno cedido, la diferencia de pesos (' + num(C.m2, 0) + ' kg de contrapeso contra ' +
       num(C.m1, 0) + ' kg de cabina cargada) aceleró el ascenso a ' + num(C.a, 2) + ' m/s² sobre la guía inclinada θ = ' + num(C.th, 0) +
       '° (solo g·cos θ empuja). Tras ' + num(C.s, 1) + ' m de carrera la cabina llegó al tope a ' + num(C.vImp * 3.6, 0) +
@@ -515,6 +561,8 @@
     $('in-b').disabled = true; $('in-c1').disabled = true; $('in-c2').disabled = true;
     $('btn-firmar').disabled = true;
     $('sec-veredicto').hidden = true;
+    if ($('ctf-m2')) $('ctf-m2').value = 100;
+    actualizarCtf();
     pintarLecturas(); dibujar();
   }
 
@@ -527,7 +575,7 @@
     if (herramienta === 'cinta') { cinta = null; $('her-ayuda').textContent = 'Cinta: toque un puesto topográfico (O, A, P₁, P₂) y arrastre hasta otro; al soltar se registra la diligencia.'; }
     else if (herramienta === 'transportador') { trans = { brazo: 180 }; dibujar(); $('her-ayuda').textContent = 'Transportador: en el alzado D–D, arrastre el brazo amarillo hasta alinearse con la guía. Al acercarse, se engancha y registra θ.'; }
     else if (herramienta === 'sensor') { $('her-ayuda').textContent = 'Sensor: haga clic sobre la cabina para ver el DCL del instante elegido con el barril.'; }
-    else $('her-ayuda').textContent = 'Elige un instrumento y arrástralo sobre el alzado. Los imanes lo enganchan a los puestos topográficos.';
+    else $('her-ayuda').textContent = 'Elija un instrumento y arrástrelo sobre el alzado. Los imanes lo enganchan a los puestos topográficos.';
   }
   function posEnCanvas(ev) {
     var r = cv.getBoundingClientRect();
@@ -635,12 +683,14 @@
       b.addEventListener('click', function () { pista(b.getAttribute('data-parte')); });
     });
     $('btn-firmar').addEventListener('click', firmar);
+    var slCtf = $('ctf-m2'); if (slCtf) slCtf.addEventListener('input', actualizarCtf);
     $('btn-reabrir').addEventListener('click', nuevoExpediente);
 
     C = generarCaso((Date.now() & 0xffffffff) >>> 0);
     $('ficha-masa').textContent = num(C.m1, 0) + ' kg';
     $('ficha-cp').textContent = num(C.m2, 0) + ' kg';
     $('ficha-dis').textContent = 'diseño ≤ ' + num(C.Fdis, 0) + ' N';
+    actualizarCtf();
     medirLienzo();
   }
 

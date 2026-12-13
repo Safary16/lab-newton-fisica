@@ -105,7 +105,7 @@
        ratio·cos θ₀ / cos θ < 1. Genera ratio ∈ [1,04 … 0,95·cos θ/cos θ₀]. */
     var rMax = 0.95 * Math.cos(rad(th)) / Math.cos(rad(th0));
     var ratio = rango(r, 1.04, rMax, 0.01);
-    var mcont = Math.round(bMaxTrue * ratio / 50) * 50; // masa del contenedor (manifiesto, kg)
+    var mcont = Math.ceil(bMaxTrue * ratio / 50) * 50; // masa del contenedor (manifiesto, kg): redondeo HACIA ARRIBA ⇒ ratio ≥ 1,04
 
     var yStack = 3.5;                          // tope de la pila del buque (m)
     var ell1 = 3.2;                            // largo final del cabo bajo la punta (m)
@@ -521,7 +521,7 @@
     if (herramienta === 'cinta') { cinta = null; $('her-ayuda').textContent = 'Cinta: toque un puesto topográfico (O, A, P₁, P₂) y arrastre hasta otro; al soltar se registra la diligencia.'; }
     else if (herramienta === 'transportador') { trans = { brazo: 0 }; dibujar(); $('her-ayuda').textContent = 'Transportador: en el alzado C–C, arrastre el brazo amarillo hasta alinearse con la pluma. Al acercarse, se engancha y registra θ.'; }
     else if (herramienta === 'sensor') { $('her-ayuda').textContent = 'Sensor: haga clic sobre el contenedor o el centro de gravedad para ver el DCL vivo del instante elegido con el barril.'; }
-    else $('her-ayuda').textContent = 'Elige un instrumento y arrástralo sobre el alzado. Los imanes lo enganchan a los puestos topográficos.';
+    else $('her-ayuda').textContent = 'Elija un instrumento y arrástrelo sobre el alzado. Los imanes lo enganchan a los puestos topográficos.';
   }
   function objetivBrazo() { return C.th; }   // brazo del transportador alineado con la pluma (alzado C–C)
   function alBajar(ev) {
@@ -670,9 +670,12 @@
       b.addEventListener('click', function () { pista(b.getAttribute('data-parte')); });
     });
     $('btn-firmar').addEventListener('click', firmar);
+    var slCtf = $('ctf-th'); if (slCtf) slCtf.addEventListener('input', actualizarCtf);
     $('btn-reabrir').addEventListener('click', nuevoExpediente);
 
     C = generarCaso((Date.now() & 0xffffffff) >>> 0);
+    if ($('ctf-th')) $('ctf-th').value = Math.round(C.th);
+    actualizarCtf();
     $('ficha-mcont').textContent = num(C.mcont, 0) + ' kg';
     $('ficha-mgrua').textContent = num(C.mg, 0) + ' kg · CG a ' + num(C.xg, 1) + ' m del eje';
     $('ficha-mcw').textContent = num(C.mcw, 0) + ' kg';
@@ -709,21 +712,21 @@
     var tauEje = G * (C.mg * C.xg + C.mcw * med.d);
     if (parte === 'a') return [
       { v: tauEje, t: 'Ese es el momento alrededor del EJE de la grúa. El volcamiento gira alrededor del BORDE DE VOLCAMIENTO A: el eje está 2,2 m de A hacia el contrapeso, así que cada brazo horizontal crece 2,2 m.' },
-      { v: G * C.mg * (C.xg + EJE_A), t: 'Olvidaste sumar el contrapeso a lo estabilizante: τ_est = m_grúa·g·(x_cg + 2,2) + m_cw·g·(d + 2,2).' },
-      { v: (C.mg + C.mcw) * G, t: 'Eso es una FUERZA (el peso total, en N). Confundiste fuerza con torque: un momento es fuerza × brazo horizontal, medido desde A (N·m).' },
-      { v: C.mg * (C.xg + EJE_A) + C.mcw * (med.d + EJE_A), t: 'Pusiste las MASAS en la ecuación en vez de los PESOS (kg con N): las fuerzas son pesos ⇒ multiplicar por g = 9,8 m/s².' }
+      { v: G * C.mg * (C.xg + EJE_A), t: 'Olvidó sumar el contrapeso a lo estabilizante: τ_est = m_grúa·g·(x_cg + 2,2) + m_cw·g·(d + 2,2).' },
+      { v: (C.mg + C.mcw) * G, t: 'Eso es una FUERZA (el peso total, en N). Confundió fuerza con torque: un momento es fuerza × brazo horizontal, medido desde A (N·m).' },
+      { v: C.mg * (C.xg + EJE_A) + C.mcw * (med.d + EJE_A), t: 'Puso las MASAS en la ecuación en vez de los PESOS (kg con N): las fuerzas son pesos ⇒ multiplicar por g = 9,8 m/s².' }
     ];
     if (parte === 'b') return [
-      { v: tauEje / (G * med.R * cosT), t: 'Repitiste el error del eje: usaste los brazos desde el eje de la grúa en vez de desde el borde de volcamiento A (a cada brazo le faltan 2,2 m).' },
-      { v: E.a / (G * med.R), t: 'Olvidaste el cos θ del brazo de la carga: al colgar vertical, su brazo sobre A es la proyección HORIZONTAL de la distancia medida, R·cos θ, no R.' },
-      { v: G * C.mg * (C.xg + EJE_A) / (G * med.R * cosT), t: 'Olvidaste sumar el contrapeso a lo estabilizante; sin contrapeso la grúa admite mucho menos.' },
+      { v: tauEje / (G * med.R * cosT), t: 'Repitió el error del eje: usó los brazos desde el eje de la grúa en vez de desde el borde de volcamiento A (a cada brazo le faltan 2,2 m).' },
+      { v: E.a / (G * med.R), t: 'Olvidó el cos θ del brazo de la carga: al colgar vertical, su brazo sobre A es la proyección HORIZONTAL de la distancia medida, R·cos θ, no R.' },
+      { v: G * C.mg * (C.xg + EJE_A) / (G * med.R * cosT), t: 'Olvidó sumar el contrapeso a lo estabilizante; sin contrapeso la grúa admite mucho menos.' },
       { v: E.b * G, t: 'Eso es el PESO máximo en N (kg con N). La consigna pide la MASA máxima del contenedor: divide entre g.' }
     ];
     return [
-      { v: E.b - C.mcont, t: 'Invertiste la resta (te dio negativo): el exceso es masa real − masa máxima = ' + num(E.c1, 2) + ' kg.' },
+      { v: E.b - C.mcont, t: 'Invirtió la resta (le dio negativo): el exceso es masa real − masa máxima = ' + num(E.c1, 2) + ' kg.' },
       { v: C.mcont, t: 'Esa es la masa REAL del contenedor, no el exceso. El exceso es lo que rebasa el límite: masa real − masa máxima.' },
       { v: (C.mcont - E.b) / E.b * 100, t: 'Eso es un PORCENTAJE. La consigna (i) pide kilogramos (kg con N: aquí no convierta a N, piden kg).' },
-      { v: E.c1 * G, t: 'Convertiste el exceso a newton (multiplicaste por g). La consigna pide kg: masas, no pesos.' },
+      { v: E.c1 * G, t: 'Convirtió el exceso a newton (multiplicó por g). La consigna pide kg: masas, no pesos.' },
       { v: E.c2, t: 'Esa es la masa máxima a MITAD de pluma (parte ii). La (i) pide cuánto excedía la carga real a plena punta.' }
     ];
   }
@@ -804,6 +807,42 @@
   }
 
   /* ---------------- firma y veredicto ---------------- */
+  /* A6 · dónde se desvió: efecto AISLADO de cada diligencia discrepante sobre (a)/(b)/(c).
+     Recalcula con el mismo esperados() del motor, dejando las otras diligencias en su valor oficial. */
+  function esperadosCon(R, th, d) { var m0 = med; med = { R: R, th: th, d: d }; var E = esperados(); med = m0; return E; }
+  /* ---- ¿y si…?: ángulo final de la pluma en vivo (A8; contrafáctico, no entra en el informe) ---- */
+  function actualizarCtf() {
+    var sl = $('ctf-th'); if (!sl || !C) return;
+    var th = parseFloat(sl.value), mMax = C.tauEst / (G * C.R * Math.cos(rad(th))), dM = mMax - C.bMaxTrue;   // radio de la cinta O→A fijo
+    $('ctf-th-v').textContent = num(th, 0);
+    $('ctf-out').innerHTML = 'Masa máxima a plena punta = <strong>' + fmt(mMax) + ' kg</strong> · contenedor = ' + fmt(C.mcont) + ' kg · ' +
+      (C.mcont > mMax ? 'supera la capacidad: vuelca' : 'dentro de la capacidad') + ' · Δ vs real = ' +
+      (dM >= 0 ? '+' : '') + fmt(dM) + ' kg (' + (dM >= 0 ? '+' : '') + num(100 * dM / C.bMaxTrue, 1) + ' %).';
+  }
+
+  function fmt(x) { var s = num(Number(x.toPrecision(4)), 4), p = s.split(','); p[0] = p[0].replace(/\B(?=(\d{3})+(?!\d))/g, '.'); return p.join(','); }
+  function desvioTexto(filas, claves) {
+    var DONDE = {"R": "la cinta se tendió desde el eje de la grúa en vez de desde el borde de volcamiento A, o con la punta mal ubicada", "th": "el transportador se alineó sin la inclinación real de la pluma sobre el suelo", "d": "la cinta P₁→P₂ se midió desde el eje en vez de desde el contrapeso"};
+    var of = {}, us = {};
+    filas.forEach(function (f, i) { of[claves[i]] = f[2]; us[claves[i]] = f[1]; });
+    var E0 = esperadosCon(of.R, of.th, of.d);
+    var partes = [['a', 'parte (a)'], ['b', 'parte (b)'], ['c1', 'parte (c)(i)'], ['c2', 'parte (c)(ii)']].filter(function (p) { return E0[p[0]] !== undefined; });
+    var out = '';
+    filas.forEach(function (f, i) {
+      var k = claves[i];
+      if (Math.abs(f[1] - f[2]) / f[2] <= 0.05) return;
+      var sol = { R: of.R, th: of.th, d: of.d }; sol[k] = us[k];
+      var E1 = esperadosCon(sol.R, sol.th, sol.d);
+      var lista = partes.map(function (p) {
+        var dif = (E1[p[0]] - E0[p[0]]) / E0[p[0]] * 100;
+        if (Math.abs(dif) < 0.05) return p[1] + ': sin efecto';
+        return p[1] + ': ' + fmt(E1[p[0]]) + ' en vez de ' + fmt(E0[p[0]]) + ' (' + (dif >= 0 ? '+' : '') + num(dif, 1) + ' %)';
+      }).join('; ');
+      out += '<li><strong>' + f[0] + '</strong> — causa probable: ' + DONDE[k] + '. Efecto aislado: ' + lista + '.</li>';
+    });
+    if (!out) return '';
+    return '<p><strong>Dónde se desvió.</strong> Cada diligencia discrepante, con las demás en su valor oficial:</p><ul>' + out + '</ul>';
+  }
   function firmar() {
     var secV = $('sec-veredicto'); secV.hidden = false;
     var filas = [
@@ -820,13 +859,14 @@
         ' — <strong>' + (bien ? 'coincide' : 'discrepa') + '</strong> (' + num(desv * 100, 1) + ' %)</li>';
     });
     txt += '</ul>';
+    txt += desvioTexto(filas, ['R','th','d']);
     var tauCarga = C.mcont * G * C.R * Math.cos(rad(C.th));
     var exceso = C.mcont - C.bMaxTrue;
     var mMax2 = 2 * C.bMaxTrue;
     txt += '<p><strong>Lo que pasó.</strong> El contenedor del manifiesto pesaba ' + num(C.mcont, 0) + ' kg y colgaba de la punta de la pluma, a ' + num(C.R, 1) + ' m del borde de volcamiento con la pluma a ' + num(C.th, 0) + '°. ' +
       'Su momento volcante sobre el borde A era m_c·g·R·cos θ = ' + sig(tauCarga) + ' N·m, mientras que grúa y contrapeso solo estabilizaban con ' + sig(C.tauEst) + ' N·m: ' +
       'el límite estaba superado en ' + num(exceso, 0) + ' kg de carga (' + num(exceso / C.bMaxTrue * 100, 1) + ' % por encima de la masa máxima izable). ' +
-      'Durante la maniobra la pluma arrancó más erguida (brazo menor) y el margen fue disminuyendo a cada grado que bajaba: al llegar a su posición final la grúa ya estaba más allá del límite estático y el frenado del izaje bastó para iniciarla hacia el mar. ' +
+      'Durante la maniobra la pluma bajó desde una posición más erguida (brazo menor) y el margen se fue reduciendo a cada grado: al llegar a la posición final, el momento volcante de la carga superó al estabilizante y la grúa comenzó a girar hacia el mar sobre A. El volcamiento empieza cuando el momento volcante supera al estabilizante; no hizo falta una causa externa. ' +
       'El error de origen no fue dinámico: era un error de composición de momentos — la carga real no cabía a esa distancia, ni con el contrapeso a plomo.</p>';
     if (C.mcont <= mMax2) {
       txt += '<p><strong>¿Y a mitad de pluma?</strong> No habría volcado. Con la carga colgada a ' + num(C.R / 2, 1) + ' m del borde A (brazo ' + num(C.R / 2 * Math.cos(rad(C.th)), 1) + ' m), la masa máxima era ' + num(mMax2, 0) + ' kg — más que los ' + num(C.mcont, 0) + ' kg del manifiesto —: el mismo contenedor a media pluma quedaba dentro del límite.</p>';
@@ -869,6 +909,8 @@
     $('in-b').disabled = true; $('in-c1').disabled = true; $('in-c2').disabled = true;
     $('btn-firmar').disabled = true;
     $('sec-veredicto').hidden = true;
+    if ($('ctf-th')) $('ctf-th').value = Math.round(C.th);
+    actualizarCtf();
     pintarLecturas(); dibujar();
   }
 

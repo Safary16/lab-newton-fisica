@@ -482,25 +482,36 @@
     var b = Math.sqrt(2 * C.mu * G * med.d);
     return { a: a, b: b, c1: b - a, c2: vmax(C.mu2) };
   }
+  /* ---- ¿y si…?: roce μ en vivo (A8; contrafáctico, no entra en el informe) ---- */
+  function actualizarCtf() {
+    var sl = $('ctf-mu'); if (!sl || !C) return;
+    var mu = parseFloat(sl.value) / 100, tt = Math.tan(rad(C.th));
+    var vs = Math.sqrt(G * C.R * (tt + mu) / (1 - mu * tt));   // rapidez segura en la curva con ese roce
+    var dd = C.v0 * C.v0 / (2 * mu * G), dD = dd - C.d;        // huellas con la misma rapidez de entrada
+    $('ctf-mu-v').textContent = num(mu, 2);
+    $('ctf-out').innerHTML = 'Rapidez segura en la curva = ' + num(vs, 1) + ' m/s (la de entrada es ' + num(C.v0, 1) + ' m/s) · <strong>huellas = ' + fmt(dd) + ' m</strong> · Δ vs real = ' +
+      (dD >= 0 ? '+' : '') + num(dD, 1) + ' m (' + (dD >= 0 ? '+' : '') + num(100 * dD / C.d, 0) + ' %).';
+  }
+
   function erroresDe(parte, E) {
     var tt = Math.tan(rad(med.th));
     if (parte === 'a') return [
-      { v: Math.sqrt(C.mu * G * med.R), t: 'Usaste la curva plana (v = √(μ·g·R)). Con peralte, la normal empuja hacia el centro: v = √( g·R·(tan θ + μ)/(1 − μ·tan θ) ).' },
-      { v: Math.sqrt(G * med.R * tt), t: 'Olvidaste el roce del pavimento mojado (eso sería una curva lisa: √(g·R·tan θ)). En el límite el roce apunta cuesta abajo y entra por f = μ·N.' },
-      { v: Math.sqrt(G * med.R * (tt + C.mu) / (1 + C.mu * tt)), t: 'El denominador va RESTANDO: 1 − μ·tan θ (la proyección del roce deforma la normal). Lo escribiste con +.' },
-      { v: E.a * 3.6, t: 'Diste la rapidez en km/h (velocímetro de la escena). El informe se redacta en m/s.' }
+      { v: Math.sqrt(C.mu * G * med.R), t: 'Usó la curva plana (v = √(μ·g·R)). Con peralte, la normal empuja hacia el centro: v = √( g·R·(tan θ + μ)/(1 − μ·tan θ) ).' },
+      { v: Math.sqrt(G * med.R * tt), t: 'Olvidó el roce del pavimento mojado (eso sería una curva lisa: √(g·R·tan θ)). En el límite el roce apunta cuesta abajo y entra por f = μ·N.' },
+      { v: Math.sqrt(G * med.R * (tt + C.mu) / (1 + C.mu * tt)), t: 'El denominador va RESTANDO: 1 − μ·tan θ (la proyección del roce deforma la normal). Lo escribió con +.' },
+      { v: E.a * 3.6, t: 'Entregó la rapidez en km/h (velocímetro de la escena). El informe se redacta en m/s.' }
     ];
     if (parte === 'b') return [
-      { v: Math.sqrt(C.mu * G * med.d), t: 'Olvidaste el 2 de la energía cinética (½·m·v² = μ·m·g·d) → v = √(2·μ·g·d).' },
-      { v: Math.sqrt(2 * G * med.d), t: 'Olvidaste el roce: el trabajo que frena es μ·m·g·d, con μ del cartel.' },
-      { v: 2 * C.mu * G * med.d, t: 'Te faltó la raíz: 2·μ·g·d = ' + num(2 * C.mu * G * med.d, 0) + ' es v², no v.' },
+      { v: Math.sqrt(C.mu * G * med.d), t: 'Olvidó el 2 de la energía cinética (½·m·v² = μ·m·g·d) → v = √(2·μ·g·d).' },
+      { v: Math.sqrt(2 * G * med.d), t: 'Olvidó el roce: el trabajo que frena es μ·m·g·d, con μ del cartel.' },
+      { v: 2 * C.mu * G * med.d, t: 'Le faltó la raíz: 2·μ·g·d = ' + num(2 * C.mu * G * med.d, 0) + ' es v², no v.' },
       { v: E.b * 3.6, t: 'Velocímetro en km/h: convierta a m/s (÷3,6).' },
-      { v: E.b / 3.6, t: 'Convertiste al revés (÷3,6 sirve para km/h → m/s; aquí ya estás en el SI).' }
+      { v: E.b / 3.6, t: 'Convirtió al revés (÷3,6 sirve para km/h → m/s; aquí ya está en el SI).' }
     ];
     if (parte === 'c') return [
-      { v: -E.c1, t: 'Invertiste la resta: el exceso es rapidez_real − rapidez_segura = ' + num(E.c1, 1) + ' m/s (positivo: venía rápido de más).' },
+      { v: -E.c1, t: 'Invirtió la resta: el exceso es rapidez_real − rapidez_segura = ' + num(E.c1, 1) + ' m/s (positivo: venía rápido de más).' },
       { v: E.c1 * 3.6, t: 'Eso está en km/h. El informe va en m/s.' },
-      { v: E.b * 3.6 - E.a, t: 'Mezclaste unidades: primero toda la aritmética en m/s.' },
+      { v: E.b * 3.6 - E.a, t: 'Mezcló unidades: primero toda la aritmética en m/s.' },
       { v: E.c2, t: 'Esa es la nueva rapidez segura (parte ii). La pregunta (i) pide el EXCESO de la parte (b) sobre la de la parte (a).' }
     ];
     return [];
@@ -591,6 +602,32 @@
   }
 
   /* ---------------- firma y veredicto ---------------- */
+  /* A6 · dónde se desvió: efecto AISLADO de cada diligencia discrepante sobre (a)/(b)/(c).
+     Recalcula con el mismo esperados() del motor, dejando las otras diligencias en su valor oficial. */
+  function esperadosCon(R, th, d) { var m0 = med; med = { R: R, th: th, d: d }; var E = esperados(); med = m0; return E; }
+  function fmt(x) { var s = num(Number(x.toPrecision(4)), 4), p = s.split(','); p[0] = p[0].replace(/\B(?=(\d{3})+(?!\d))/g, '.'); return p.join(','); }
+  function desvioTexto(filas, claves) {
+    var DONDE = {"R": "la cinta se tendió entre puestos O y A que no quedaron sobre el centro de la curva (un imán mal puesto desplaza la lectura del radio)", "th": "el transportador no se alineó con el peralte real de la calzada en el corte A–A", "d": "el inicio de las huellas se ubicó antes o después del punto de quiebre del derrape"};
+    var of = {}, us = {};
+    filas.forEach(function (f, i) { of[claves[i]] = f[2]; us[claves[i]] = f[1]; });
+    var E0 = esperadosCon(of.R, of.th, of.d);
+    var partes = [['a', 'parte (a)'], ['b', 'parte (b)'], ['c1', 'parte (c)(i)'], ['c2', 'parte (c)(ii)']].filter(function (p) { return E0[p[0]] !== undefined; });
+    var out = '';
+    filas.forEach(function (f, i) {
+      var k = claves[i];
+      if (Math.abs(f[1] - f[2]) / f[2] <= 0.05) return;
+      var sol = { R: of.R, th: of.th, d: of.d }; sol[k] = us[k];
+      var E1 = esperadosCon(sol.R, sol.th, sol.d);
+      var lista = partes.map(function (p) {
+        var dif = (E1[p[0]] - E0[p[0]]) / E0[p[0]] * 100;
+        if (Math.abs(dif) < 0.05) return p[1] + ': sin efecto';
+        return p[1] + ': ' + fmt(E1[p[0]]) + ' en vez de ' + fmt(E0[p[0]]) + ' (' + (dif >= 0 ? '+' : '') + num(dif, 1) + ' %)';
+      }).join('; ');
+      out += '<li><strong>' + f[0] + '</strong> — causa probable: ' + DONDE[k] + '. Efecto aislado: ' + lista + '.</li>';
+    });
+    if (!out) return '';
+    return '<p><strong>Dónde se desvió.</strong> Cada diligencia discrepante, con las demás en su valor oficial:</p><ul>' + out + '</ul>';
+  }
   function firmar() {
     var secV = $('sec-veredicto'); secV.hidden = false;
     var vdd = { R: C.R, th: C.th, d: C.d };
@@ -604,6 +641,7 @@
         ' — <strong>' + (bien ? 'coincide' : 'discrepa') + '</strong> (' + num(desv * 100, 1) + ' %)</li>';
     });
     txt += '</ul>';
+    txt += desvioTexto(filas, ['R','th','d']);
     var tt = Math.tan(rad(C.th));
     txt += '<p><strong>Lo que pasó.</strong> El vehículo alcanzó la curva a ' + num(C.v0 * 3.6, 0) + ' km/h (' + num(C.v0, 1) + ' m/s). ' +
       'Para esa curva (R = ' + num(C.R, 0) + ' m, θ = ' + num(C.th, 1) + '°, μ = ' + num(C.mu, 2) + ') la rapidez segura era ' +
@@ -645,6 +683,8 @@
     $('in-b').disabled = true; $('in-c1').disabled = true; $('in-c2').disabled = true;
     $('btn-firmar').disabled = true;
     $('sec-veredicto').hidden = true;
+    if ($('ctf-mu')) $('ctf-mu').value = Math.round(C.mu * 100);
+    actualizarCtf();
     pintarLecturas(); dibujar();
   }
 
@@ -658,7 +698,7 @@
     if (herramienta === 'cinta') { cinta = null; $('her-ayuda').textContent = 'Cinta: toque un puesto topográfico (O, A, P₁, P₂) y arrastre hasta otro; al soltar se registra la diligencia.'; }
     else if (herramienta === 'transportador') { trans = { brazo: 0 }; $('her-ayuda').textContent = 'Transportador: en el corte A–A, arrastre el brazo amarillo hasta alinearlo con la pendiente. Al acercarse, se engancha y registra θ.'; dibujar(); }
     else if (herramienta === 'sensor') { $('her-ayuda').textContent = 'Sensor: haga clic sobre el carro para ver el DCL del instante elegido con el barril.'; }
-    else $('her-ayuda').textContent = 'Elige un instrumento y arrástralo sobre la planimetría. Los imanes lo enganchan a los puestos topográficos.';
+    else $('her-ayuda').textContent = 'Elija un instrumento y arrástrelo sobre la planimetría. Los imanes lo enganchan a los puestos topográficos.';
     if (herramienta !== 'cinta') cinta = cinta;
   }
 
@@ -774,9 +814,12 @@
       });
     });
     $('btn-firmar').addEventListener('click', firmar);
+    var slCtf = $('ctf-mu'); if (slCtf) slCtf.addEventListener('input', actualizarCtf);
     $('btn-reabrir').addEventListener('click', nuevoExpediente);
 
     C = generarCaso((Date.now() & 0xffffffff) >>> 0);
+    if ($('ctf-mu')) $('ctf-mu').value = Math.round(C.mu * 100);
+    actualizarCtf();
     $('ficha-masa').textContent = num(C.m, 0) + ' kg';
     pintarLecturas(); dibujar();
   }

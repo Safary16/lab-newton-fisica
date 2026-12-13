@@ -146,7 +146,7 @@
           <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="2.2" fill="currentColor"/><path d="M7.5 12a4.5 4.5 0 0 1 4.5-4.5M12 7.5A4.5 4.5 0 0 1 16.5 12" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M4.8 12A7.2 7.2 0 0 1 12 4.8M12 4.8A7.2 7.2 0 0 1 19.2 12" fill="none" stroke="currentColor" stroke-width="1.2"/></svg>
           Sensor de momentos (torcas)
         </button>
-        <span class="her-ayuda" id="her-ayuda">Elige un instrumento y arrástralo sobre la planimetría. Los imanes lo enganchan a los puestos topográficos.</span>
+        <span class="her-ayuda" id="her-ayuda">Elige un instrumento y arrástralo sobre la planimetría. Los imanes lo enganchan a los puestos topográficos. Con el sensor activo, clic sobre el tráiler muestra u oculta el DCL de fuerzas y el de torcas.</span>
       </div>
 
       <div class="mediciones" aria-label="Mediciones registradas">
@@ -186,14 +186,17 @@
         El taquígrafo del vehículo registró <strong>V_reg = <span id="p-vreg">—</span></strong> hasta el vuelco.
         Considere <strong>g = 9,8 m/s²</strong> y redacte su informe con unidades. Consignas:</p>
         <div class="pep-datos">
-          <span class="estiqueta">Diligencias medidas por el perito</span>
+          <span class="etiqueta">Diligencias medidas por el perito</span>
           <ul>
             <li>Ancho de vía del eje trasero (balancina a balancina): <strong id="p-e">—</strong></li>
             <li>Ángulo de peralte: <strong id="p-th">—</strong></li>
             <li>Radio de la curva (centro de curvatura al borde de la calzada): <strong id="p-R">—</strong></li>
           </ul>
-          <span class="estiqueta">Atención</span>
+          <span class="etiqueta">Atención</span>
           <p class="pep-cuidado">El taquígrafo de la escena está calibrado en <strong>km/h</strong>; el informe se redacta en <strong>m/s</strong>.</p>
+          <p class="pep-cuidado"><strong>Modelo y supuestos del peritaje.</strong> Tráiler rígido en curva peraltada, sin deslizamiento lateral; en el límite del vuelco toda la normal se concentra en la balancina exterior; el centro de masas a altura h. La masa se cancela en el balance de torcas: no hace falta pesarlo.</p>
+          <p class="pep-cuidado"><strong>Fórmula del vuelco con peralte.</strong> v<sub>vuelco</sub> = √( g·R·(e/2 + h·tan θ) / (h − (e/2)·tan θ) ). <em>Nota de fuente: derivación del DCL de torcas (extensión del capítulo U3 «Estática rotacional y torque»; ver la derivación en este informe).</em></p>
+          <p class="pep-cuidado"><strong>Derivación.</strong> En el límite del vuelco toda la normal se concentra en la balancina exterior B. Torcas respecto de B: el momento volcante m·v²/R·(h − (e/2)·tan θ) iguala al estabilizante m·g·(e/2 + h·tan θ). Despejando v se obtiene la fórmula de arriba. Con θ = 0 queda la versión plana v = √(g·R·(e/2)/h). La masa se cancela en ambos casos.</p>
         </div>
       </div>
 
@@ -255,6 +258,13 @@
         <div class="pistas" id="pistas-c" hidden></div>
         <div class="feedback" id="fb-c" role="status"></div>
       </fieldset>
+
+      <div class="ctf" aria-live="polite">
+        <p class="ctf-titulo"><strong>¿Y si…?</strong> Mueva la altura del centro de masas y vea cómo cambia el límite de vuelco. Es un contrafáctico: no entra en el informe.</p>
+        <label class="ctf-label" for="ctf-h">Centro de masas a <span id="ctf-h-v"></span> m</label>
+        <input type="range" id="ctf-h" min="10" max="30" step="1" value="20">
+        <p class="ctf-out" id="ctf-out"></p>
+      </div>
 
       <div class="firmar-zona">
         <button class="btn btn-firmar" id="btn-firmar" disabled>

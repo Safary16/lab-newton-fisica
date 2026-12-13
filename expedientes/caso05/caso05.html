@@ -133,7 +133,7 @@
           <button class="btn btn-velo activo" data-velo="1">1×</button>
         </div>
         <span class="slowmo" id="slowmo" hidden>CÁMARA LENTA · INSTANTE CRÍTICO</span>
-        <span class="barril-ayuda">Arrastra el tapó cualquier instante · al retroceder, todo se revierte · el barril funciona en ambas tomas</span>
+        <span class="barril-ayuda">Arrastre el control en cualquier instante · al retroceder, todo se revierte · el barril funciona en ambas tomas</span>
       </div>
     </div>
 
@@ -182,6 +182,7 @@
       <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="11" width="12" height="9" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M8.5 11V8a3.5 3.5 0 0 1 7 0v3" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>
       <p>Para redactar el informe primero se miden las tres diligencias en la escena (huellas de arrastre, ángulo φ y
          marcas de frenada de emergencia). El informe se construye <strong>con lo que usted midió</strong>: si mide mal, su informe discrepará del peritaje oficial.</p>
+          <p class="pep-cuidado"><strong>Modelo y supuestos del peritaje.</strong> Choque plástico: los chasis quedan trabados y el momentum se conserva por componentes (automóvil en +x, camioneta en +y). Después, el conjunto derrapa con roce μ·g sobre pavimento mojado. La energía disipada es ΔEc = antes − después.</p>
     </div>
 
     <div class="pep" id="pep" hidden>
@@ -194,13 +195,13 @@
         pavimento mojado <span id="p-am">—</span> es el único freno del derrape. Considere <strong>g = 9,8 m/s²</strong>
         y redacte su informe con unidades. Consignas:</p>
         <div class="pep-datos">
-          <span class="estiqueta">Diligencias medidas por el perito</span>
+          <span class="etiqueta">Diligencias medidas por el perito</span>
           <ul>
             <li>Largo d de las huellas de arrastre del conjunto (O→A): <strong id="p-R">—</strong></li>
             <li>Ángulo φ de la trayectoria diagonal: <strong id="p-th">—</strong></li>
             <li>Largo W de las marcas de frenada de emergencia (P₁→P₂): <strong id="p-d">—</strong></li>
           </ul>
-          <span class="estiqueta">Atención</span>
+          <span class="etiqueta">Atención</span>
           <p class="pep-cuidado">El momentum es <strong>vectorial</strong>: las componentes x (automóvil) y y (camioneta)
           se conservan por separado y NO se mezclan; φ se mide desde la trayectoria del automóvil: la componente x usa
           el <strong>coseno</strong>. Y en cada despiece usa la masa propia del cuerpo, no la masa total.</p>
@@ -259,6 +260,13 @@
         <div class="pistas" id="pistas-c" hidden></div>
         <div class="feedback" id="fb-c" role="status"></div>
       </fieldset>
+
+      <div class="ctf" aria-live="polite">
+        <p class="ctf-titulo"><strong>¿Y si…?</strong> Mueva el ángulo φ del choque con las mismas masas y la misma rapidez tras el choque: vea cuánta energía se disiparía. Es un contrafáctico: no entra en el informe.</p>
+        <label class="ctf-label" for="ctf-phi">Ángulo φ de <span id="ctf-phi-v"></span>°</label>
+        <input type="range" id="ctf-phi" min="10" max="80" step="1" value="45">
+        <p class="ctf-out" id="ctf-out"></p>
+      </div>
 
       <div class="firmar-zona">
         <button class="btn btn-firmar" id="btn-firmar" disabled>

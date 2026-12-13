@@ -291,7 +291,7 @@ svg.ico { width: 1.15em; height: 1.15em; vertical-align: -0.22em; }
   margin: 12px 0 4px; padding: 12px 14px; border: 1px solid rgba(35,48,74,.4); background: rgba(255,250,232,.5);
 }
 .pep-datos ul { margin: 6px 0 10px; padding-left: 18px; font-family: var(--mono); font-size: 13.5px; }
-.estiqueta {
+.etiqueta {
   display: inline-block; padding: 3px 8px; background: var(--tinta); color: var(--papel);
   font: 700 9px/1.5 var(--mono); letter-spacing: .18em; text-transform: uppercase;
 }
@@ -386,3 +386,13 @@ svg.ico { width: 1.15em; height: 1.15em; vertical-align: -0.22em; }
   .sello-zona { position: static; margin-bottom: 14px; }
   .sello-final { transform: rotate(-3deg); display: inline-block; }
 }
+
+/* ¿y si…? (contrafáctico en vivo) */
+.ctf{margin:12px 0;padding:10px 12px;border:1px dashed rgba(255,210,137,.5);border-radius:8px}
+.ctf-titulo{margin:0 0 6px}
+.ctf-label{display:block;margin-top:4px}
+.ctf input[type=range]{width:100%}
+.ctf-out{margin:6px 0 0;font-size:.95em}
+
+/* check SVG inline (sustituye ✓/✔ de texto; A12) */
+.ok-ico{display:inline-block;width:12px;height:12px;vertical-align:-1px;color:inherit}

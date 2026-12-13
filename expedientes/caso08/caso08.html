@@ -189,17 +189,19 @@
         oscilaciones <strong>pequeñas</strong> en la parte (b) y conserve la energía en la (c).
         Redacte su informe en unidades del SI (kg·m², s, m/s). Consignas:</p>
         <div class="pep-datos">
-          <span class="estiqueta">Diligencias medidas por el perito</span>
+          <span class="etiqueta">Diligencias medidas por el perito</span>
           <ul>
             <li>Largo L del péndulo, del eje al centro de la maza (O→A): <strong id="p-L">—</strong></li>
             <li>Ángulo máximo del amago θ<sub>max</sub> (transportador): <strong id="p-th">—</strong></li>
             <li>Distancia pintada h<sub>cm</sub>, del eje al centro de mases del sistema (P₁→P₂): <strong id="p-hc">—</strong></li>
           </ul>
-          <span class="estiqueta">Atención</span>
-          <p class="pep-cuidado">Del armario destrozado se rescató el armario con masa
+          <span class="etiqueta">Atención</span>
+          <p class="pep-cuidado">El armario rescatado tenía una masa de
           <strong><span id="p-caja">—</span></strong>… esa masa <strong>no entra en la física del péndulo</strong>:
           era mueble, no oscilante. Ojo también con las marcas pintadas del relojero:
           <strong>sin medir h<sub>cm</sub> no se calcula el periodo</strong>.</p>
+          <p class="pep-cuidado"><strong>Fórmula del periodo.</strong> T = 2π√( I / ((m+M)·g·h<sub>cm</sub>) ), con I = ⅓·m·L² + M·L² respecto del eje superior y h<sub>cm</sub> = (mL/2 + ML)/(m+M). <em>Nota de fuente: periodo del péndulo físico con ángulo pequeño, de τ = −(m+M)·g·h<sub>cm</sub>·sen θ ≈ −(m+M)·g·h<sub>cm</sub>·θ (extensión del capítulo U10 «Rotación»).</em></p>
+          <p class="pep-cuidado"><strong>Derivación.</strong> Con θ pequeño, sen θ ≈ θ. Por la ley de rotación τ = I·α = I·θ̈, luego θ̈ = −[(m+M)·g·h<sub>cm</sub>/I]·θ: es un movimiento armónico de ω = √((m+M)·g·h<sub>cm</sub>/I), y T = 2π/ω. Por eso el periodo se calcula con h<sub>cm</sub> (el centro de masas) y no con el largo L.</p>
         </div>
       </div>
 
@@ -266,6 +268,13 @@
         <div class="pistas" id="pistas-c" hidden></div>
         <div class="feedback" id="fb-c" role="status"></div>
       </fieldset>
+
+      <div class="ctf" aria-live="polite">
+        <p class="ctf-titulo"><strong>¿Y si…?</strong> Mueva la maza a lo largo de la varilla y vea cómo cambia el periodo. Es un contrafáctico: no entra en el informe.</p>
+        <label class="ctf-label" for="ctf-x">Maza a <span id="ctf-x-v">100 %</span> de L</label>
+        <input type="range" id="ctf-x" min="30" max="100" step="5" value="100">
+        <p class="ctf-out" id="ctf-out"></p>
+      </div>
 
       <div class="firmar-zona">
         <button class="btn btn-firmar" id="btn-firmar" disabled>

@@ -47,10 +47,10 @@
    (iii) ENERGÍA DISIPADA EN EL CHOQUE — los chasis trabados deformándose
         consumen la energía mecánica que desaparece en el choque plástico:
             ΔEc = [½·m₁·v₁² + ½·m₂·v₂²] − ½·(m₁+m₂)·v_post²
-        (antes − después; con ½ SIEMPRE, y el orden del signo tal que
-        ΔEc > 0 para cualquier φ ∈ (0°, 90°): efectivamente,
-        (m₁+m₂)(v₁'²·m₁/... ) verificación: ΔEc = ½·μ_red·|v₁ − v₂|² con
-        μ_red = m₁·m₂/(m₁+m₂) > 0, luego ΔEc es estrictamente positiva).
+        (antes − después. v₁ y v₂ son las velocidades ANTES del choque: el
+        momentum se conserva, así que las componentes previas son las del despiece).
+        Identidad: ΔEc = ½·μ_red·(v₁² + v₂²), con μ_red = m₁·m₂/(m₁+m₂) > 0 y
+        v₁ ⊥ v₂ ⇒ ΔEc > 0 para todo φ ∈ (0°, 90°).
 
    · Evidencia secundaria (veredicto, NO entra en (a)–(c)): antes del golpe
      el automóvil pisó el freno dejando las marcas de frenada de emergencia
@@ -60,6 +60,7 @@
    ===================================================================== */
 (function () {
   'use strict';
+  var OK_ICO = '<svg class="ok-ico" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 6.5l2.6 2.5L10 3.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   var G = 9.8;
 
   /* ---------------- mini kit determinista (semilla) ---------------- */
@@ -392,6 +393,10 @@
     flecha(x0 + 29, y0 + 4, x0 + 29, y0 - 18, '#7ddcff', 'N = ' + sig(P) + ' N');
     if (st.juntos) flecha(x0 + 50, y0 + 12, x0 + 100, y0 + 12, '#ffd489', 'f = ' + sig(fRoz) + ' N (roce)');
     else texto('sin roce horizontal previo · la frenada deja las marcas W', x0 + 56, y0 + 12, 'rgba(230,236,255,.55)', 9);
+    /* vector velocidad a escala: 70 px ⇔ la mayor rapidez del expediente */
+    var vRef = Math.max(C.v1, C.v2, C.vPost), lv = 70 * st.v / vRef;
+    flecha(x0 + 6, y0 + 70, x0 + 6 + lv, y0 + 70, '#9dff8a',
+      (st.juntos ? 'v conjunto = ' : 'v automóvil = ') + sig(st.v) + ' m/s (' + num(st.v * 3.6, 0) + ' km/h)');
   }
 
   /* ---------------- barril de tiempo ---------------- */
@@ -511,7 +516,11 @@
       { v: 2 * E.c2, txt: 'Te faltó el ½ de la energía cinética: ΔEc = ½·m₁·v₁² + ½·m₂·v₂² − ½·(m₁+m₂)·v_post² = ' + sig(E.c2) + ' J.' },
       { v: -E.c2, txt: 'Calculaste ΔEc con el signo invertido: la energía disipada es (energía de ANTES) − (energía de DESPUÉS) y sale SIEMPRE positiva: ' + sig(E.c2) + ' J.' },
       { v: 0.5 * (C.m1 + C.m2) * E.a * E.a, txt: 'Esa es la energía del DESPUÉS solamente: ΔEc compara antes y después del choque — reste la energía de después de la de antes.' },
-      { v: 0.5 * C.m1 * E.b * E.b + 0.5 * C.m2 * E.c1 * E.c1, txt: 'Esa es la energía del ANTES solamente (y en julios, no en m/s): falta restar la energía del conjunto de después.' }
+      { v: 0.5 * C.m1 * E.b * E.b + 0.5 * C.m2 * E.c1 * E.c1, txt: 'Esa es la energía del ANTES solamente (y en julios, no en m/s): falta restar la energía del conjunto de después.' },
+      { v: (C.m1 + C.m2) * E.a * cs / C.m2, txt: 'Cambiaste seno por coseno en la CAMIONETA: φ se mide desde la trayectoria del automóvil, así que la componente y de la camioneta usa el SENO: v₂ = (m₁+m₂)·v_post·sen φ/m₂.' },
+      { v: (C.m1 + C.m2) * E.a * sn / C.m1, txt: 'Dividiste entre la masa del AUTOMÓVIL (m₁): v₂ se despeja de m₂·v₂ = (m₁+m₂)·v_post·sen φ, es decir, entre la masa propia de la camioneta, m₂.' },
+      { v: E.a * sn, txt: 'Te faltó la masa total en el despiece: la componente de la cantidad de movimiento del conjunto es (m₁+m₂)·v_post·sen φ, no v_post·sen φ.' },
+      { v: E.c1 * 3.6, txt: 'Velocímetro en km/h: v₂ va en m/s.' }
     ];
     return [];
   }
@@ -538,7 +547,9 @@
       'Con sus datos: v₁ = (' + num(C.m1 + C.m2, 0) + '·' + sig(E.a) + '·cos ' + thS + '°)/' + num(C.m1, 0) + ' = ' + sig(E.b) + ' m/s.'
     ];
     return [
-      '(i) Componente y del momentum — la camioneta venía por la calle transversal ⇒ su componente usa el SENO de φ: m₂·v₂ = (m₁+m₂)·v_post·sen φ ⇒ v₂ = (m₁+m₂)·v_post·sen φ/m₂ = ' + sig(E.c1) + ' m/s.',
+      'Modelo: el choque conserva el momentum por componentes (la camioneta va en +y, el automóvil en +x) y la energía disipada es ΔEc = antes − después.',
+      'Despeje de v₂: la componente y del momentum da m₂·v₂ = (m₁+m₂)·v_post·sen φ ⇒ v₂ = (m₁+m₂)·v_post·sen φ/m₂ (φ se mide desde el automóvil, por eso el SENO).',
+      '(i) Componente y del momentum — la camioneta venía por la calle transversal ⇒ su componente usa el SENO de φ. Con sus datos: v₂ = ' + sig(E.c1) + ' m/s.',
       '(ii) Energías: antes = ½·m₁·v₁² + ½·m₂·v₂² ; después = ½·(m₁+m₂)·v_post² (con el ½ siempre).',
       '(ii) ΔEc = antes − después = ' + sig(E.c2) + ' J — siempre positiva: es la energía que deformó los chasis trabados.'
     ];
@@ -558,8 +569,8 @@
     if (correcto(parte)) {
       resuelto[parte] = true;
       var extra = parte === 'c'
-        ? ' ✓ (i) ' + num(E.c1, 3) + ' m/s · (ii) ' + num(E.c2, 3) + ' J'
-        : ' ✓ ' + num(E[parte], 3) + ' m/s · correcto al intento ' + intentos[parte];
+        ? ' ' + OK_ICO + ' (i) ' + num(E.c1, 3) + ' m/s · (ii) ' + num(E.c2, 3) + ' J'
+        : ' ' + OK_ICO + ' ' + num(E[parte], 3) + ' m/s · correcto al intento ' + intentos[parte];
       fb.innerHTML = '<strong>Correcto.</strong>' + extra;
       fb.style.color = '#57e0c8';
       if (parte === 'a') $('in-b').disabled = false;
@@ -598,9 +609,9 @@
   function firmar() {
     var secV = $('sec-veredicto'); secV.hidden = false;
     var filas = [
-      ['Huellas de arrastre d', med.R, C.d, ' m'],
-      ['Ángulo φ', med.th, C.phi, '°'],
-      ['Marcas de frenada W', med.d, C.W, ' m']
+      ['Huellas de arrastre d', med.R, C.d, ' m', 'd entra en (a): v_post = √(2·μ·g·d). Un error en d cambia v_post, luego v₁, v₂ y ΔEc (partes a, b y c).'],
+      ['Ángulo φ', med.th, C.phi, '°', 'φ entra en (b) y (c): v₁ usa cos φ y v₂ usa sen φ. Un error en φ mueve ambas componentes y la energía disipada (partes b y c).'],
+      ['Marcas de frenada W', med.d, C.W, ' m', 'W es la frenada P₁→P₂ del automóvil y no entra en ninguna fórmula del dictamen: confundirla con d es el error típico, no una cifra de la física.']
     ];
     var todoBien = true, txt = '<p><strong>Cotejo con el croquis oficial del Complejo.</strong> Sus diligencias frente a la medición oficial de la escena:</p><ul>';
     filas.forEach(function (f) {
@@ -608,7 +619,7 @@
       var bien = desv <= 0.05;
       if (!bien) todoBien = false;
       txt += '<li>' + f[0] + ': usted ' + num(f[1], 1) + f[3] + ' · oficial ' + num(f[2], 1) + f[3] +
-        ' — <strong>' + (bien ? 'coincide' : 'discrepa') + '</strong> (' + num(desv * 100, 1) + ' %)</li>';
+        ' — <strong>' + (bien ? 'coincide' : 'discrepa') + '</strong> (' + num(desv * 100, 1) + ' %)' + (bien ? '' : '. <em>Dónde se equivocó:</em> ' + f[4]) + '</li>';
     });
     txt += '</ul>';
     var lim = 50;   // línea de 50 km/h de la avenida (evidencia del veredicto)
@@ -619,15 +630,16 @@
       num(C.phi, 0) + '° con ' + num(C.vPost, 1) + ' m/s y el roce del pavimento mojado (μ = ' + num(C.mu, 2) +
       ') lo frenó sobre ' + num(C.d, 1) + ' m de huellas de arrastre hasta la isla. El choque plástico disipó ' +
       sig(C.dEc) + ' J de energía cinética en deformar los chasis.</p>';
+    var eA = 0.5 * C.m1 * C.v1 * C.v1, eB = 0.5 * C.m2 * C.v2 * C.v2, pA = 100 * eA / (eA + eB);
     txt += '<p><strong>Veredicto.</strong> El automóvil circulaba a ' + num(C.v1 * 3.6, 0) +
       ' km/h, muy por sobre la línea de ' + num(lim, 0) + ' km/h de la avenida: <em>venía a gran rapidez</em>, ' +
       'aunque su conductor sí pisó el freno antes del golpe (marcas de emergencia de ' + num(C.W, 1) +
       ' m medido P₁→P₂) y la camioneta también traía sus propias marcas de frenada de emergencia antes del punto de choque: ' +
       'ambos vieron el conflicto tarde. La trayectoria diagonal del conjunto (φ = ' + num(C.phi, 0) +
-      '° respecto de la avenida) hace carga completa sobre el exceso de velocidad del automóvil: la camioneta aportó el ' +
-      'cruce, pero la energía bruta —' + sig(0.5 * C.m1 * C.v1 * C.v1) + ' J solo del automóvil contra ' +
-      sig(0.5 * C.m2 * C.v2 * C.v2) + ' J de la camioneta— manda el dictamen. <em>Causa principal: velocidad excesiva ' +
-      'del automóvil en cruce mojado.</em></p>';
+      '° respecto de la avenida) concentró el choque en un solo cuerpo. ' +
+      '<em>Reparto de la energía previa al choque:</em> el automóvil aportó ' + sig(eA) + ' J (' + num(pA, 0) + ' %) y la camioneta ' +
+      sig(eB) + ' J (' + num(100 - pA, 0) + ' %). <em>Causa principal (por energía aportada): ' +
+      (eA >= eB ? 'velocidad del automóvil' : 'velocidad de la camioneta') + ' en cruce mojado.</em></p>';
     $('veredicto-texto').innerHTML = txt;
     $('sello-final').hidden = !todoBien;
     $('sello-reabierto').hidden = todoBien;
@@ -639,6 +651,8 @@
   function nuevoExpediente() {
     gen++; t = 0; jugando = false; iconosPlay();
     C = generarCaso((Date.now() ^ (gen * 2654435761)) >>> 0);
+    var slP = $('ctf-phi'); if (slP) slP.value = Math.round(C.phi);
+    actualizarCtf();
     med = { R: null, th: null, d: null };
     intentos = { a: 0, b: 0, c: 0 };
     resuelto = { a: false, b: false, c: false };
@@ -745,8 +759,21 @@
     dibujar();   // el DCL vivo se conserva entre tomas
   }
 
+  /* ---- ¿y si…?: ángulo φ en vivo (contrafáctico, no entra en el informe) ---- */
+  function actualizarCtf() {
+    var sl = $('ctf-phi'); if (!sl || !C) return;
+    var ph = parseFloat(sl.value), r = rad(ph);
+    var M = C.m1 + C.m2, vp = C.vPost;
+    var v1 = M * vp * Math.cos(r) / C.m1, v2 = M * vp * Math.sin(r) / C.m2;   // componentes previas (mismo momentum)
+    var dE = 0.5 * C.m1 * v1 * v1 + 0.5 * C.m2 * v2 * v2 - 0.5 * M * vp * vp;
+    $('ctf-phi-v').textContent = num(ph, 0);
+    $('ctf-out').innerHTML = 'v₁ = ' + num(v1, 1) + ' m/s · v₂ = ' + num(v2, 1) + ' m/s · <strong>ΔEc = ' + num(dE, 0) + ' J</strong>' +
+      ' · Δ vs φ real (' + num(C.phi, 0) + '°) = ' + (dE - C.dEc >= 0 ? '+' : '') + num(dE - C.dEc, 0) + ' J.';
+  }
+
   function init() {
     cv = $('cv'); ctx = cv.getContext('2d');
+    var slCtf = $('ctf-phi'); if (slCtf) slCtf.addEventListener('input', actualizarCtf);
     function medirLienzo() {
       dpr = Math.min(2, window.devicePixelRatio || 1);
       W = cv.clientWidth; H = Math.max(360, Math.min(460, Math.round(W * 0.56)));
@@ -795,6 +822,8 @@
     $('btn-reabrir').addEventListener('click', nuevoExpediente);
 
     C = generarCaso((Date.now() & 0xffffffff) >>> 0);
+    var slP = $('ctf-phi'); if (slP) slP.value = Math.round(C.phi);
+    actualizarCtf();
     $('ficha-masa').textContent = num(C.m1, 0) + ' kg';
     $('ficha-cp').textContent = num(C.m2, 0) + ' kg';
     $('ficha-dis').textContent = 'μ = ' + num(C.mu, 2) + ' (pavimento mojado)';

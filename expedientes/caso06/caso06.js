@@ -32,6 +32,7 @@
    ===================================================================== */
 (function () {
   'use strict';
+  var OK_ICO = '<svg class="ok-ico" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 6.5l2.6 2.5L10 3.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   var G = 9.8;
 
   /* ---------------- mini kit determinista (semilla) ---------------- */
@@ -248,6 +249,7 @@
     texto('INSTANTE CRÍTICO t₁ · el vuelco (punto de vuelco = P₂)', pCr.x + 4, pCr.y, 'rgba(255,120,120,.8)', 10);
 
     dibujarCorte(st);
+    if (dclActivo) dibujarFuerzas(st);
     dibujarCinta();
     dibujarTransportador();
   }
@@ -418,6 +420,52 @@
     texto('τ estabilizante = ' + sig(tEst) + ' N·m', P.x + 8, P.y + P.h - 15, '#57e0c8', 9);
     texto(tVol > tEst ? 'τ vuelco supera el estabilizante → VOLCA'
       : 'τ estabilizante domina → se sostiene', P.x + 8, P.y + 28, tVol > tEst ? '#ff7d7d' : '#57e0c8', 9);
+  }
+
+  /* ---- DCL de fuerzas del tráiler (marco inercial, plano del corte) ----
+     Equilibrio a la rapidez v del barril (ruedas sin deslizar, tráiler rígido):
+       N = m·g·cos θ + m·v²/R·sen θ    (normal de las ruedas)
+       f = m·g·sen θ − m·v²/R·cos θ    (roce lateral; f > 0 sube la pendiente)
+     En el límite del vuelco toda N se concentra en la balancina exterior B. */
+  function panelFuerzas() {
+    var P = panelCorte();
+    return { x: Math.max(8, P.x - P.w - 12), y: P.y, w: P.w, h: P.h };
+  }
+  function dibujarFuerzas(st) {
+    var F = panelFuerzas();
+    var a = rad(C.th), vMs = st.v / 3.6;
+    var mg = C.m * G, fc = C.m * vMs * vMs / C.R;
+    var N = mg * Math.cos(a) + fc * Math.sin(a);
+    var f = mg * Math.sin(a) - fc * Math.cos(a);
+    ctx.fillStyle = 'rgba(10,15,30,.92)'; ctx.fillRect(F.x, F.y, F.w, F.h);
+    ctx.setLineDash([4, 4]); ctx.strokeStyle = 'rgba(230,236,255,.35)'; ctx.lineWidth = 1;
+    ctx.strokeRect(F.x, F.y, F.w, F.h); ctx.setLineDash([]);
+    texto('DCL DE FUERZAS', F.x + 8, F.y + 12, 'rgba(230,236,255,.65)', 10);
+    var enEq = st.fase === 'man' || st.fase === 'rasp' || st.fase === 'desp';   // antes de t1: curva estable
+    texto(enEq ? 'equilibrio: la curva sostiene el tráiler (marco inercial)' : 'fuera de equilibrio: el tráiler ya vuelca (v cae)',
+      F.x + 8, F.y + F.h - 50, enEq ? '#57e0c8' : '#ff7d7d', 9);
+    var O = { x: F.x + F.w * 0.5, y: F.y + F.h * 0.36 };      // centro de masas
+    var k = 40 / Math.max(mg, N, Math.abs(f), 1);             // px por newton (escala común)
+    var ux = Math.cos(a), uy = Math.sin(a);
+    // calzada: recta por O con pendiente θ (cartesiano y hacia arriba → pantalla y hacia abajo)
+    linea(O.x - 80 * ux, O.y + 80 * uy, O.x + 80 * ux, O.y - 80 * uy, '#c9d3f2', 2);
+    ctx.fillStyle = '#c9d3f2'; ctx.beginPath(); ctx.arc(O.x, O.y, 3, 0, 7); ctx.fill();
+    function flechaF(x2, y2, c, et, lx, ly) {
+      linea(O.x, O.y, x2, y2, c, 2);
+      var an = Math.atan2(y2 - O.y, x2 - O.x);
+      ctx.fillStyle = c; ctx.beginPath(); ctx.moveTo(x2, y2);
+      ctx.lineTo(x2 - 7 * Math.cos(an - 0.4), y2 - 7 * Math.sin(an - 0.4));
+      ctx.lineTo(x2 - 7 * Math.cos(an + 0.4), y2 - 7 * Math.sin(an + 0.4));
+      ctx.closePath(); ctx.fill();
+      texto(et, lx, ly, c, 9);
+    }
+    // P = m·g hacia abajo; N normal a la calzada; f a lo largo de la calzada
+    flechaF(O.x, O.y + k * mg, '#ff7d7d', 'P = m·g', O.x + 6, O.y + k * mg + 8);
+    flechaF(O.x - k * N * Math.sin(a), O.y - k * N * Math.cos(a), '#7ddcff', 'N (ruedas)', O.x - k * N * Math.sin(a) - 4, O.y - k * N * Math.cos(a) - 6);
+    flechaF(O.x + k * f * Math.cos(a), O.y - k * f * Math.sin(a), '#ffd489', 'f (roce)', O.x + k * f * Math.cos(a) + 6, O.y - k * f * Math.sin(a) + (f >= 0 ? -4 : 10));
+    texto('v = ' + num(st.v, 0) + ' km/h · m·v²/R = ' + sig(fc) + ' N (hacia el centro)', F.x + 8, F.y + F.h - 38, 'rgba(230,236,255,.8)', 9);
+    texto('N = m·g·cos θ + m·v²/R·sen θ = ' + sig(N) + ' N', F.x + 8, F.y + F.h - 26, '#7ddcff', 9);
+    texto('f = m·g·sen θ − m·v²/R·cos θ = ' + sig(f) + ' N' + (f >= 0 ? ' (sube la pendiente)' : ' (baja la pendiente)'), F.x + 8, F.y + F.h - 14, '#ffd489', 9);
   }
 
   /* ---- cinta métrica arrastrable ---- */
@@ -608,8 +656,8 @@
     if (correcto(parte)) {
       resuelto[parte] = true;
       var extra = parte === 'c'
-        ? ' ✓ (i) exceso = ' + num(E.c1, 2) + ' m/s · (ii) v límite con h/2 = ' + num(E.c2, 2) + ' m/s'
-        : ' ✓ ' + num(E[parte], 3) + ' m/s · correcto al intento ' + intentos[parte];
+        ? ' ' + OK_ICO + ' (i) exceso = ' + num(E.c1, 2) + ' m/s · (ii) v límite con h/2 = ' + num(E.c2, 2) + ' m/s'
+        : ' ' + OK_ICO + ' ' + num(E[parte], 3) + ' m/s · correcto al intento ' + intentos[parte];
       fb.innerHTML = '<strong>Correcto.</strong>' + extra;
       fb.style.color = '#57e0c8';
       if (parte === 'a') { $('in-b').disabled = false; }
@@ -675,9 +723,9 @@
   function firmar() {
     var secV = $('sec-veredicto'); secV.hidden = false;
     var filas = [
-      ['Ancho de vía e', med.R, C.e, ' m'],
-      ['Peralte θ', med.th, C.th, '°'],
-      ['Radio R', med.d, C.R, ' m']
+      ['Ancho de vía e', med.R, C.e, ' m', 'e entra en (a), (b) y (c): es el brazo del peso (e/2). Un error en e cambia la rapidez límite en las tres partes.'],
+      ['Peralte θ', med.th, C.th, '°', 'θ solo entra en (a) y en (c), por el aporte del peralte. En (b) la curva es plana y θ no interviene.'],
+      ['Radio R', med.d, C.R, ' m', 'R entra en todas las rapideces como factor √R: un error en R escala v por la misma proporción en (a), (b) y (c).']
     ];
     var todoBien = true;
     var txt = '<p><strong>Cotejo con fotogrametría del Complejo.</strong> Sus diligencias frente a la medición oficial de la escena:</p><ul>';
@@ -686,7 +734,7 @@
       var bien = desv <= 0.05;
       if (!bien) todoBien = false;
       txt += '<li>' + f[0] + ': usted ' + num(f[1], 1) + f[3] + ' · oficial ' + num(f[2], 1) + f[3] +
-        ' — <strong>' + (bien ? 'coincide' : 'discrepa') + '</strong> (' + num(desv * 100, 1) + ' %)</li>';
+        ' — <strong>' + (bien ? 'coincide' : 'discrepa') + '</strong> (' + num(desv * 100, 1) + ' %)' + (bien ? '' : '. <em>Dónde se equivocó:</em> ' + f[4]) + '</li>';
     });
     txt += '</ul>';
     var excesoKmh = C.vreg - C.vuel * 3.6;
@@ -716,6 +764,8 @@
   function nuevoExpediente() {
     gen++; t = 0; jugando = false; iconosPlay();
     C = generarCaso((Date.now() ^ (gen * 2654435761)) >>> 0);
+    var slH = $('ctf-h'); if (slH) slH.value = Math.round(C.h * 10);
+    actualizarCtf();
     med = { R: null, th: null, d: null };
     intentos = { a: 0, b: 0, c: 0 };
     resuelto = { a: false, b: false, c: false };
@@ -746,7 +796,7 @@
     });
     if (herramienta === 'cinta') { cinta = null; $('her-ayuda').textContent = 'Cinta: toque un puesto topográfico (O, A, P₁, P₂) y arrastre hasta otro; al soltar se registra la diligencia (O→A = ancho de vía · P₁→P₂ = radio de la curva).'; }
     else if (herramienta === 'transportador') { trans = { brazo: 0 }; $('her-ayuda').textContent = 'Transportador: en el corte A–A, arrastre el brazo amarillo hasta alinearlo con la pendiente. Al acercarse, se engancha y registra θ.'; dibujar(); }
-    else if (herramienta === 'sensor') { $('her-ayuda').textContent = 'Sensor: haga clic sobre el tráiler para ver las torcas del instante elegido con el barril (peso vs «centrífuga», tomadas en el punto de vuelco).'; }
+    else if (herramienta === 'sensor') { $('her-ayuda').textContent = 'Sensor: el DCL de fuerzas (peso, normal, roce) y las torcas en el punto de vuelco siguen al instante del barril. Clic sobre el tráiler los oculta o los muestra.'; }
     else $('her-ayuda').textContent = 'Elige un instrumento y arrástralo sobre la planimetría. Los imanes lo enganchan a los puestos topográficos.';
   }
 
@@ -818,8 +868,21 @@
     return m2 ? (parseInt(m2[1], 10) >>> 0) : ((Date.now() & 0xffffffff) >>> 0);
   }
 
+  /* ---- ¿y si…?: altura del CM en vivo (contrafáctico, no entra en el informe) ---- */
+  function actualizarCtf() {
+    var sl = $('ctf-h'); if (!sl || !C) return;
+    var hh = parseFloat(sl.value) / 10, x = C.e / 2, tt = Math.tan(rad(C.th));
+    var v = Math.sqrt(G * C.R * (x + hh * tt) / (hh - x * tt));   // m/s, mismas torcas que esperados()
+    var kmh = v * 3.6, dKmh = kmh - C.vuel * 3.6;
+    $('ctf-h-v').textContent = num(hh, 1);
+    $('ctf-out').innerHTML = 'Límite de vuelco con el CM a ' + num(hh, 1) + ' m: <strong>' + num(v, 2) + ' m/s (' + num(kmh, 0) + ' km/h)</strong>' +
+      ' · frente a V_reg = ' + num(C.vreg, 0) + ' km/h: ' + (kmh >= C.vreg ? 'alcanzaría para aguantar' : 'no alcanzaría') +
+      ' (Δ vs caja real = ' + (dKmh >= 0 ? '+' : '') + num(dKmh, 1) + ' km/h).';
+  }
+
   function init() {
     cv = $('cv'); ctx = cv.getContext('2d');
+    var slCtf = $('ctf-h'); if (slCtf) slCtf.addEventListener('input', actualizarCtf);
     function medirLienzo() {
       dpr = Math.min(2, window.devicePixelRatio || 1);
       W = cv.clientWidth; H = Math.max(330, Math.min(430, Math.round(W * 0.52)));
@@ -870,6 +933,8 @@
     $('btn-reabrir').addEventListener('click', nuevoExpediente);
 
     C = generarCaso(semilla());
+    var slH0 = $('ctf-h'); if (slH0) slH0.value = Math.round(C.h * 10);
+    actualizarCtf();
     pintarFicha();
     pintarLecturas(); dibujar();
   }

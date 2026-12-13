@@ -386,3 +386,10 @@ svg.ico { width: 1.15em; height: 1.15em; vertical-align: -0.22em; }
   .sello-zona { position: static; margin-bottom: 14px; }
   .sello-final { transform: rotate(-3deg); display: inline-block; }
 }
+
+/* ¿y si…? (contrafáctico en vivo, A8) */
+.ctf{margin:12px 0;padding:10px 12px;border:1px dashed rgba(255,210,137,.5);border-radius:8px}
+.ctf-titulo{margin:0 0 6px}
+.ctf-label{display:block;margin-top:4px}
+.ctf input[type=range]{width:100%}
+.ctf-out{margin:6px 0 0;font-size:.95em}

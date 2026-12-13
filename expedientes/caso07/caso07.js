@@ -25,6 +25,7 @@
    ===================================================================== */
 (function () {
   'use strict';
+  var OK_ICO = '<svg class="ok-ico" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 6.5l2.6 2.5L10 3.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   var G = 9.8;
 
   /* ---------------- mini kit determinista (semilla) ---------------- */
@@ -419,8 +420,8 @@
     if (correcto(parte)) {
       resuelto[parte] = true;
       var extra = parte === 'c'
-        ? ' ✓ (i) exceso ' + num(E.c1, 3) + ' m/s · (ii) plano ' + num(E.c2, 3) + ' m'
-        : ' ✓ ' + num(E[parte], 3) + (parte === 'a' ? ' m/s²' : ' m/s') + ' · correcto al intento ' + intentos[parte];
+        ? ' ' + OK_ICO + ' (i) exceso ' + num(E.c1, 3) + ' m/s · (ii) plano ' + num(E.c2, 3) + ' m'
+        : ' ' + OK_ICO + ' ' + num(E[parte], 3) + (parte === 'a' ? ' m/s²' : ' m/s') + ' · correcto al intento ' + intentos[parte];
       fb.innerHTML = '<strong>Correcto.</strong>' + extra;
       fb.style.color = '#57e0c8';
       if (parte === 'a') $('in-b').disabled = false;
@@ -454,20 +455,20 @@
   /* ---------------- firma y veredicto ---------------- */
   function firmar() {
     var secV = $('sec-veredicto'); secV.hidden = false;
-    var filas = [['Largo de huellas d', med.R, C.d, ' m'], ['Ángulo de la pendiente θ', med.th, C.th, '°'], ['Caída vertical Δh', med.d, C.dh, ' m']];
+    var filas = [['Largo de huellas d', med.R, C.d, ' m', 'd entra en (b): v² = 2·a·d, y de ahí en (c). Un error en d cambia la rapidez al pisar los frenos.'], ['Ángulo de la pendiente θ', med.th, C.th, '°', 'θ entra en (a): a = μ·g·cos θ − g·sen θ. Por esa vía cambia también (b) y (c).'], ['Caída vertical Δh', med.d, C.dh, ' m', 'Δh no entra en (a)–(c): es verificación cruzada, Δh = d·sen θ. Si discrepa, revise d y θ.']];
     var todoBien = true, txt = '<p><strong>Cotejo con fotogrametría del Complejo.</strong> Sus diligencias frente a la medición oficial de la escena:</p><ul>';
     filas.forEach(function (f) {
       var desv = Math.abs(f[1] - f[2]) / f[2];
       var bien = desv <= 0.05;
       if (!bien) todoBien = false;
       txt += '<li>' + f[0] + ': usted ' + num(f[1], 1) + f[3] + ' · oficial ' + num(f[2], 1) + f[3] +
-        ' — <strong>' + (bien ? 'coincide' : 'discrepa') + '</strong> (' + num(desv * 100, 1) + ' %)</li>';
+        ' — <strong>' + (bien ? 'coincide' : 'discrepa') + '</strong> (' + num(desv * 100, 1) + ' %)' + (bien ? '' : '. <em>Dónde se equivocó:</em> ' + f[4]) + '</li>';
     });
     txt += '</ul>';
     txt += '<p><strong>Lo que pasó.</strong> La cisterna venía a ' + num(C.v * 3.6, 0) + ' km/h por la bajada (' + num(C.v, 1) + ' m/s) cuando el operador pisó los frenos en O. ' +
       'Con el pavimento mojado (μ = ' + num(C.mu, 2) + ') la desaceleración en la pendiente de θ = ' + num(C.th, 0) + '° fue solo ' + num(C.a, 2) +
       ' m/s² — la gravedad empujaba cuesta abajo y mordió parte del frenado. Las huellas se extendieron ' + num(C.d, 1) + ' m (verificación: caída vertical ' +
-      ' d·sen θ = ' + num(C.dh, 1) + ' m ✔) antes de detenerse contra el badén. El exceso sobre el límite del tramo era de ' + num(C.v - C.vlim / 3.6, 1) + ' m/s.</p>' +
+      ' d·sen θ = ' + num(C.dh, 1) + ' m ' + OK_ICO + ') antes de detenerse contra el badén. El exceso sobre el límite del tramo era de ' + num(C.v - C.vlim / 3.6, 1) + ' m/s.</p>' +
       '<p><strong>Veredicto.</strong> La masa de la cisterna no entró en ningún paso: en recta, llena o media carga, ' +
       'la frenada habría recorrido los mismos ' + num(C.d, 1) + ' m. La «ola» que sintió el operador explicó su miedo —más la incomodidad de la carga móvil— más NO cambió la distancia de frenada. ' +
       'Sí habría cambiado todo en terreno plano: mismo pánico, mismos frenos, y el conjunto se habría detenido en apenas ' +
@@ -483,6 +484,8 @@
   function nuevoExpediente() {
     gen++; t = 0; jugando = false; iconosPlay();
     C = generarCaso((Date.now() ^ (gen * 2654435761)) >>> 0);
+    var slT = $('ctf-th'); if (slT) slT.value = Math.round(C.th);
+    actualizarCtf();
     med = { R: null, th: null, d: null };
     intentos = { a: 0, b: 0, c: 0 };
     resuelto = { a: false, b: false, c: false };
@@ -585,8 +588,20 @@
     setT(Math.max(0, Math.min(1, x)) * C.T);
   }
 
+  /* ---- ¿y si…?: pendiente en vivo (contrafáctico, no entra en el informe) ---- */
+  function actualizarCtf() {
+    var sl = $('ctf-th'); if (!sl || !C) return;
+    var th = parseFloat(sl.value), a = C.mu * G * Math.cos(rad(th)) - G * Math.sin(rad(th));
+    $('ctf-th-v').textContent = num(th, 0);
+    if (a <= 0) { $('ctf-out').innerHTML = 'Con esa pendiente el vehículo <strong>no frena</strong> (a ≤ 0).'; return; }
+    var dStop = C.v * C.v / (2 * a), dDelta = dStop - C.d;
+    $('ctf-out').innerHTML = 'a = ' + num(a, 2) + ' m/s² · <strong>distancia de frenada = ' + num(dStop, 1) + ' m</strong>' +
+      ' · Δ vs pendiente real (' + num(C.th, 0) + '°) = ' + (dDelta >= 0 ? '+' : '') + num(dDelta, 1) + ' m.';
+  }
+
   function init() {
     cv = $('cv'); ctx = cv.getContext('2d');
+    var slCtf = $('ctf-th'); if (slCtf) slCtf.addEventListener('input', actualizarCtf);
     function medirLienzo() {
       dpr = Math.min(2, window.devicePixelRatio || 1);
       W = cv.clientWidth; H = Math.max(340, Math.min(450, Math.round(W * 0.55)));
@@ -631,6 +646,8 @@
     $('btn-reabrir').addEventListener('click', nuevoExpediente);
 
     C = generarCaso((Date.now() & 0xffffffff) >>> 0);
+    var slT0 = $('ctf-th'); if (slT0) slT0.value = Math.round(C.th);
+    actualizarCtf();
     $('ficha-masa').textContent = num(C.m, 0) + ' kg';
     $('ficha-mu').textContent = num(C.mu, 2);
     $('ficha-fp').textContent = num(C.vlim, 0) + ' km/h';

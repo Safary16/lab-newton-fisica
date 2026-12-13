@@ -70,6 +70,7 @@
         el ángulo de peralte y la longitud de las huellas de frenado; con esas tres mediciones y el
         coeficiente de roce del cartel, redactar el informe pericial paso a paso y firmarlo.
       </p>
+      <p class="fuente-nota"><strong>Nota de fuente:</strong> fórmula de peralte con roce: derivación del DCL (no aparece literal en el manual).</p>
       <dl class="ficha-datos">
         <div><dt>Lugar</dt><dd>Alameda, curva peraltada, tramo bajo</dd></div>
         <div><dt>Hora del hecho</dt><dd>02:41 · noche cerrada</dd></div>
@@ -106,7 +107,7 @@
       </div>
       <div class="via" id="via" role="slider" tabindex="0" aria-label="Instante t" aria-valuemin="0" aria-valuemax="10" aria-valuenow="0">
         <div class="via-pista"></div>
-        <div class="via-marca" id="marca-critica" title="inicio de la frenada · instante crítico"></div>
+        <div class="via-marca" id="marca-critica" title="inicio del derrape · instante crítico"></div>
         <div class="via-lleno" id="via-lleno"></div>
         <div class="via-tapo" id="tapo"></div>
       </div>
@@ -123,8 +124,8 @@
           <button class="btn btn-velo" data-velo="0.25">0,25×</button>
           <button class="btn btn-velo activo" data-velo="1">1×</button>
         </div>
-        <span class="slowmo" id="slowmo" hidden>CÁMARA LENTA · INSTANTE CRÍTICO</span>
-        <span class="barril-ayuda">Arrastra el tapó cualquier instante · al retroceder, todo se revierte</span>
+        <span class="slowmo" id="slowmo" hidden>CÁMARA LENTA · INICIO DEL DERRAPE</span>
+        <span class="barril-ayuda">Arrastre el marcador a cualquier instante · al retroceder, todo se revierte</span>
       </div>
     </div>
 
@@ -143,7 +144,7 @@
           <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="2.2" fill="currentColor"/><path d="M7.5 12a4.5 4.5 0 0 1 4.5-4.5M12 7.5A4.5 4.5 0 0 1 16.5 12" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M4.8 12A7.2 7.2 0 0 1 12 4.8M12 4.8A7.2 7.2 0 0 1 19.2 12" fill="none" stroke="currentColor" stroke-width="1.2"/></svg>
           Sensor de fuerza (DCL)
         </button>
-        <span class="her-ayuda" id="her-ayuda">Elige un instrumento y arrástralo sobre la planimetría. Los imanes lo enganchan a los puestos topográficos.</span>
+        <span class="her-ayuda" id="her-ayuda">Elija un instrumento y arrástrelo sobre la planimetría. Los imanes lo enganchan a los puestos topográficos.</span>
       </div>
 
       <div class="mediciones" aria-label="Mediciones registradas">
@@ -248,6 +249,13 @@
         <div class="pistas" id="pistas-c" hidden></div>
         <div class="feedback" id="fb-c" role="status"></div>
       </fieldset>
+
+      <div class="ctf" aria-live="polite">
+        <p class="ctf-titulo"><strong>¿Y si…?</strong> Cambie el roce del pavimento (lluvia, pavimento seco) con la misma rapidez de entrada: vea cuánto cambian las huellas. Es un contrafáctico: no entra en el informe.</p>
+        <label class="ctf-label" for="ctf-mu">Roce del pavimento μ = <span id="ctf-mu-v"></span></label>
+        <input type="range" id="ctf-mu" min="15" max="45" step="1" value="30">
+        <p class="ctf-out" id="ctf-out"></p>
+      </div>
 
       <div class="firmar-zona">
         <button class="btn btn-firmar" id="btn-firmar" disabled>
